@@ -22,14 +22,19 @@
 `OcrToolbox.run_full_pipeline` executes seven ordered steps:
 
 ```text
-1. preprocess_sheet    -> preprocessor.preprocess_sheet()
-                          Isolates sheet & perspective-corrects to <stem>-recortada.jpg.
-                          On ValueError, falls back to original image and sets meta.preprocess_fallback = True.
+1. preprocess_sheet    -> image_utils.normalize_exif_orientation() + preprocessor.preprocess_sheet()
+                          + orientation.detect_and_fix_orientation()
+                          Normalizes EXIF into real pixels, isolates & perspective-corrects portrait
+                          or landscape sheets to <stem>-recortada.jpg (or falls back to <stem>-exif.jpg
+                          with meta.preprocess_fallback = True on ValueError), and runs on-demand
+                          0/90/180/270 rotation when width > height (or orientation_mode="always").
 
 2. detect_sections     -> Cropper.detect_and_crop_sections()
                           Detects 5 regions (header, team_a, team_b, progressive_score, footer)
                           with CROPPING_PROMPT + "cropping" schema; enforces MIN_CROP_DIM_PX = 16;
-                          writes boxes.json + <section>.png.
+                          writes boxes.json + <section>.png. In on_demand mode, recovers from
+                          180° upside-down sheets via a single orientation check + retry on
+                          CROP_LAYOUT_INVALID (writing outside-dir inputs to <stem>-oriented.jpg).
 
 3. crop_team_fouls     -> Cropper.detect_and_crop_team_fouls()
                           Sub-crops team_a_fouls.png and team_b_fouls.png using
@@ -52,6 +57,20 @@
                           Runs selected plugins, attaches plugin-tagged validation_warnings,
                           computes match_status and weighted confidence.
 ```
+
+---
+
+## Orientation normalization and on-demand rotation (`orientation.py`)
+
+To support rotated phone/camera photos without adding latency or token cost to already upright portrait sheets, orientation handling runs in three deterministic-first layers:
+
+1. **EXIF pixel normalization (`utils/image_utils.py`):** `normalize_exif_orientation` applies `PIL.ImageOps.exif_transpose` and writes a clean EXIF-free JPEG before sheet isolation so OpenCV and downstream VLMs always share the same coordinate space (including on `preprocess_fallback`).
+2. **Orientation-agnostic sheet isolation (`preprocessor.py`):** `_score_sheet_candidate` scores both portrait (`1.32`) and landscape (`1 / 1.32`) aspect ratios and evaluates margins along the sheet's long axis (`left`/`right` for landscape, `top`/`bottom` for portrait).
+3. **On-demand 0°/90°/180°/270° classification + deterministic rotation (`orientation.py`):**
+   - Triggered in `preprocess_sheet` when `width > height` (or `orientation_mode="always"`), or once inside `detect_sections` when `CROP_LAYOUT_INVALID` is raised and orientation was not yet checked (covering 180° upside-down portrait photos).
+   - Creates a temporary JPEG thumbnail (`max_side=768`) and queries `typesafe/jev-1.13` via `POST https://openrouter.ai/api/alpha/decisions` (`choice`: `"0"|"90"|"180"|"270"`).
+   - Automatically falls back to `cropper.provider.structured_completion` (`prompts/orientation.py` + `resources/schemas/orientation.json`) if `orientation_provider != "openrouter"`, `OPENROUTER_API_KEY` is missing, the alpha Decisions API errors/times out, confidence is below `orientation_confidence_threshold` (`0.80`), or a landscape image is classified as `0`/`180` (geometric guardrail).
+   - Applies physical rotation deterministically with `cv2.rotate` (`rotate_image_cw`) and aggregates orientation token usage into step traces and `total_usage`.
 
 ---
 
@@ -89,6 +108,9 @@ Special `Extractor` rules:
 | `section_overrides` | `{}` (`dict[str, SectionOverride]`) | Per-section `provider`, `model`, `reasoning`, `max_tokens` |
 | `grid_removal` | `False` (`False`/`"off"`, `"inpaint"`, `"handwriting"`) | Configured via `PipelineConfig` |
 | `gamma` | `0.7` (`None` or `1.0` disables) | Configured via `PipelineConfig` |
+| `orientation_enabled` / `orientation_mode` | `True` / `"on_demand"` (`"on_demand"`, `"always"`, `"off"`) | `OCR_ORIENTATION_ENABLED`, `OCR_ORIENTATION_MODE` |
+| `orientation_provider` / `orientation_model` | `"openrouter"` (`"openrouter"` \| `"cropper"`) / `"typesafe/jev-1.13"` | `OCR_ORIENTATION_PROVIDER`, `OCR_ORIENTATION_MODEL` |
+| `orientation_confidence_threshold` / `orientation_fallback_to_cropper` | `0.80` (`[0.0, 1.0]`) / `True` | `OCR_ORIENTATION_CONFIDENCE_THRESHOLD` |
 | `validation_plugins` | `None` (core category default) or `"all"` or `list[str]` | Configured via `PipelineConfig` |
 
 **To add a new pipeline option:**

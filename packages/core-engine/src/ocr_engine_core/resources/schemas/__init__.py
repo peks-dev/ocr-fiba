@@ -17,6 +17,7 @@ SCHEMAS_DIR = Path(__file__).parent
 AVAILABLE_SCHEMAS = [
     "cropping",
     "team_fouls_cropping",
+    "orientation",
     "header",
     "team",
     "team_fouls",

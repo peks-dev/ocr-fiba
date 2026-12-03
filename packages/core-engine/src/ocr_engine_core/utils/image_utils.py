@@ -9,6 +9,14 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from PIL import ExifTags, Image, ImageOps
+
+_EXIF_ORIENTATION_TAG = int(ExifTags.Base.Orientation)
+_ROTATE_CW_CODES: dict[int, int] = {
+    90: cv2.ROTATE_90_CLOCKWISE,
+    180: cv2.ROTATE_180,
+    270: cv2.ROTATE_90_COUNTERCLOCKWISE,
+}
 
 
 def encode_file(path: Path) -> str:
@@ -37,6 +45,89 @@ def write_png(path: Path, image: np.ndarray) -> None:
     if not ok:
         raise ValueError(f"No se pudo codificar el recorte: {path.name}")
     path.write_bytes(encoded.tobytes())
+
+
+def normalize_exif_orientation(input_path: Path, output_path: Path) -> bool:
+    """Materialize EXIF orientation into real pixels and save without EXIF tags.
+
+    Always writes a clean image to ``output_path`` for downstream consistency.
+    Returns ``True`` if a non-identity EXIF Orientation tag (!= 1) was applied.
+    """
+    with Image.open(input_path) as img:
+        exif = img.getexif()
+        orientation = exif.get(_EXIF_ORIENTATION_TAG, 1) if exif else 1
+        transposed = orientation != 1
+        normalized = ImageOps.exif_transpose(img)
+        if normalized is img:
+            normalized = img.copy()
+        else:
+            normalized.load()
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    if output_path.suffix.lower() == ".png":
+        normalized.save(output_path, format="PNG")
+    else:
+        if normalized.mode != "RGB":
+            normalized = normalized.convert("RGB")
+        normalized.save(output_path, format="JPEG", quality=95)
+    return bool(transposed)
+
+
+def rotate_image_cw(
+    image_path: Path,
+    degrees_cw: int,
+    output_path: Path | None = None,
+) -> Path:
+    """Rotate an image deterministically by 0, 90, 180, or 270 degrees clockwise."""
+    if isinstance(degrees_cw, bool) or degrees_cw not in (0, 90, 180, 270):
+        raise ValueError(
+            f"Ángulo de rotación inválido: {degrees_cw!r}. Valores permitidos: 0, 90, 180, 270"
+        )
+
+    target = output_path if output_path is not None else image_path
+    if degrees_cw == 0:
+        if output_path is not None and target.resolve() != image_path.resolve():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(image_path.read_bytes())
+        return target
+
+    image = read_image(image_path)
+    rotated = cv2.rotate(image, _ROTATE_CW_CODES[degrees_cw])
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.suffix.lower() == ".png":
+        write_png(target, rotated)
+    else:
+        ok, encoded = cv2.imencode(".jpg", rotated, [int(cv2.IMWRITE_JPEG_QUALITY), 95])
+        if not ok:
+            raise ValueError(f"No se pudo codificar la imagen rotada: {target.name}")
+        target.write_bytes(encoded.tobytes())
+    return target
+
+
+def create_orientation_thumbnail(
+    image_path: Path,
+    output_path: Path,
+    max_side: int = 768,
+) -> Path:
+    """Create a JPEG thumbnail (longest side <= ``max_side``) for orientation checks."""
+    if isinstance(max_side, bool) or max_side < 1:
+        raise ValueError(f"max_side debe ser un entero positivo, recibido: {max_side!r}")
+
+    with Image.open(image_path) as img:
+        thumb = ImageOps.exif_transpose(img)
+        if thumb is img:
+            thumb = img.copy()
+        else:
+            thumb.load()
+
+    if thumb.mode != "RGB":
+        thumb = thumb.convert("RGB")
+    thumb.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    thumb.save(output_path, format="JPEG", quality=85)
+    return output_path
 
 
 def load_dotenv(path: Path) -> None:
