@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "rotation_cw": {
+      "type": "string",
+      "enum": ["0", "90", "180", "270"]
+    }
+  },
+  "required": ["rotation_cw"],
+  "additionalProperties": false
+}

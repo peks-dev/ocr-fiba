@@ -85,6 +85,8 @@ def _contour_metrics(points: np.ndarray, image_shape: tuple) -> dict[str, float]
         "coverage": (width * height) / float(image_w * image_h),
         "top": y_min / float(image_h),
         "bottom": y_max / float(image_h),
+        "left": x_min / float(image_w),
+        "right": x_max / float(image_w),
         "touches": float(touches),
     }
 
@@ -94,10 +96,23 @@ def _score_sheet_candidate(points: np.ndarray, area: float, image_shape: tuple) 
     image_area = float(image_shape[0] * image_shape[1])
     area_ratio = area / image_area
 
-    aspect_score = max(0.0, 1.0 - abs(metrics["aspect"] - EXPECTED_ASPECT_RATIO) / 0.45)
+    expected_portrait = EXPECTED_ASPECT_RATIO
+    expected_landscape = 1.0 / EXPECTED_ASPECT_RATIO
+    portrait_diff = abs(metrics["aspect"] - expected_portrait)
+    landscape_diff = abs(metrics["aspect"] - expected_landscape)
+    is_landscape = landscape_diff < portrait_diff
+
+    best_diff = landscape_diff if is_landscape else portrait_diff
+    aspect_score = max(0.0, 1.0 - best_diff / 0.45)
     area_score = min(area_ratio / 0.70, 1.0)
-    top_score = max(0.0, 1.0 - metrics["top"] / 0.25)
-    bottom_score = min(metrics["bottom"] / 0.88, 1.0)
+    if is_landscape:
+        start_margin = metrics["left"]
+        end_margin = metrics["right"]
+    else:
+        start_margin = metrics["top"]
+        end_margin = metrics["bottom"]
+    start_score = max(0.0, 1.0 - start_margin / 0.25)
+    end_score = min(end_margin / 0.88, 1.0)
     border_penalty = metrics["touches"] * 0.35
 
     # Very large masks usually mean the detector captured the full photo, not the paper.
@@ -106,8 +121,8 @@ def _score_sheet_candidate(points: np.ndarray, area: float, image_shape: tuple) 
     return (
         area_score * 2.0
         + aspect_score * 2.0
-        + top_score * 1.2
-        + bottom_score * 1.0
+        + start_score * 1.2
+        + end_score * 1.0
         - border_penalty
         - full_image_penalty
     )
@@ -253,10 +268,7 @@ def _estimate_rotation_angle(gray: np.ndarray, min_area: int) -> float:
         if width <= 0 or height <= 0:
             continue
 
-        if width < height:
-            corrected = angle - 90
-        else:
-            corrected = angle
+        corrected = angle - 90.0 if angle > 45.0 else angle
 
         if abs(corrected) > 45:
             continue
