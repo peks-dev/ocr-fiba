@@ -5,11 +5,13 @@ Pipeline configuration for model selection per phase.
 from __future__ import annotations
 
 import json
+import math
 import os
 from dataclasses import dataclass, field
 from typing import Any, cast
 
 from ocr_engine_core.providers import ProviderType
+from ocr_engine_core.types import OrientationMode, OrientationProvider
 from ocr_engine_core.utils.image_utils import resolve_provider_api_key
 
 DEFAULT_CROPPER_PROVIDER: ProviderType = "openrouter"
@@ -18,8 +20,18 @@ DEFAULT_EXTRACTOR_PROVIDER: ProviderType = "openrouter"
 DEFAULT_EXTRACTOR_MODEL = "google/gemini-4-carbon"
 DEFAULT_EXTRACTOR_REASONING: dict[str, Any] = {"effort": "low", "exclude": True}
 
+DEFAULT_ORIENTATION_ENABLED = True
+DEFAULT_ORIENTATION_MODE: OrientationMode = "on_demand"
+DEFAULT_ORIENTATION_PROVIDER: OrientationProvider = "openrouter"
+DEFAULT_ORIENTATION_MODEL = "typesafe/jev-1.13"
+DEFAULT_ORIENTATION_CONFIDENCE_THRESHOLD = 0.80
+
 _REASONING_EFFORTS = frozenset({"max", "xhigh", "high", "medium", "low", "minimal", "none"})
 _REASONING_DISABLED_VALUES = frozenset({"off", "false", "disabled"})
+_ORIENTATION_MODES = frozenset({"on_demand", "always", "off"})
+_ORIENTATION_PROVIDERS = frozenset({"openrouter", "cropper"})
+_TRUE_BOOL_VALUES = frozenset({"1", "true", "yes", "on"})
+_FALSE_BOOL_VALUES = frozenset({"0", "false", "no", "off"})
 _UNSET_REASONING: Any = object()
 
 
@@ -114,6 +126,73 @@ def build_reasoning_config(
     return resolve_default_extractor_reasoning(provider, model)
 
 
+def resolve_orientation_enabled(env_value: str | None = None) -> bool:
+    """Resolve ``OCR_ORIENTATION_ENABLED`` (default: True)."""
+    raw = env_value if env_value is not None else os.environ.get("OCR_ORIENTATION_ENABLED")
+    if raw is None or not raw.strip():
+        return DEFAULT_ORIENTATION_ENABLED
+    lowered = raw.strip().lower()
+    if lowered in _TRUE_BOOL_VALUES:
+        return True
+    if lowered in _FALSE_BOOL_VALUES:
+        return False
+    raise ValueError(
+        "OCR_ORIENTATION_ENABLED must be a boolean value (true/false/1/0/yes/no/on/off)"
+    )
+
+
+def resolve_orientation_mode(env_value: str | None = None) -> OrientationMode:
+    """Resolve ``OCR_ORIENTATION_MODE`` (default: ``on_demand``)."""
+    raw = env_value if env_value is not None else os.environ.get("OCR_ORIENTATION_MODE")
+    if raw is None or not raw.strip():
+        return DEFAULT_ORIENTATION_MODE
+    lowered = raw.strip().lower()
+    if lowered in _ORIENTATION_MODES:
+        return cast(OrientationMode, lowered)
+    raise ValueError("OCR_ORIENTATION_MODE must be one of: on_demand, always, off")
+
+
+def resolve_orientation_provider(env_value: str | None = None) -> OrientationProvider:
+    """Resolve ``OCR_ORIENTATION_PROVIDER`` (default: ``openrouter``)."""
+    raw = env_value if env_value is not None else os.environ.get("OCR_ORIENTATION_PROVIDER")
+    if raw is None or not raw.strip():
+        return DEFAULT_ORIENTATION_PROVIDER
+    lowered = raw.strip().lower()
+    if lowered in _ORIENTATION_PROVIDERS:
+        return cast(OrientationProvider, lowered)
+    raise ValueError("OCR_ORIENTATION_PROVIDER must be one of: openrouter, cropper")
+
+
+def resolve_orientation_model(env_value: str | None = None) -> str:
+    """Resolve ``OCR_ORIENTATION_MODEL`` (default: ``typesafe/jev-1.13``)."""
+    raw = env_value if env_value is not None else os.environ.get("OCR_ORIENTATION_MODEL")
+    if raw is None or not raw.strip():
+        return DEFAULT_ORIENTATION_MODEL
+    return raw.strip()
+
+
+def resolve_orientation_confidence_threshold(env_value: str | None = None) -> float:
+    """Resolve ``OCR_ORIENTATION_CONFIDENCE_THRESHOLD`` in ``[0.0, 1.0]`` (default: 0.80)."""
+    raw = (
+        env_value
+        if env_value is not None
+        else os.environ.get("OCR_ORIENTATION_CONFIDENCE_THRESHOLD")
+    )
+    if raw is None or not raw.strip():
+        return DEFAULT_ORIENTATION_CONFIDENCE_THRESHOLD
+    try:
+        value = float(raw.strip())
+    except ValueError as exc:
+        raise ValueError(
+            "OCR_ORIENTATION_CONFIDENCE_THRESHOLD must be a float between 0.0 and 1.0"
+        ) from exc
+    if not math.isfinite(value) or not (0.0 <= value <= 1.0):
+        raise ValueError(
+            "OCR_ORIENTATION_CONFIDENCE_THRESHOLD must be between 0.0 and 1.0"
+        )
+    return value
+
+
 @dataclass
 class SectionOverride:
     """Override the default extractor for a specific section."""
@@ -160,6 +239,22 @@ class PipelineConfig:
     #   0.7         — darken overexposed images (recommended for FIBA photos)
     gamma: float | None = 0.7
 
+    # === Orientation Phase ===
+    # Automatic EXIF normalization + on-demand 0/90/180/270 orientation correction.
+    # Defaults honor OCR_ORIENTATION_ENABLED, OCR_ORIENTATION_MODE,
+    # OCR_ORIENTATION_PROVIDER, OCR_ORIENTATION_MODEL, and
+    # OCR_ORIENTATION_CONFIDENCE_THRESHOLD.
+    orientation_enabled: bool = field(default_factory=resolve_orientation_enabled)
+    orientation_mode: OrientationMode = field(default_factory=resolve_orientation_mode)
+    orientation_provider: OrientationProvider = field(
+        default_factory=resolve_orientation_provider
+    )
+    orientation_model: str = field(default_factory=resolve_orientation_model)
+    orientation_confidence_threshold: float = field(
+        default_factory=resolve_orientation_confidence_threshold
+    )
+    orientation_fallback_to_cropper: bool = True
+
     # === Validation Phase ===
     # List of plugin names to run. None = core plugins only (default).
     # Use "all" to run every registered plugin.
@@ -175,6 +270,26 @@ class PipelineConfig:
     openrouter_api_key: str | None = None
 
     def __post_init__(self):
+        if self.orientation_mode not in _ORIENTATION_MODES:
+            raise ValueError(
+                f"orientation_mode inválido: {self.orientation_mode!r}. "
+                "Valores permitidos: on_demand, always, off"
+            )
+        if self.orientation_provider not in _ORIENTATION_PROVIDERS:
+            raise ValueError(
+                f"orientation_provider inválido: {self.orientation_provider!r}. "
+                "Valores permitidos: openrouter, cropper"
+            )
+        if (
+            isinstance(self.orientation_confidence_threshold, bool)
+            or not math.isfinite(float(self.orientation_confidence_threshold))
+            or not (0.0 <= float(self.orientation_confidence_threshold) <= 1.0)
+        ):
+            raise ValueError(
+                "orientation_confidence_threshold debe ser un número entre 0.0 y 1.0"
+            )
+        self.orientation_confidence_threshold = float(self.orientation_confidence_threshold)
+
         if self.extractor_reasoning is _UNSET_REASONING:
             self.extractor_reasoning = resolve_default_extractor_reasoning(
                 self.extractor_provider,

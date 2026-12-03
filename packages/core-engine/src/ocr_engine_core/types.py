@@ -15,6 +15,10 @@ from typing import Any, Literal
 
 
 ToolStatus = Literal["pending", "running", "completed", "failed", "skipped"]
+OrientationMode = Literal["on_demand", "always", "off"]
+OrientationProvider = Literal["openrouter", "cropper"]
+OrientationAngle = Literal[0, 90, 180, 270]
+OrientationSource = Literal["jev", "llm_fallback", "none"]
 
 
 def new_run_id() -> str:

@@ -18,13 +18,16 @@ from ocr_engine_core.config.pipeline_config import PipelineConfig
 from ocr_engine_core.artifacts import ArtifactStore
 from ocr_engine_core.cropper import Cropper
 from ocr_engine_core.enhancer import enhance_sections as enhance_section_images
+from ocr_engine_core.exceptions import CroppingError, ErrorCode
 from ocr_engine_core.extractor import Extractor
+from ocr_engine_core.orientation import detect_and_fix_orientation
 from ocr_engine_core.output_builder import build_final_output as build_output
 from ocr_engine_core.preprocessor import preprocess_sheet as isolate_sheet
 from ocr_engine_core.tracing import RunTracer
 from ocr_engine_core.types import Artifact, ProviderUsage, RunContext, StepTrace, ToolResult
 from ocr_engine_core.providers import create_provider
 from ocr_engine_core.providers.base import TokenUsage
+from ocr_engine_core.utils.image_utils import normalize_exif_orientation, read_image
 from ocr_engine_core.validation import ValidationEngine
 
 ProgressCallback = Callable[[str, dict[str, Any]], None]
@@ -65,6 +68,7 @@ class OcrToolbox:
         tracer: RunTracer | None = None,
     ) -> ToolResult:
         preprocessed_path = context.output_dir / f"{context.input_path.stem}-recortada.jpg"
+        exif_path = context.output_dir / f"{context.input_path.stem}-exif.jpg"
         warnings: list[dict[str, Any]] = []
 
         with self._step(
@@ -73,9 +77,13 @@ class OcrToolbox:
             "preprocess_sheet",
             input={"image_path": context.input_path},
         ) as (trace, active_tracer):
+            exif_transposed = normalize_exif_orientation(context.input_path, exif_path)
+
             try:
-                isolate_sheet(context.input_path, preprocessed_path)
+                isolate_sheet(exif_path, preprocessed_path)
+                exif_path.unlink(missing_ok=True)
                 processed_image = preprocessed_path
+                used_fallback = False
                 artifacts = [
                     Artifact(
                         name=preprocessed_path.name,
@@ -84,19 +92,80 @@ class OcrToolbox:
                         mime_type="image/jpeg",
                     )
                 ]
-                output = {"processed_image": processed_image, "used_fallback": False}
             except ValueError as exc:
-                processed_image = context.input_path
-                artifacts = []
+                processed_image = exif_path
+                used_fallback = True
+                artifacts = [
+                    Artifact(
+                        name=exif_path.name,
+                        path=exif_path,
+                        kind="image",
+                        mime_type="image/jpeg",
+                    )
+                ]
                 warning = {
                     "type": "preprocess_fallback",
                     "message": str(exc),
                     "fallback": "original_image",
                 }
                 warnings.append(warning)
-                output = {"processed_image": processed_image, "used_fallback": True}
 
-            trace.complete(output=output, artifacts=artifacts, warnings=warnings)
+            orientation_checked = False
+            applied_rotation_cw = 0
+            orientation_source = "none"
+            orientation_confidence: float | None = None
+            orientation_fallback_reason: str | None = None
+            orientation_usage: ProviderUsage | None = None
+
+            if self.config.orientation_enabled and self.config.orientation_mode != "off":
+                processed_arr = read_image(processed_image)
+                height, width = processed_arr.shape[:2]
+                is_landscape = width > height
+                if is_landscape or self.config.orientation_mode == "always":
+                    orientation_checked = True
+                    cropper = getattr(self, "cropper", None)
+                    fallback_provider = cropper.provider if cropper is not None else None
+                    processed_image, decision = detect_and_fix_orientation(
+                        processed_image,
+                        config=self.config,
+                        fallback_provider=fallback_provider,
+                        output_path=processed_image,
+                        thumbnail_dir=context.output_dir,
+                        is_landscape=is_landscape,
+                    )
+                    applied_rotation_cw = decision.rotation_cw
+                    orientation_source = decision.source
+                    orientation_confidence = decision.confidence
+                    orientation_fallback_reason = decision.fallback_reason
+                    if decision.usage.total_tokens > 0 or decision.source != "none":
+                        usage_provider = (
+                            self.config.cropper_provider
+                            if decision.source == "llm_fallback"
+                            else "openrouter"
+                        )
+                        orientation_usage = ProviderUsage.from_usage(
+                            decision.usage,
+                            provider=usage_provider,
+                            model=decision.model,
+                        )
+
+            output = {
+                "processed_image": processed_image,
+                "used_fallback": used_fallback,
+                "exif_transposed": exif_transposed,
+                "orientation_checked": orientation_checked,
+                "applied_rotation_cw": applied_rotation_cw,
+                "orientation_source": orientation_source,
+                "orientation_confidence": orientation_confidence,
+                "orientation_fallback_reason": orientation_fallback_reason,
+            }
+
+            trace.complete(
+                output=output,
+                artifacts=artifacts,
+                warnings=warnings,
+                usage=orientation_usage,
+            )
             return self._success(
                 context,
                 active_tracer,
@@ -104,6 +173,7 @@ class OcrToolbox:
                 data=output,
                 artifacts=artifacts,
                 warnings=warnings,
+                usage=orientation_usage,
             )
 
     def detect_sections(
@@ -119,15 +189,91 @@ class OcrToolbox:
             "detect_sections",
             input={"image_path": image_path},
         ) as (trace, active_tracer):
-            pixel_boxes, meta = self.cropper.detect_and_crop_sections(
-                image_path, context.output_dir
-            )
+            warnings: list[dict[str, Any]] = []
+            extra_artifacts: list[Artifact] = []
+            orientation_meta: dict[str, Any] = {}
+            orientation_usage = TokenUsage()
+            target_image = image_path
+
+            try:
+                pixel_boxes, meta = self.cropper.detect_and_crop_sections(
+                    target_image, context.output_dir
+                )
+            except CroppingError as exc:
+                already_checked = any(
+                    step.step == "preprocess_sheet"
+                    and step.output.get("orientation_checked")
+                    for step in active_tracer.steps
+                )
+                should_retry_orientation = (
+                    exc.code == ErrorCode.CROP_LAYOUT_INVALID
+                    and self.config.orientation_enabled
+                    and self.config.orientation_mode == "on_demand"
+                    and not already_checked
+                )
+                if not should_retry_orientation:
+                    raise
+
+                safe_output = (
+                    image_path
+                    if _is_path_within(image_path, context.output_dir)
+                    else context.output_dir / f"{image_path.stem}-oriented.jpg"
+                )
+                rotated_path, decision = detect_and_fix_orientation(
+                    image_path,
+                    config=self.config,
+                    fallback_provider=self.cropper.provider,
+                    output_path=safe_output,
+                    thumbnail_dir=context.output_dir,
+                )
+                orientation_usage.add(decision.usage)
+                if decision.rotation_cw == 0:
+                    raise
+
+                target_image = rotated_path
+                if rotated_path != image_path:
+                    extra_artifacts.append(
+                        Artifact(
+                            name=rotated_path.name,
+                            path=rotated_path,
+                            kind="image",
+                            mime_type="image/jpeg",
+                        )
+                    )
+                warnings.append(
+                    {
+                        "type": "orientation_retry_after_layout_error",
+                        "message": (
+                            f"Layout inválido en primer intento; imagen rotada "
+                            f"{decision.rotation_cw}° CW ({decision.source}) y reintentada."
+                        ),
+                        "initial_error": exc.message,
+                        "applied_rotation_cw": decision.rotation_cw,
+                        "orientation_source": decision.source,
+                        "orientation_confidence": decision.confidence,
+                        "orientation_fallback_reason": decision.fallback_reason,
+                    }
+                )
+                orientation_meta = {
+                    "orientation_retry_after_layout_error": True,
+                    "applied_rotation_cw": decision.rotation_cw,
+                    "orientation_source": decision.source,
+                    "orientation_confidence": decision.confidence,
+                    "orientation_fallback_reason": decision.fallback_reason,
+                }
+                pixel_boxes, meta = self.cropper.detect_and_crop_sections(
+                    target_image, context.output_dir
+                )
+
+            combined_usage = TokenUsage.from_usage(meta.usage)
+            combined_usage.add(orientation_usage)
             usage = ProviderUsage.from_usage(
-                meta.usage,
+                combined_usage,
                 provider=meta.detector,
                 model=meta.model,
             )
             artifacts = [
+                *extra_artifacts,
                 Artifact(name="boxes.json", path=context.output_dir / "boxes.json", kind="json"),
                 *[
                     Artifact(
@@ -143,10 +289,12 @@ class OcrToolbox:
                 "pixel_boxes": pixel_boxes,
                 "sections": [box.name for box in pixel_boxes],
                 "meta": meta,
+                **orientation_meta,
             }
             trace.complete(
-                output={"sections": data["sections"]},
+                output={"sections": data["sections"], **orientation_meta},
                 artifacts=artifacts,
+                warnings=warnings,
                 usage=usage,
             )
             return self._success(
@@ -155,6 +303,7 @@ class OcrToolbox:
                 trace,
                 data=data,
                 artifacts=artifacts,
+                warnings=warnings,
                 usage=usage,
             )
 
@@ -373,6 +522,8 @@ class OcrToolbox:
         _emit(progress_callback, "step_start", step="preprocess_sheet", context=context)
         preprocess = self.preprocess_sheet(context, tracer=tracer)
         _emit(progress_callback, "step_complete", step="preprocess_sheet", result=preprocess)
+        if preprocess.usage:
+            total_usage.add(TokenUsage.from_usage(preprocess.usage))
         processed_image = Path(preprocess.data["processed_image"])
 
         _emit(progress_callback, "step_start", step="detect_sections", context=context)
@@ -533,6 +684,15 @@ class OcrToolbox:
             usage=usage,
             trace=tracer.steps,
         )
+
+
+def _is_path_within(path: Path, parent: Path) -> bool:
+    """Return True if ``path`` resolves inside ``parent``."""
+    try:
+        path.resolve().relative_to(parent.resolve())
+        return True
+    except ValueError:
+        return False
 
 
 def _emit(
