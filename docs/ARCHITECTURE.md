@@ -52,8 +52,8 @@
 Both `FibaOcrPipeline.process` (used by CLI) and `RunExecutor` (used by the API) execute the same ordered pipeline through `OcrToolbox.run_full_pipeline`:
 
 ```text
-1. preprocess_sheet    -> Isolate scoresheet and correct perspective (Preprocessor)
-2. detect_sections     -> Detect and crop major scoresheet regions (Cropper + cropping prompt)
+1. preprocess_sheet    -> Normalize EXIF, isolate sheet (portrait/landscape), and fix orientation on demand (Preprocessor + Orientation)
+2. detect_sections     -> Detect and crop major scoresheet regions, with single 180° orientation retry on CROP_LAYOUT_INVALID (Cropper + cropping prompt)
 3. crop_team_fouls     -> Sub-crop team foul boxes (Cropper + team_fouls_cropping prompt)
 4. enhance_sections    -> Contrast/threshold enhancement for downstream OCR (Enhancer)
 5. extract_sections    -> Extract structured fields per section via ModelProviders (Extractor)

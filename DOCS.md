@@ -84,6 +84,11 @@ Resolved in priority order per provider:
 | `OCR_DEFAULT_EXTRACTOR_PROVIDER` | `openrouter` | Default extractor provider when client omits it. |
 | `OCR_DEFAULT_EXTRACTOR_MODEL` | `google/gemini-4-carbon` (`nanonets-ocr-3` when `docstrange`) | Default extractor model. |
 | `OCR_DEFAULT_EXTRACTOR_REASONING` | `{"effort":"low","exclude":true}` (for `openrouter` + `google/gemini-4-carbon`) | Accepts JSON object, effort (`max`/`xhigh`/`high`/`medium`/`low`/`minimal`/`none`), or `off`/`false`/`disabled`. |
+| `OCR_ORIENTATION_ENABLED` | `true` | Enables automatic 0°/90°/180°/270° orientation detection and deterministic rotation (EXIF normalization still runs during preprocessing). |
+| `OCR_ORIENTATION_MODE` | `on_demand` | `on_demand` (checks landscape sheets during preprocess and retries once on `CROP_LAYOUT_INVALID` for 180°), `always`, or `off`. |
+| `OCR_ORIENTATION_PROVIDER` | `openrouter` | `openrouter` (Jev via `POST /api/alpha/decisions` with automatic fallback to `cropper.provider`) or `cropper` (direct fallback). |
+| `OCR_ORIENTATION_MODEL` | `typesafe/jev-1.13` | OpenRouter decision model used for orientation classification. |
+| `OCR_ORIENTATION_CONFIDENCE_THRESHOLD` | `0.80` | Minimum Jev confidence in `[0.0, 1.0]` before escalating to `cropper.provider.structured_completion`. |
 
 ### HTTP API (`packages/api/src/ocr_engine_api/settings.py`, `main.py`)
 
@@ -134,8 +139,8 @@ Resolved in priority order per provider:
 ## Core Pipeline & Validation
 
 - **Seven ordered steps (`OcrToolbox.run_full_pipeline` / `FibaOcrPipeline`):**
-  1. `preprocess_sheet` — sheet isolation & perspective warp (`meta.preprocess_fallback = True` on `ValueError` fallback)
-  2. `detect_sections` — 5 main sections (`header`, `team_a`, `team_b`, `progressive_score`, `footer`) via cropper (`openrouter` / `google/gemini-3-flash-preview` by default)
+  1. `preprocess_sheet` — EXIF pixel normalization (`ImageOps.exif_transpose`), orientation-agnostic sheet isolation & perspective warp (accepting portrait `1.32` and landscape `1/1.32`; falls back to EXIF-normalized image with `meta.preprocess_fallback = True` on `ValueError`), and on-demand orientation fix (`orientation.py`: Jev via OpenRouter `/api/alpha/decisions` with fallback to `cropper.provider` + deterministic `cv2.rotate`) when `width > height` or `orientation_mode="always"`
+  2. `detect_sections` — 5 main sections (`header`, `team_a`, `team_b`, `progressive_score`, `footer`) via cropper (`openrouter` / `google/gemini-3-flash-preview` by default); in `on_demand` mode, retries once after running orientation detection if `CROP_LAYOUT_INVALID` occurs and orientation was not yet checked (180° upside-down recovery)
   3. `crop_team_fouls` — sub-crops `team_a_fouls` and `team_b_fouls`
   4. `enhance_sections` — gamma (`0.7`) + CLAHE + optional `grid_removal` (`False` | `"inpaint"` | `"handwriting"`)
   5. `extract_sections` — parallel extraction (`extractor_max_workers=7`) across 7 `TARGETS` (`header`, `team_a`, `team_b`, `team_a_fouls`, `team_b_fouls`, `progressive_score`, `footer`), honoring `SectionOverride` and bumping `max_tokens >= 16000` when `reasoning` is active
