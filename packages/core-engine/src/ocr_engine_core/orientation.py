@@ -23,7 +23,9 @@ import requests
 
 from ocr_engine_core.config.pipeline_config import PipelineConfig
 from ocr_engine_core.prompts.orientation import ORIENTATION_PROMPT
+from ocr_engine_core.providers import create_provider
 from ocr_engine_core.providers.base import ModelProvider, TokenUsage
+from ocr_engine_core.providers.gemini import GeminiProvider
 from ocr_engine_core.resources.schemas import load_schema
 from ocr_engine_core.types import OrientationAngle, OrientationSource
 from ocr_engine_core.utils.image_utils import (
@@ -241,12 +243,21 @@ def _call_llm_fallback(
     provider: ModelProvider,
 ) -> tuple[OrientationAngle, TokenUsage]:
     """Classify orientation via the fallback vision ``ModelProvider``."""
-    schema = load_schema("orientation", provider=provider.name)
-    parsed, usage = provider.structured_completion(
+    active_provider = provider
+    if isinstance(provider, GeminiProvider) and provider.reasoning is None:
+        # Spatial 90/270 orientation fallback needs medium reasoning on Gemini 3/4.
+        active_provider = create_provider(
+            "gemini",
+            provider.model_name,
+            provider.api_key,
+            reasoning={"effort": "medium"},
+        )
+    schema = load_schema("orientation", provider=active_provider.name)
+    parsed, usage = active_provider.structured_completion(
         thumbnail_path,
         ORIENTATION_PROMPT,
         schema,
-        max_tokens=100,
+        max_tokens=256,
     )
     angle = _parse_llm_rotation(parsed)
     return angle, TokenUsage.from_usage(usage)

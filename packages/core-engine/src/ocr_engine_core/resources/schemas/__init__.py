@@ -104,6 +104,13 @@ def _convert_dict(d: dict[str, Any]) -> dict[str, Any]:
         elif key == "additionalProperties":
             # Gemini doesn't use this; skip
             continue
+        elif key == "enum":
+            # Gemini's Schema proto only allows string enums on STRING fields.
+            if result.get("type") == "STRING" and isinstance(value, list):
+                string_values = [item for item in value if isinstance(item, str)]
+                if string_values:
+                    result["enum"] = string_values
+            continue
         elif key == "items":
             result[key] = _convert_node(value)
         elif key == "properties":

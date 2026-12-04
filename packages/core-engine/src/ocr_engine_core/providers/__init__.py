@@ -18,26 +18,31 @@ ProviderType = Literal["interfaze", "gemini", "glm", "docstrange", "qubrid", "op
 
 
 def create_provider(
-    provider_type: ProviderType,
+    provider_type: ProviderType | str,
     model_name: str,
     api_key: str,
     **kwargs,
 ) -> ModelProvider:
     """Create a ModelProvider instance from configuration.
 
-    Extra kwargs are passed to the provider constructor (e.g. reasoning for OpenRouter).
+    Extra kwargs are passed to the provider constructor (e.g. reasoning for
+    OpenRouter and Gemini). Accepts ``"google"`` as an input alias for ``"gemini"``.
     """
-    if provider_type == "interfaze":
+    normalized_provider = provider_type.strip().lower() if isinstance(provider_type, str) else provider_type
+    if normalized_provider == "google":
+        normalized_provider = "gemini"
+
+    if normalized_provider == "interfaze":
         return InterfazeProvider(model_name, api_key)
-    elif provider_type == "gemini":
-        return GeminiProvider(model_name, api_key)
-    elif provider_type == "glm":
+    elif normalized_provider == "gemini":
+        return GeminiProvider(model_name, api_key, **kwargs)
+    elif normalized_provider == "glm":
         return GlmProvider(model_name, api_key)
-    elif provider_type == "docstrange":
+    elif normalized_provider == "docstrange":
         return DocstrangeProvider(model_name, api_key)
-    elif provider_type == "qubrid":
+    elif normalized_provider == "qubrid":
         return QubridProvider(model_name, api_key)
-    elif provider_type == "openrouter":
+    elif normalized_provider == "openrouter":
         return OpenrouterProvider(model_name, api_key, **kwargs)
     raise ValueError(f"Proveedor no soportado: {provider_type}")
 
