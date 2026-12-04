@@ -24,6 +24,7 @@ from ocr_engine_core.config.pipeline_config import (
     DEFAULT_EXTRACTOR_MODEL,
     PipelineConfig,
     build_reasoning_config,
+    resolve_default_cropper,
     resolve_default_extractor,
 )
 from ocr_engine_core.pipeline import FibaOcrPipeline
@@ -101,13 +102,13 @@ def main():
     parser.add_argument(
         "--cropper",
         choices=["interfaze", "gemini", "glm", "docstrange", "qubrid", "openrouter"],
-        default="openrouter",
-        help="Proveedor para detección de secciones (default: openrouter)",
+        default=None,
+        help="Proveedor para detección de secciones (default: openrouter o OCR_DEFAULT_CROPPER_PROVIDER)",
     )
     parser.add_argument(
         "--cropper-model",
-        default=DEFAULT_CROPPER_MODEL,
-        help=f"Modelo del cropper (default: {DEFAULT_CROPPER_MODEL})",
+        default=None,
+        help=f"Modelo del cropper (default: {DEFAULT_CROPPER_MODEL} o OCR_DEFAULT_CROPPER_MODEL)",
     )
     parser.add_argument(
         "--extractor",
@@ -125,7 +126,7 @@ def main():
         default=None,
         choices=["xhigh", "high", "medium", "low", "minimal", "none"],
         help=(
-            "Reasoning effort for the extractor (OpenRouter only). "
+            "Reasoning effort for the extractor (OpenRouter and Gemini). "
             f"Default: low (exclude=true) when {DEFAULT_EXTRACTOR_MODEL} is selected."
         ),
     )
@@ -142,14 +143,18 @@ def main():
     results_dir = Path(args.output_dir) if args.output_dir else RESULTS_DIR
     runs_dir = Path(args.runs_dir) if args.runs_dir else DATASET_DIR / "runs"
 
+    cropper_provider, cropper_model = resolve_default_cropper(
+        args.cropper,
+        args.cropper_model,
+    )
     extractor_provider, extractor_model = resolve_default_extractor(
         args.extractor,
         args.extractor_model,
     )
 
     config = PipelineConfig(
-        cropper_provider=args.cropper,
-        cropper_model=args.cropper_model,
+        cropper_provider=cropper_provider,
+        cropper_model=cropper_model,
         extractor_provider=extractor_provider,
         extractor_model=extractor_model,
         extractor_reasoning=build_reasoning_config(
