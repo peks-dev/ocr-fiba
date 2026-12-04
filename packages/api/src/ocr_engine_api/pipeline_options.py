@@ -10,6 +10,7 @@ from ocr_engine_api.schemas import PipelineOptions
 from ocr_engine_core.config.pipeline_config import (
     PipelineConfig,
     SectionOverride,
+    normalize_provider_name,
     resolve_default_extractor_reasoning,
 )
 
@@ -18,22 +19,35 @@ ALLOWED_UPLOAD_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 
 
 def apply_server_defaults(options: PipelineOptions) -> PipelineOptions:
-    """Fill extractor provider/model/reasoning from server env when the client did not set them.
+    """Fill cropper/extractor defaults from server env when the client did not set them.
 
-    Lets a deployment (e.g. without DOCSTRANGE_API_KEY) pick a working default extractor
-    via OCR_DEFAULT_EXTRACTOR_PROVIDER / OCR_DEFAULT_EXTRACTOR_MODEL /
-    OCR_DEFAULT_EXTRACTOR_REASONING.
+    Lets a deployment (e.g. direct Google Gemini or without DOCSTRANGE_API_KEY)
+    pick working defaults via OCR_DEFAULT_CROPPER_* and OCR_DEFAULT_EXTRACTOR_*.
     """
     from ocr_engine_api.settings import get_api_settings
 
     settings = get_api_settings()
     updates: dict[str, object] = {}
+    cropper_provider_set = "cropper_provider" in options.model_fields_set
+    cropper_model_set = "cropper_model" in options.model_fields_set
     provider_set = "extractor_provider" in options.model_fields_set
     model_set = "extractor_model" in options.model_fields_set
     reasoning_set = "extractor_reasoning" in options.model_fields_set
 
+    if settings.default_cropper_provider and not cropper_provider_set:
+        normalized_cropper = normalize_provider_name(settings.default_cropper_provider)
+        updates["cropper_provider"] = normalized_cropper
+        if (
+            not settings.default_cropper_model
+            and not cropper_model_set
+            and normalized_cropper == "gemini"
+        ):
+            updates["cropper_model"] = "gemini-3-flash-preview"
+    if settings.default_cropper_model and not cropper_provider_set and not cropper_model_set:
+        updates["cropper_model"] = settings.default_cropper_model
+
     if settings.default_extractor_provider and not provider_set:
-        updates["extractor_provider"] = settings.default_extractor_provider
+        updates["extractor_provider"] = normalize_provider_name(settings.default_extractor_provider)
     if settings.default_extractor_model and not provider_set and not model_set:
         updates["extractor_model"] = settings.default_extractor_model
 

@@ -22,6 +22,8 @@ class ApiSettings:
     rate_limit_per_minute: int = 0
     rate_limit_per_day: int = 0
     rate_limit_state_file: Path | None = None
+    default_cropper_provider: str | None = None
+    default_cropper_model: str | None = None
     default_extractor_provider: str | None = None
     default_extractor_model: str | None = None
     default_extractor_reasoning: str | None = None
@@ -68,8 +70,10 @@ def get_api_settings() -> ApiSettings:
         rate_limit_per_minute=int(os.getenv("OCR_RATE_LIMIT_PER_MINUTE", "3" if env == "production" else "0")),
         rate_limit_per_day=int(os.getenv("OCR_RATE_LIMIT_PER_DAY", "50" if env == "production" else "0")),
         rate_limit_state_file=Path(os.environ["OCR_RATE_LIMIT_STATE_FILE"]) if os.getenv("OCR_RATE_LIMIT_STATE_FILE") else None,
-        default_extractor_provider=os.getenv("OCR_DEFAULT_EXTRACTOR_PROVIDER") or None,
-        default_extractor_model=os.getenv("OCR_DEFAULT_EXTRACTOR_MODEL") or None,
+        default_cropper_provider=(os.getenv("OCR_DEFAULT_CROPPER_PROVIDER") or "").strip() or None,
+        default_cropper_model=(os.getenv("OCR_DEFAULT_CROPPER_MODEL") or "").strip() or None,
+        default_extractor_provider=(os.getenv("OCR_DEFAULT_EXTRACTOR_PROVIDER") or "").strip() or None,
+        default_extractor_model=(os.getenv("OCR_DEFAULT_EXTRACTOR_MODEL") or "").strip() or None,
         default_extractor_reasoning=os.getenv("OCR_DEFAULT_EXTRACTOR_REASONING") or None,
         stale_run_seconds=int(os.getenv("OCR_STALE_RUN_SECONDS", "900")),
     )
