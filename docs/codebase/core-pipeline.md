@@ -101,9 +101,9 @@ Special `Extractor` rules:
 
 | Field / Concept | Default / Resolution | Relevant env vars |
 |---|---|---|
-| `cropper_provider` / `cropper_model` | `"openrouter"` / `"google/gemini-3-flash-preview"` | Provider API key env vars below |
+| `cropper_provider` / `cropper_model` | `resolve_default_cropper()` → `"openrouter"` / `"google/gemini-3-flash-preview"` (or `"gemini-3-flash-preview"` when `"gemini"`) | `OCR_DEFAULT_CROPPER_PROVIDER`, `OCR_DEFAULT_CROPPER_MODEL` |
 | `extractor_provider` / `extractor_model` | `resolve_default_extractor()` → `"openrouter"` / `"google/gemini-4-carbon"` (or `"nanonets-ocr-3"` when `docstrange`) | `OCR_DEFAULT_EXTRACTOR_PROVIDER`, `OCR_DEFAULT_EXTRACTOR_MODEL` |
-| `extractor_reasoning` | `resolve_default_extractor_reasoning()` → `{"effort": "low", "exclude": True}` when `openrouter` + `google/gemini-4-carbon`, else `None` | `OCR_DEFAULT_EXTRACTOR_REASONING` (JSON object, effort level `max`..`none`, or `off`/`false`/`disabled`) |
+| `extractor_reasoning` | `resolve_default_extractor_reasoning()` → `{"effort": "low", "exclude": True}` for `openrouter` + `google/gemini-4-carbon`, `{"effort": "low"}` for `gemini` + Gemini 3/4, else `None` | `OCR_DEFAULT_EXTRACTOR_REASONING` (JSON object, effort level `max`..`none`, or `off`/`false`/`disabled`) |
 | `extractor_max_workers` | `7` | Configured via `PipelineConfig` |
 | `section_overrides` | `{}` (`dict[str, SectionOverride]`) | Per-section `provider`, `model`, `reasoning`, `max_tokens` |
 | `grid_removal` | `False` (`False`/`"off"`, `"inpaint"`, `"handwriting"`) | Configured via `PipelineConfig` |
@@ -133,7 +133,7 @@ All providers inherit from `ModelProvider` (`providers/base.py`) and are instant
 | `"qubrid"` | `QubridProvider` | `HttpJsonProvider` | `QUBRID_API_KEY` |
 | `"docstrange"` | `DocstrangeProvider` | `ModelProvider` (direct, `MAX_RETRIES = 3`) | `DOCSTRANGE_API_KEY` |
 
-`HttpJsonProvider` (`providers/http_base.py`) standardizes `TIMEOUT = 180s`, `MAX_ATTEMPTS = 4` (1 initial attempt + up to 3 retries), and exponential backoff (`1.0s` base, `20.0s` cap, `0.25` jitter) for retryable `ProviderError`s.
+`HttpJsonProvider` (`providers/http_base.py`) standardizes `TIMEOUT = 180s`, `MAX_ATTEMPTS = 4` (1 initial attempt + up to 3 retries), and exponential backoff (`1.0s` base, `20.0s` cap, `0.25` jitter) for retryable `ProviderError`s. `GeminiProvider` (`providers/gemini.py`) also strips an optional `google/` model prefix, maps `reasoning` and model family to `generationConfig.thinkingConfig` (`thinkingLevel` on Gemini 3/4, `thinkingBudget` on Gemini 2.5) with safe `maxOutputTokens` floors, filters `thought` parts, raises `ProviderInvalidResponseError` on schema-constrained `MAX_TOKENS` truncation, and includes `thoughtsTokenCount` in `completion_tokens`.
 
 **To add a new provider:**
 1. Subclass `HttpJsonProvider` (or `ModelProvider` if non-standard HTTP) in `providers/<name>.py`.

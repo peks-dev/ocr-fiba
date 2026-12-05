@@ -622,7 +622,7 @@ class OcrToolbox:
         for section_name, override in config.section_overrides.items():
             api_key = config.get_override_api_key(override)
             kwargs = {}
-            if override.reasoning:
+            if override.reasoning and override.provider in ("openrouter", "gemini"):
                 kwargs["reasoning"] = override.reasoning
             section_providers[section_name] = create_provider(
                 override.provider,
@@ -633,11 +633,15 @@ class OcrToolbox:
             if override.max_tokens is not None:
                 section_max_tokens[section_name] = override.max_tokens
 
+        extractor_kwargs: dict[str, Any] = {}
+        if config.extractor_provider in ("openrouter", "gemini"):
+            extractor_kwargs["reasoning"] = config.extractor_reasoning
+
         extractor = Extractor.from_config(
             provider_type=config.extractor_provider,
             model_name=config.extractor_model,
             api_key=config.get_extractor_api_key(),
-            reasoning=config.extractor_reasoning,
+            **extractor_kwargs,
         )
         if section_providers:
             extractor.section_providers = section_providers

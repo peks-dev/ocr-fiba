@@ -7,17 +7,22 @@
 #   GCP_PROJECT (ocr-fiba-8d0920)  GCP_REGION (us-central1)  RUNS_BUCKET (<project>-runs)
 #   OCR_RATE_LIMIT_PER_MINUTE (3)  OCR_RATE_LIMIT_PER_DAY (50)  RUNS_RETENTION_DAYS (30)
 #   OCR_STALE_RUN_SECONDS (900)
-#   OCR_DEFAULT_EXTRACTOR_PROVIDER (openrouter)  OCR_DEFAULT_EXTRACTOR_MODEL (google/gemini-4-carbon)
-#   OCR_DEFAULT_EXTRACTOR_REASONING ({"effort":"low","exclude":true} when google/gemini-4-carbon is active)
-#   OPENROUTER_API_KEY   only read when the openrouter-api-key secret does not exist yet,
-#                        or when ROTATE_OPENROUTER_KEY=1.
+#   OCR_DEFAULT_CROPPER_PROVIDER (gemini)      OCR_DEFAULT_CROPPER_MODEL (gemini-3-flash-preview)
+#   OCR_DEFAULT_EXTRACTOR_PROVIDER (gemini)    OCR_DEFAULT_EXTRACTOR_MODEL (gemini-4-carbon)
+#   OCR_DEFAULT_EXTRACTOR_REASONING ({"effort":"low"} when gemini + Gemini 3/4,
+#                                    {"effort":"low","exclude":true} when openrouter + google/gemini-4-carbon)
+#   OCR_ORIENTATION_PROVIDER (cropper)
+#   GOOGLE_API_KEY       only read when the google-api-key secret does not exist yet,
+#                        or when ROTATE_GOOGLE_KEY=1.
+#   OPENROUTER_API_KEY   optional; read when creating/rotating the openrouter-api-key secret
+#                        (ROTATE_OPENROUTER_KEY=1).
 #   ROTATE_CLIENT_TOKEN=1  generate a new public client token (old one stops working).
 #   OCR_CORS_ORIGINS        comma-separated browser origins (e.g. the Vercel URL).
 #                           Empty by default; set after the first web deploy.
 #
-# Secrets (Secret Manager): openrouter-api-key, ocr-client-token, and optionally
-# supabase-service-key + supabase-jwt-secret (injected only if both already exist;
-# this script never creates those two). The client token value is also kept
+# Secrets (Secret Manager): google-api-key, ocr-client-token, optional openrouter-api-key,
+# and optionally supabase-service-key + supabase-jwt-secret (injected only if both already
+# exist; this script never creates those two). The client token value is also kept
 # locally in .cloud-token (chmod 600, gitignored). Secret values are never printed.
 #
 # Supabase (ocr-api): SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are plain env.
@@ -41,10 +46,27 @@ RETENTION_DAYS="${RUNS_RETENTION_DAYS:-30}"
 PER_MIN="${OCR_RATE_LIMIT_PER_MINUTE:-3}"
 PER_DAY="${OCR_RATE_LIMIT_PER_DAY:-50}"
 STALE_RUN_SECONDS="${OCR_STALE_RUN_SECONDS:-900}"
-EXTRACTOR_PROVIDER="${OCR_DEFAULT_EXTRACTOR_PROVIDER:-openrouter}"
-EXTRACTOR_MODEL="${OCR_DEFAULT_EXTRACTOR_MODEL:-google/gemini-4-carbon}"
+CROPPER_PROVIDER="${OCR_DEFAULT_CROPPER_PROVIDER:-gemini}"
+if [[ -n "${OCR_DEFAULT_CROPPER_MODEL:-}" ]]; then
+  CROPPER_MODEL="$OCR_DEFAULT_CROPPER_MODEL"
+elif [[ "$CROPPER_PROVIDER" == "openrouter" ]]; then
+  CROPPER_MODEL="google/gemini-3-flash-preview"
+else
+  CROPPER_MODEL="gemini-3-flash-preview"
+fi
+EXTRACTOR_PROVIDER="${OCR_DEFAULT_EXTRACTOR_PROVIDER:-gemini}"
+if [[ -n "${OCR_DEFAULT_EXTRACTOR_MODEL:-}" ]]; then
+  EXTRACTOR_MODEL="$OCR_DEFAULT_EXTRACTOR_MODEL"
+elif [[ "$EXTRACTOR_PROVIDER" == "openrouter" ]]; then
+  EXTRACTOR_MODEL="google/gemini-4-carbon"
+else
+  EXTRACTOR_MODEL="gemini-4-carbon"
+fi
+ORIENTATION_PROVIDER="${OCR_ORIENTATION_PROVIDER:-cropper}"
 if [[ -z "${OCR_DEFAULT_EXTRACTOR_REASONING+x}" ]]; then
-  if [[ "$EXTRACTOR_PROVIDER" == "openrouter" && "$EXTRACTOR_MODEL" == "google/gemini-4-carbon" ]]; then
+  if [[ ( "$EXTRACTOR_PROVIDER" == "gemini" || "$EXTRACTOR_PROVIDER" == "google" ) && ( "$EXTRACTOR_MODEL" == gemini-3* || "$EXTRACTOR_MODEL" == gemini-4* || "$EXTRACTOR_MODEL" == google/gemini-3* || "$EXTRACTOR_MODEL" == google/gemini-4* ) ]]; then
+    EXTRACTOR_REASONING='{"effort":"low"}'
+  elif [[ "$EXTRACTOR_PROVIDER" == "openrouter" && "$EXTRACTOR_MODEL" == "google/gemini-4-carbon" ]]; then
     EXTRACTOR_REASONING='{"effort":"low","exclude":true}'
   else
     EXTRACTOR_REASONING=""
@@ -83,6 +105,27 @@ ensure_secret() {  # ensure_secret NAME VALUE_FILE (value read from file, never 
   fi
 }
 
+provider_uses() {
+  local needle="$1"
+  [[ "$CROPPER_PROVIDER" == "$needle" || "$EXTRACTOR_PROVIDER" == "$needle" ]]
+}
+
+provider_is_gemini() {
+  provider_uses "gemini" || provider_uses "google"
+}
+
+sync_env_secret() {  # sync_env_secret SECRET_NAME ENV_VAR_NAME ROTATE_FLAG REQUIRED
+  local secret_name="$1" env_name="$2" rotate="$3" required="$4"
+  local value="${!env_name:-}"
+  if [[ "$rotate" == "1" ]] || { ! secret_exists "$secret_name" && [[ -n "$value" || "$required" == "1" ]]; }; then
+    : "${value:?$env_name must be set to create or rotate the $secret_name secret}"
+    local tmp; tmp="$(mktemp)"; chmod 600 "$tmp"
+    printf '%s' "$value" >"$tmp"
+    ensure_secret "$secret_name" "$tmp"
+    rm -f "$tmp"
+  fi
+}
+
 infra() {
   g services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
     secretmanager.googleapis.com storage.googleapis.com iam.googleapis.com
@@ -105,27 +148,30 @@ infra() {
   done
 
   # Public client token: one bearer token for both the REST API and the MCP endpoint.
-  if [[ ! -s "$TOKEN_FILE" || "${ROTATE_CLIENT_TOKEN:-0}" == "1" ]]; then
+  if [[ "${ROTATE_CLIENT_TOKEN:-0}" == "1" ]] || { ! secret_exists ocr-client-token && [[ ! -s "$TOKEN_FILE" ]]; }; then
     (umask 077; python3 -c 'import secrets; print("ocr_pub_" + secrets.token_urlsafe(36), end="")' >"$TOKEN_FILE")
     ensure_secret ocr-client-token "$TOKEN_FILE"
-  elif ! g secrets describe ocr-client-token >/dev/null 2>&1; then
+  elif [[ -s "$TOKEN_FILE" ]] && ! secret_exists ocr-client-token; then
     ensure_secret ocr-client-token "$TOKEN_FILE"
   fi
-  chmod 600 "$TOKEN_FILE"
-
-  if ! g secrets describe openrouter-api-key >/dev/null 2>&1 || [[ "${ROTATE_OPENROUTER_KEY:-0}" == "1" ]]; then
-    : "${OPENROUTER_API_KEY:?OPENROUTER_API_KEY must be set to create the openrouter-api-key secret}"
-    local tmp; tmp="$(mktemp)"; chmod 600 "$tmp"
-    printf '%s' "$OPENROUTER_API_KEY" >"$tmp"
-    ensure_secret openrouter-api-key "$tmp"
-    rm -f "$tmp"
+  if [[ -f "$TOKEN_FILE" ]]; then
+    chmod 600 "$TOKEN_FILE"
   fi
 
-  g secrets add-iam-policy-binding openrouter-api-key --member "serviceAccount:$API_SA" \
-    --role roles/secretmanager.secretAccessor >/dev/null
+  local need_google=0 need_openrouter=0
+  if provider_is_gemini; then need_google=1; fi
+  if provider_uses "openrouter" || [[ "$ORIENTATION_PROVIDER" == "openrouter" ]]; then need_openrouter=1; fi
+
+  sync_env_secret google-api-key GOOGLE_API_KEY "${ROTATE_GOOGLE_KEY:-0}" "$need_google"
+  sync_env_secret openrouter-api-key OPENROUTER_API_KEY "${ROTATE_OPENROUTER_KEY:-0}" "$need_openrouter"
+
+  for secret_name in google-api-key openrouter-api-key; do
+    if secret_exists "$secret_name"; then
+      grant_secret_access "$secret_name" "$API_SA"
+    fi
+  done
   for sa in "$API_SA" "$MCP_SA"; do
-    g secrets add-iam-policy-binding ocr-client-token --member "serviceAccount:$sa" \
-      --role roles/secretmanager.secretAccessor >/dev/null
+    grant_secret_access ocr-client-token "$sa"
   done
   "$GCLOUD" --quiet storage buckets add-iam-policy-binding "gs://$BUCKET" \
     --member "serviceAccount:$API_SA" --role roles/storage.objectUser >/dev/null
@@ -142,7 +188,22 @@ current_image() {
 }
 
 deploy_api() {
-  local api_secrets="OCR_ENGINE_API_KEY=ocr-client-token:latest,OPENROUTER_API_KEY=openrouter-api-key:latest"
+  if provider_is_gemini && ! secret_exists google-api-key; then
+    echo "missing Secret Manager secret google-api-key; run GOOGLE_API_KEY=... $0 infra first" >&2
+    exit 1
+  fi
+  local api_secrets="OCR_ENGINE_API_KEY=ocr-client-token:latest"
+  for binding in \
+    "GOOGLE_API_KEY=google-api-key:latest" \
+    "OPENROUTER_API_KEY=openrouter-api-key:latest"
+  do
+    local secret_name="${binding#*=}"
+    secret_name="${secret_name%:latest}"
+    if secret_exists "$secret_name"; then
+      api_secrets="$api_secrets,$binding"
+      grant_secret_access "$secret_name" "$API_SA"
+    fi
+  done
   local supabase_secrets
   supabase_secrets="$(supabase_secret_bindings)"
   if [[ -n "$supabase_secrets" ]]; then
@@ -165,7 +226,7 @@ deploy_api() {
     --cpu 1 --memory 1Gi --concurrency 20 --min-instances 0 --max-instances 3 --timeout 600 \
     --add-volume "name=runs,type=cloud-storage,bucket=$BUCKET" \
     --add-volume-mount "volume=runs,mount-path=/mnt/data" \
-    --set-env-vars "^|^OCR_SERVICE=api|OCR_ENV=production|OCR_RUNS_DIR=/mnt/data/runs|OCR_RATE_LIMIT_STATE_FILE=/mnt/data/quota/rate_limit.json|OCR_MAX_UPLOAD_MB=20|OCR_ALLOW_PATH_INPUT=false|OCR_RATE_LIMIT_PER_MINUTE=$PER_MIN|OCR_RATE_LIMIT_PER_DAY=$PER_DAY|OCR_STALE_RUN_SECONDS=$STALE_RUN_SECONDS|OCR_DEFAULT_EXTRACTOR_PROVIDER=$EXTRACTOR_PROVIDER|OCR_DEFAULT_EXTRACTOR_MODEL=$EXTRACTOR_MODEL|OCR_DEFAULT_EXTRACTOR_REASONING=$EXTRACTOR_REASONING|OCR_CORS_ORIGINS=${OCR_CORS_ORIGINS:-}|SUPABASE_URL=$SUPABASE_URL_VALUE|SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY_VALUE" \
+    --set-env-vars "^|^OCR_SERVICE=api|OCR_ENV=production|OCR_RUNS_DIR=/mnt/data/runs|OCR_RATE_LIMIT_STATE_FILE=/mnt/data/quota/rate_limit.json|OCR_MAX_UPLOAD_MB=20|OCR_ALLOW_PATH_INPUT=false|OCR_RATE_LIMIT_PER_MINUTE=$PER_MIN|OCR_RATE_LIMIT_PER_DAY=$PER_DAY|OCR_STALE_RUN_SECONDS=$STALE_RUN_SECONDS|OCR_DEFAULT_CROPPER_PROVIDER=$CROPPER_PROVIDER|OCR_DEFAULT_CROPPER_MODEL=$CROPPER_MODEL|OCR_DEFAULT_EXTRACTOR_PROVIDER=$EXTRACTOR_PROVIDER|OCR_DEFAULT_EXTRACTOR_MODEL=$EXTRACTOR_MODEL|OCR_DEFAULT_EXTRACTOR_REASONING=$EXTRACTOR_REASONING|OCR_ORIENTATION_PROVIDER=$ORIENTATION_PROVIDER|OCR_CORS_ORIGINS=${OCR_CORS_ORIGINS:-}|SUPABASE_URL=$SUPABASE_URL_VALUE|SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY_VALUE" \
     --set-secrets "$api_secrets"
 }
 

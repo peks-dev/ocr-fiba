@@ -81,9 +81,11 @@ Resolved in priority order per provider:
 
 | Variable | Default (dev / prod) | Notes |
 |---|---|---|
-| `OCR_DEFAULT_EXTRACTOR_PROVIDER` | `openrouter` | Default extractor provider when client omits it. |
+| `OCR_DEFAULT_CROPPER_PROVIDER` | `openrouter` | Default cropper provider when client omits it (`"google"` normalizes to `"gemini"`). |
+| `OCR_DEFAULT_CROPPER_MODEL` | `google/gemini-3-flash-preview` (`gemini-3-flash-preview` when `gemini`) | Default cropper model. |
+| `OCR_DEFAULT_EXTRACTOR_PROVIDER` | `openrouter` | Default extractor provider when client omits it (`"google"` normalizes to `"gemini"`). |
 | `OCR_DEFAULT_EXTRACTOR_MODEL` | `google/gemini-4-carbon` (`nanonets-ocr-3` when `docstrange`) | Default extractor model. |
-| `OCR_DEFAULT_EXTRACTOR_REASONING` | `{"effort":"low","exclude":true}` (for `openrouter` + `google/gemini-4-carbon`) | Accepts JSON object, effort (`max`/`xhigh`/`high`/`medium`/`low`/`minimal`/`none`), or `off`/`false`/`disabled`. |
+| `OCR_DEFAULT_EXTRACTOR_REASONING` | `{"effort":"low","exclude":true}` (`openrouter` + `google/gemini-4-carbon`) or `{"effort":"low"}` (`gemini` + Gemini 3/4) | Applies to `openrouter` and `gemini`. Accepts JSON object, effort (`max`/`xhigh`/`high`/`medium`/`low`/`minimal`/`none`), or `off`/`false`/`disabled`. |
 | `OCR_ORIENTATION_ENABLED` | `true` | Enables automatic 0°/90°/180°/270° orientation detection and deterministic rotation (EXIF normalization still runs during preprocessing). |
 | `OCR_ORIENTATION_MODE` | `on_demand` | `on_demand` (checks landscape sheets during preprocess and retries once on `CROP_LAYOUT_INVALID` for 180°), `always`, or `off`. |
 | `OCR_ORIENTATION_PROVIDER` | `openrouter` | `openrouter` (Jev via `POST /api/alpha/decisions` with automatic fallback to `cropper.provider`) or `cropper` (direct fallback). |

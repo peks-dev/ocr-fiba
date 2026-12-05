@@ -68,8 +68,36 @@ def parse_reasoning_config(raw: str | None) -> tuple[bool, dict[str, Any] | None
     )
 
 
+def normalize_provider_name(provider: str) -> ProviderType:
+    """Normalize provider aliases (e.g. ``'google'`` -> ``'gemini'``) to canonical names."""
+    cleaned = provider.strip().lower()
+    if cleaned == "google":
+        return "gemini"
+    return cast(ProviderType, cleaned)
+
+
+def resolve_default_cropper(
+    provider: ProviderType | str | None = None,
+    model: str | None = None,
+) -> tuple[ProviderType, str]:
+    """Resolve the default cropper provider/model from overrides or env vars.
+
+    Reads OCR_DEFAULT_CROPPER_PROVIDER (default: openrouter) and
+    OCR_DEFAULT_CROPPER_MODEL (default: gemini-3-flash-preview when gemini,
+    or google/gemini-3-flash-preview otherwise).
+    """
+    env_provider = os.environ.get("OCR_DEFAULT_CROPPER_PROVIDER", "").strip()
+    resolved_provider = normalize_provider_name(
+        str(provider) if provider is not None else (env_provider or DEFAULT_CROPPER_PROVIDER)
+    )
+    env_model = os.environ.get("OCR_DEFAULT_CROPPER_MODEL", "").strip() if provider is None else ""
+    default_model = "gemini-3-flash-preview" if resolved_provider == "gemini" else DEFAULT_CROPPER_MODEL
+    resolved_model = model or env_model or default_model
+    return resolved_provider, resolved_model
+
+
 def resolve_default_extractor(
-    provider: ProviderType | None = None,
+    provider: ProviderType | str | None = None,
     model: str | None = None,
 ) -> tuple[ProviderType, str]:
     """Resolve the default extractor provider/model from overrides or env vars.
@@ -78,9 +106,9 @@ def resolve_default_extractor(
     OCR_DEFAULT_EXTRACTOR_MODEL (default: google/gemini-4-carbon,
     or nanonets-ocr-3 when provider is docstrange).
     """
-    resolved_provider = cast(
-        ProviderType,
-        provider or os.environ.get("OCR_DEFAULT_EXTRACTOR_PROVIDER", "").strip() or DEFAULT_EXTRACTOR_PROVIDER,
+    env_provider = os.environ.get("OCR_DEFAULT_EXTRACTOR_PROVIDER", "").strip()
+    resolved_provider = normalize_provider_name(
+        str(provider) if provider is not None else (env_provider or DEFAULT_EXTRACTOR_PROVIDER)
     )
     resolved_model = (
         model
@@ -97,21 +125,28 @@ def resolve_default_extractor_reasoning(
     from_env: bool = True,
     env_value: str | None = None,
 ) -> dict[str, Any] | None:
-    """Resolve OpenRouter reasoning config for the given extractor provider/model.
+    """Resolve reasoning config for the given extractor provider/model.
 
-    Honors OCR_DEFAULT_EXTRACTOR_REASONING when ``from_env`` is True (only applied
-    for ``openrouter``). Otherwise defaults to ``{"effort": "low", "exclude": True}``
-    when ``openrouter`` + ``google/gemini-4-carbon`` is active, and ``None`` elsewhere.
+    Honors OCR_DEFAULT_EXTRACTOR_REASONING when ``from_env`` is True (applied
+    for ``openrouter`` and ``gemini``). Otherwise defaults to
+    ``{"effort": "low", "exclude": True}`` when ``openrouter`` +
+    ``google/gemini-4-carbon`` is active, ``{"effort": "low"}`` when
+    ``gemini`` + a Gemini 3/4 model is active, and ``None`` elsewhere.
     """
-    if provider != "openrouter":
+    normalized_provider = normalize_provider_name(provider)
+    if normalized_provider not in ("openrouter", "gemini"):
         return None
     if from_env:
         raw = env_value if env_value is not None else os.environ.get("OCR_DEFAULT_EXTRACTOR_REASONING")
         is_set, parsed = parse_reasoning_config(raw)
         if is_set:
             return parsed
-    if model == DEFAULT_EXTRACTOR_MODEL:
+    if normalized_provider == "openrouter" and model == DEFAULT_EXTRACTOR_MODEL:
         return default_extractor_reasoning()
+    if normalized_provider == "gemini":
+        normalized_model = model.strip().removeprefix("google/").strip().lower()
+        if normalized_model.startswith(("gemini-3", "gemini-4")):
+            return {"effort": "low"}
     return None
 
 
@@ -210,8 +245,10 @@ class PipelineConfig:
     """
 
     # === Cropping Phase ===
-    cropper_provider: ProviderType = DEFAULT_CROPPER_PROVIDER
-    cropper_model: str = DEFAULT_CROPPER_MODEL
+    # Defaults honor OCR_DEFAULT_CROPPER_PROVIDER / OCR_DEFAULT_CROPPER_MODEL
+    # and otherwise fall back to openrouter (google/gemini-3-flash-preview).
+    cropper_provider: ProviderType = field(default_factory=lambda: resolve_default_cropper()[0])
+    cropper_model: str = field(default_factory=lambda: resolve_default_cropper()[1])
 
     # === Extraction Phase ===
     # Defaults honor OCR_DEFAULT_EXTRACTOR_PROVIDER / OCR_DEFAULT_EXTRACTOR_MODEL /
@@ -270,6 +307,11 @@ class PipelineConfig:
     openrouter_api_key: str | None = None
 
     def __post_init__(self):
+        self.cropper_provider = normalize_provider_name(self.cropper_provider)
+        self.extractor_provider = normalize_provider_name(self.extractor_provider)
+        for override in self.section_overrides.values():
+            override.provider = normalize_provider_name(override.provider)
+
         if self.orientation_mode not in _ORIENTATION_MODES:
             raise ValueError(
                 f"orientation_mode inválido: {self.orientation_mode!r}. "
