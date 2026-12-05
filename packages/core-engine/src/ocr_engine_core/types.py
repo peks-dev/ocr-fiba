@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import time
 import uuid
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field, is_dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -16,9 +17,9 @@ from typing import Any, Literal
 
 ToolStatus = Literal["pending", "running", "completed", "failed", "skipped"]
 OrientationMode = Literal["on_demand", "always", "off"]
-OrientationProvider = Literal["openrouter", "cropper"]
+OrientationProvider = Literal["openrouter", "gemini", "cropper"]
 OrientationAngle = Literal[0, 90, 180, 270]
-OrientationSource = Literal["jev", "llm_fallback", "none"]
+OrientationSource = Literal["gemini_decision", "jev", "llm_fallback", "none"]
 
 
 def new_run_id() -> str:
@@ -78,6 +79,32 @@ class ProviderUsage:
 
     def to_dict(self) -> dict[str, Any]:
         return to_jsonable(self)
+
+    @classmethod
+    def combine(cls, usages: Iterable[ProviderUsage | None]) -> ProviderUsage:
+        """Aggregate multiple ``ProviderUsage`` records, joining distinct providers/models."""
+        prompt_tokens = 0
+        completion_tokens = 0
+        total_tokens = 0
+        providers: set[str] = set()
+        models: set[str] = set()
+        for usage in usages:
+            if usage is None:
+                continue
+            prompt_tokens += int(usage.prompt_tokens or 0)
+            completion_tokens += int(usage.completion_tokens or 0)
+            total_tokens += int(usage.total_tokens or 0)
+            if usage.provider:
+                providers.update(p for p in usage.provider.split(",") if p)
+            if usage.model:
+                models.update(m for m in usage.model.split(",") if m)
+        return cls(
+            provider=",".join(sorted(providers)) or None,
+            model=",".join(sorted(models)) or None,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            total_tokens=total_tokens,
+        )
 
 
 @dataclass(frozen=True)

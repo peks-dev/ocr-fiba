@@ -18,8 +18,13 @@ from typing import Any, Literal, cast
 
 from ocr_engine_core.exceptions import CroppingError, ErrorCode
 from ocr_engine_core.utils.image_utils import read_image, write_png
-from ocr_engine_core.providers.base import BoundingBox, DetectionMeta, PixelBox, TokenUsage
-from ocr_engine_core.providers import create_provider, ProviderType
+from ocr_engine_core.providers.base import BoundingBox, DetectionMeta, ModelProvider, PixelBox, TokenUsage
+from ocr_engine_core.providers import (
+    FallbackCallResult,
+    ProviderType,
+    create_provider,
+    run_with_provider_fallback,
+)
 from ocr_engine_core.prompts.cropping import CROPPING_PROMPT
 from ocr_engine_core.prompts.team_fouls_cropping import TEAM_FOULS_CROPPING_PROMPT
 from ocr_engine_core.resources.schemas import load_schema
@@ -47,14 +52,35 @@ class Cropper:
     Uses a ModelProvider to detect bounding boxes, then validates and crops.
     """
 
-    def __init__(self, provider):
+    def __init__(
+        self,
+        provider: ModelProvider,
+        fallback_provider: ModelProvider | None = None,
+    ):
         self.provider = provider
+        self.fallback_provider = fallback_provider
 
     @classmethod
-    def from_config(cls, provider_type: ProviderType, model_name: str, api_key: str):
+    def from_config(
+        cls,
+        provider_type: ProviderType,
+        model_name: str,
+        api_key: str,
+        *,
+        fallback_provider_type: ProviderType | None = None,
+        fallback_model_name: str | None = None,
+        fallback_api_key: str | None = None,
+    ):
         """Factory method to create a Cropper from configuration."""
         provider = create_provider(provider_type, model_name, api_key)
-        return cls(provider)
+        fallback_provider: ModelProvider | None = None
+        if fallback_provider_type and fallback_model_name and fallback_api_key:
+            fallback_provider = create_provider(
+                fallback_provider_type,
+                fallback_model_name,
+                fallback_api_key,
+            )
+        return cls(provider, fallback_provider=fallback_provider)
 
     # ===================================================================
     # Main section cropping (5 sections)
@@ -82,10 +108,21 @@ class Cropper:
         started = time.monotonic()
 
         # Detect — always on the detection image (color)
-        schema = load_schema("cropping", provider=self.provider.name)
-        boxes, usage = self.provider.detect_bounding_boxes(
-            image_path, CROPPING_PROMPT, schema, max_tokens=2000
+        call_result = run_with_provider_fallback(
+            self.provider,
+            self.fallback_provider,
+            lambda active: active.detect_bounding_boxes(
+                image_path,
+                CROPPING_PROMPT,
+                load_schema("cropping", provider=active.name),
+                max_tokens=2000,
+            ),
+            phase="cropping",
+            step="detect_sections",
         )
+        boxes = call_result.value
+        usage = call_result.usage
+        warnings = [call_result.warning.to_dict()] if call_result.warning is not None else []
 
         # Validate
         validated = self._validate_boxes(boxes)
@@ -95,14 +132,15 @@ class Cropper:
 
         elapsed_ms = int((time.monotonic() - started) * 1000)
         meta = DetectionMeta(
-            detector=self.provider.name,
-            model=self.provider.model_name,
+            detector=call_result.provider,
+            model=call_result.model,
             processing_time_ms=elapsed_ms,
             usage={
                 "prompt_tokens": usage.prompt_tokens,
                 "completion_tokens": usage.completion_tokens,
                 "total_tokens": usage.total_tokens,
             },
+            warnings=warnings,
         )
 
         # Save boxes.json
@@ -151,14 +189,30 @@ class Cropper:
 
         # Detect both team-fouls boxes in parallel (network-bound LLM calls).
         with ThreadPoolExecutor(max_workers=len(teams)) as executor:
-            detections = dict(
-                zip(teams, executor.map(lambda t: self._detect_team_fouls(sections_dir, t), teams))
+            detections: dict[str, FallbackCallResult[list[BoundingBox]]] = dict(
+                zip(
+                    teams,
+                    executor.map(
+                        lambda t: self._detect_team_fouls_with_fallback(sections_dir, t),
+                        teams,
+                    ),
+                )
             )
+
+        warnings: list[dict[str, Any]] = []
+        detectors_used: set[str] = set()
+        models_used: set[str] = set()
 
         # Crop, write, and accumulate metadata sequentially (deterministic order).
         for team in teams:
-            boxes, usage = detections[team]
+            call_result = detections[team]
+            boxes = call_result.value
+            usage = call_result.usage
             total_usage.add(usage)
+            detectors_used.add(call_result.provider)
+            models_used.add(call_result.model)
+            if call_result.warning is not None:
+                warnings.append(call_result.warning.to_dict())
 
             if not boxes:
                 raise CroppingError(
@@ -183,8 +237,9 @@ class Cropper:
             fouls_data["normalized_boxes"].append(asdict(fouls_box))
             fouls_data["pixel_boxes"].append(asdict(fouls_pixel))
             fouls_data["per_team_meta"][team] = {
-                "detector": self.provider.name,
-                "model": self.provider.model_name,
+                "detector": call_result.provider,
+                "model": call_result.model,
+                "used_fallback": call_result.used_fallback,
                 "usage": {
                     "prompt_tokens": usage.prompt_tokens,
                     "completion_tokens": usage.completion_tokens,
@@ -195,14 +250,15 @@ class Cropper:
         # Save fouls_boxes.json
         elapsed_ms = int((time.monotonic() - started) * 1000)
         meta = DetectionMeta(
-            detector=self.provider.name,
-            model=self.provider.model_name,
+            detector=",".join(sorted(detectors_used)) or self.provider.name,
+            model=",".join(sorted(models_used)) or self.provider.model_name,
             processing_time_ms=elapsed_ms,
             usage={
                 "prompt_tokens": total_usage.prompt_tokens,
                 "completion_tokens": total_usage.completion_tokens,
                 "total_tokens": total_usage.total_tokens,
             },
+            warnings=warnings,
         )
         fouls_data["meta"] = {
             "detector": meta.detector,
@@ -210,6 +266,8 @@ class Cropper:
             "processing_time_ms": meta.processing_time_ms,
             "usage": meta.usage,
         }
+        if warnings:
+            fouls_data["meta"]["warnings"] = warnings
         fouls_json_path = sections_dir / "fouls_boxes.json"
         fouls_json_path.write_text(
             json.dumps(fouls_data, indent=2, ensure_ascii=False) + "\n",
@@ -218,17 +276,35 @@ class Cropper:
 
         return result, meta
 
+    def _detect_team_fouls_with_fallback(
+        self,
+        sections_dir: Path,
+        team: str,
+    ) -> FallbackCallResult[list[BoundingBox]]:
+        """Detect team-fouls bounding box for one team with automatic fallback."""
+        team_image_path = sections_dir / f"{team}.png"
+        return run_with_provider_fallback(
+            self.provider,
+            self.fallback_provider,
+            lambda active: active.detect_bounding_boxes(
+                team_image_path,
+                TEAM_FOULS_CROPPING_PROMPT,
+                load_schema("team_fouls_cropping", provider=active.name),
+                max_tokens=2000,
+            ),
+            phase="cropping",
+            step="crop_team_fouls",
+            section=team,
+        )
+
     def _detect_team_fouls(
         self,
         sections_dir: Path,
         team: str,
     ) -> tuple[list[BoundingBox], TokenUsage]:
         """Detect the team-fouls bounding box for one team (network-bound)."""
-        team_image_path = sections_dir / f"{team}.png"
-        schema = load_schema("team_fouls_cropping", provider=self.provider.name)
-        return self.provider.detect_bounding_boxes(
-            team_image_path, TEAM_FOULS_CROPPING_PROMPT, schema, max_tokens=2000
-        )
+        result = self._detect_team_fouls_with_fallback(sections_dir, team)
+        return result.value, result.usage
 
     # ===================================================================
     # Validation methods (migrated from crop_sections.py)

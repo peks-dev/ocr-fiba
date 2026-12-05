@@ -20,8 +20,13 @@ from typing import Any
 
 from ocr_engine_core.exceptions import ExtractionError, ErrorCode
 from ocr_engine_core.utils import parse_mark_flag, parse_team_markdown, TeamMarkdownParseError
-from ocr_engine_core.providers.base import TokenUsage
-from ocr_engine_core.providers import create_provider, ProviderType
+from ocr_engine_core.providers.base import ModelProvider, TokenUsage
+from ocr_engine_core.providers import (
+    FallbackCallResult,
+    ProviderType,
+    create_provider,
+    run_with_provider_fallback,
+)
 from ocr_engine_core.prompts.extraction import (
     HEADER_PROMPT,
     TEAM_PROMPT,
@@ -69,13 +74,20 @@ class Extractor:
     Uses a ModelProvider for AI calls but handles parsing and coordination.
     """
 
-    def __init__(self, provider, section_providers: dict[str, Any] | None = None,
-                 section_max_tokens: dict[str, int] | None = None):
+    def __init__(
+        self,
+        provider: ModelProvider,
+        section_providers: dict[str, Any] | None = None,
+        section_max_tokens: dict[str, int] | None = None,
+        fallback_provider: ModelProvider | None = None,
+    ):
         self.provider = provider
         # Optional per-section provider overrides (section_name → ModelProvider)
         self.section_providers = section_providers or {}
         # Optional per-section max_tokens overrides (section_name → max_tokens)
         self.section_max_tokens = section_max_tokens or {}
+        # Optional automatic fallback provider used per-section on ProviderError
+        self.fallback_provider = fallback_provider
 
     @classmethod
     def from_config(
@@ -83,11 +95,24 @@ class Extractor:
         provider_type: ProviderType,
         model_name: str,
         api_key: str,
+        *,
+        fallback_provider_type: ProviderType | None = None,
+        fallback_model_name: str | None = None,
+        fallback_api_key: str | None = None,
+        fallback_kwargs: dict[str, Any] | None = None,
         **kwargs,
     ):
         """Factory method to create an Extractor from configuration."""
         provider = create_provider(provider_type, model_name, api_key, **kwargs)
-        return cls(provider)
+        fallback_provider: ModelProvider | None = None
+        if fallback_provider_type and fallback_model_name and fallback_api_key:
+            fallback_provider = create_provider(
+                fallback_provider_type,
+                fallback_model_name,
+                fallback_api_key,
+                **(fallback_kwargs or {}),
+            )
+        return cls(provider, fallback_provider=fallback_provider)
 
     def extract_all_sections(
         self,
@@ -120,15 +145,20 @@ class Extractor:
 
         results: dict[str, Any] = {}
         total_usage = TokenUsage()
+        providers_used: set[str] = set()
+        models_used: set[str] = set()
+        fallback_warnings: list[dict[str, Any]] = []
         started = time.monotonic()
 
-        def _extract_task(target: ExtractionTarget) -> tuple[str, Any, TokenUsage]:
+        def _extract_task(
+            target: ExtractionTarget,
+        ) -> tuple[str, FallbackCallResult[dict[str, Any]]]:
             """Extract a single section — designed for thread pool execution."""
             section_path = sections_dir / target.image_name
             logger.info("Extrayendo %s...", target.name)
-            result, usage = self._extract_section(section_path, target)
+            call_result = self._extract_section_with_fallback(section_path, target)
             logger.info("OK %s", target.name)
-            return target.name, result, usage
+            return target.name, call_result
 
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
             futures = {
@@ -136,17 +166,23 @@ class Extractor:
                 for target in TARGETS
             }
             for future in as_completed(futures):
-                name, result, usage = future.result()
-                results[name] = result
-                total_usage.add(usage)
+                name, call_result = future.result()
+                results[name] = call_result.value
+                total_usage.add(call_result.usage)
+                providers_used.add(call_result.provider)
+                models_used.add(call_result.model)
+                if call_result.warning is not None:
+                    fallback_warnings.append(call_result.warning.to_dict())
 
         elapsed_ms = int((time.monotonic() - started) * 1000)
         results["_meta"] = {
             "processing_time_ms": elapsed_ms,
-            "extractor_model": self.provider.model_name,
+            "extractor_provider": ",".join(sorted(providers_used)) or self.provider.name,
+            "extractor_model": ",".join(sorted(models_used)) or self.provider.model_name,
             "input_tokens": total_usage.prompt_tokens,
             "output_tokens": total_usage.completion_tokens,
             "total_tokens": total_usage.total_tokens,
+            "fallback_warnings": fallback_warnings,
         }
 
         return results, total_usage
@@ -159,21 +195,50 @@ class Extractor:
         "docstrange": {"team_a", "team_b", "progressive_score"},
     }
 
+    def _extract_section_with_fallback(
+        self,
+        image_path: Path,
+        target: ExtractionTarget,
+    ) -> FallbackCallResult[dict[str, Any]]:
+        """Extract data from a single section image with per-section fallback."""
+        primary = self.section_providers.get(target.name, self.provider)
+        fallback = self.fallback_provider
+        if (
+            fallback is not None
+            and (fallback.name, fallback.model_name) == (primary.name, primary.model_name)
+        ):
+            fallback = None
+        return run_with_provider_fallback(
+            primary,
+            fallback,
+            lambda active: self._extract_section_with_provider(image_path, target, active),
+            phase="extraction",
+            step="extract_sections",
+            section=target.name,
+        )
+
     def _extract_section(
         self,
         image_path: Path,
         target: ExtractionTarget,
     ) -> tuple[dict[str, Any], TokenUsage]:
         """Extract data from a single section image."""
-        # Use section-specific provider if available, otherwise default
-        provider = self.section_providers.get(target.name, self.provider)
+        call_result = self._extract_section_with_fallback(image_path, target)
+        return call_result.value, call_result.usage
 
+    def _extract_section_with_provider(
+        self,
+        image_path: Path,
+        target: ExtractionTarget,
+        provider: ModelProvider,
+    ) -> tuple[dict[str, Any], TokenUsage]:
+        """Execute section extraction using an explicit ``ModelProvider``."""
         # Use section-specific max_tokens if available, otherwise target default
         max_tokens = self.section_max_tokens.get(target.name, target.max_tokens)
 
         # When using reasoning models, ensure max_tokens is sufficient
         # (reasoning tokens consume most of the budget, leaving little for output)
-        if hasattr(provider, 'reasoning') and provider.reasoning:
+        if getattr(provider, "reasoning", None):
             if max_tokens < 16000:
                 max_tokens = 16000
 

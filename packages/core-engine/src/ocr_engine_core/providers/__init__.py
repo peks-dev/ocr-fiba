@@ -8,6 +8,12 @@ from typing import Literal
 
 from .base import ModelProvider
 from .docstrange import DocstrangeProvider
+from .fallback import (
+    FallbackCallResult,
+    FallbackWarning,
+    build_dual_provider_error,
+    run_with_provider_fallback,
+)
 from .gemini import GeminiProvider
 from .glm import GlmProvider
 from .interfaze import InterfazeProvider
@@ -47,4 +53,12 @@ def create_provider(
     raise ValueError(f"Proveedor no soportado: {provider_type}")
 
 
-__all__ = ["create_provider", "ProviderType", "ModelProvider"]
+__all__ = [
+    "create_provider",
+    "ProviderType",
+    "ModelProvider",
+    "FallbackCallResult",
+    "FallbackWarning",
+    "build_dual_provider_error",
+    "run_with_provider_fallback",
+]

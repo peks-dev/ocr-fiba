@@ -38,10 +38,14 @@ class OcrToolbox:
 
     def __init__(self, config: PipelineConfig):
         self.config = config
+        cropper_fallback = config.get_cropper_fallback()
         self.cropper = Cropper.from_config(
             provider_type=config.cropper_provider,
             model_name=config.cropper_model,
             api_key=config.get_cropper_api_key(),
+            fallback_provider_type=cropper_fallback[0] if cropper_fallback else None,
+            fallback_model_name=cropper_fallback[1] if cropper_fallback else None,
+            fallback_api_key=cropper_fallback[2] if cropper_fallback else None,
         )
         self.extractor = self._build_extractor(config)
         self.validation_engine = ValidationEngine(plugins=config.validation_plugins)
@@ -125,10 +129,14 @@ class OcrToolbox:
                     orientation_checked = True
                     cropper = getattr(self, "cropper", None)
                     fallback_provider = cropper.provider if cropper is not None else None
+                    fallback_llm_provider = (
+                        cropper.fallback_provider if isinstance(cropper, Cropper) else None
+                    )
                     processed_image, decision = detect_and_fix_orientation(
                         processed_image,
                         config=self.config,
                         fallback_provider=fallback_provider,
+                        fallback_llm_provider=fallback_llm_provider,
                         output_path=processed_image,
                         thumbnail_dir=context.output_dir,
                         is_landscape=is_landscape,
@@ -137,11 +145,13 @@ class OcrToolbox:
                     orientation_source = decision.source
                     orientation_confidence = decision.confidence
                     orientation_fallback_reason = decision.fallback_reason
+                    if decision.warnings:
+                        warnings.extend(decision.warnings)
                     if decision.usage.total_tokens > 0 or decision.source != "none":
-                        usage_provider = (
+                        usage_provider = decision.provider or (
                             self.config.cropper_provider
                             if decision.source == "llm_fallback"
-                            else "openrouter"
+                            else self.config.orientation_provider
                         )
                         orientation_usage = ProviderUsage.from_usage(
                             decision.usage,
@@ -192,7 +202,7 @@ class OcrToolbox:
             warnings: list[dict[str, Any]] = []
             extra_artifacts: list[Artifact] = []
             orientation_meta: dict[str, Any] = {}
-            orientation_usage = TokenUsage()
+            orientation_usage_record: ProviderUsage | None = None
             target_image = image_path
 
             try:
@@ -219,14 +229,30 @@ class OcrToolbox:
                     if _is_path_within(image_path, context.output_dir)
                     else context.output_dir / f"{image_path.stem}-oriented.jpg"
                 )
+                fallback_llm_provider = (
+                    self.cropper.fallback_provider if isinstance(self.cropper, Cropper) else None
+                )
                 rotated_path, decision = detect_and_fix_orientation(
                     image_path,
                     config=self.config,
                     fallback_provider=self.cropper.provider,
+                    fallback_llm_provider=fallback_llm_provider,
                     output_path=safe_output,
                     thumbnail_dir=context.output_dir,
                 )
-                orientation_usage.add(decision.usage)
+                if decision.warnings:
+                    warnings.extend(decision.warnings)
+                if decision.usage.total_tokens > 0:
+                    orient_provider = decision.provider or (
+                        self.config.cropper_provider
+                        if decision.source == "llm_fallback"
+                        else self.config.orientation_provider
+                    )
+                    orientation_usage_record = ProviderUsage.from_usage(
+                        decision.usage,
+                        provider=orient_provider,
+                        model=decision.model,
+                    )
                 if decision.rotation_cw == 0:
                     raise
 
@@ -265,12 +291,19 @@ class OcrToolbox:
                     target_image, context.output_dir
                 )
 
-            combined_usage = TokenUsage.from_usage(meta.usage)
-            combined_usage.add(orientation_usage)
-            usage = ProviderUsage.from_usage(
-                combined_usage,
+            meta_warnings = getattr(meta, "warnings", None)
+            if isinstance(meta_warnings, list) and meta_warnings:
+                warnings.extend(meta_warnings)
+
+            detection_usage = ProviderUsage.from_usage(
+                meta.usage,
                 provider=meta.detector,
                 model=meta.model,
+            )
+            usage = (
+                ProviderUsage.combine([detection_usage, orientation_usage_record])
+                if orientation_usage_record is not None
+                else detection_usage
             )
             artifacts = [
                 *extra_artifacts,
@@ -320,6 +353,8 @@ class OcrToolbox:
             input={"sections_dir": context.output_dir},
         ) as (trace, active_tracer):
             fouls_boxes, meta = self.cropper.detect_and_crop_team_fouls(context.output_dir)
+            meta_warnings = getattr(meta, "warnings", None)
+            warnings = list(meta_warnings) if isinstance(meta_warnings, list) else []
             usage = ProviderUsage.from_usage(
                 meta.usage,
                 provider=meta.detector,
@@ -345,6 +380,7 @@ class OcrToolbox:
             trace.complete(
                 output={"sections": data["sections"]},
                 artifacts=artifacts,
+                warnings=warnings,
                 usage=usage,
             )
             return self._success(
@@ -353,6 +389,7 @@ class OcrToolbox:
                 trace,
                 data=data,
                 artifacts=artifacts,
+                warnings=warnings,
                 usage=usage,
             )
 
@@ -412,19 +449,26 @@ class OcrToolbox:
                 context.output_dir,
                 max_workers=self.config.extractor_max_workers,
             )
+            extract_meta = extracted.get("_meta")
+            meta_dict = extract_meta if isinstance(extract_meta, dict) else {}
+            extractor_provider = meta_dict.get("extractor_provider") or self.config.extractor_provider
+            extractor_model = meta_dict.get("extractor_model") or self.config.extractor_model
+            raw_warnings = meta_dict.get("fallback_warnings")
+            warnings = list(raw_warnings) if isinstance(raw_warnings, list) else []
             usage = ProviderUsage.from_usage(
                 usage_raw,
-                provider=self.config.extractor_provider,
-                model=self.config.extractor_model,
+                provider=extractor_provider,
+                model=extractor_model,
             )
             sections = [key for key in extracted.keys() if key != "_meta"]
             data = {"extracted": extracted, "sections": sections}
-            trace.complete(output={"sections": sections}, usage=usage)
+            trace.complete(output={"sections": sections}, warnings=warnings, usage=usage)
             return self._success(
                 context,
                 active_tracer,
                 trace,
                 data=data,
+                warnings=warnings,
                 usage=usage,
             )
 
@@ -438,10 +482,18 @@ class OcrToolbox:
         tracer: RunTracer | None = None,
     ) -> ToolResult:
         with self._step(context, tracer, "build_final_output") as (trace, active_tracer):
+            extract_meta = extracted.get("_meta") if isinstance(extracted, dict) else None
+            meta_dict = extract_meta if isinstance(extract_meta, dict) else {}
+            actual_extractor_model = (
+                meta_dict.get("extractor_model") or self.config.extractor_model
+            )
+            actual_extractor_provider = (
+                meta_dict.get("extractor_provider") or self.config.extractor_provider
+            )
             result = build_output(
                 extracted,
                 processing_time_ms=processing_time_ms,
-                model=self.config.extractor_model,
+                model=actual_extractor_model,
                 token_usage={
                     "prompt_tokens": token_usage.prompt_tokens,
                     "completion_tokens": token_usage.completion_tokens,
@@ -449,7 +501,7 @@ class OcrToolbox:
                 },
             )
             result["meta"]["cropper"] = f"{self.config.cropper_provider}:{self.config.cropper_model}"
-            result["meta"]["extractor"] = f"{self.config.extractor_provider}:{self.config.extractor_model}"
+            result["meta"]["extractor"] = f"{actual_extractor_provider}:{actual_extractor_model}"
             output = {
                 "has_header": bool(result.get("header")),
                 "has_team_a": bool(result.get("team_a")),
@@ -561,10 +613,22 @@ class OcrToolbox:
             tracer=tracer,
         )
         result_payload = built.data["result"]
-        if preprocess.data.get("used_fallback") and isinstance(result_payload, dict):
+        if isinstance(result_payload, dict):
             meta = result_payload.setdefault("meta", {})
             if isinstance(meta, dict):
-                meta["preprocess_fallback"] = True
+                if preprocess.data.get("used_fallback"):
+                    meta["preprocess_fallback"] = True
+                if crop_usage and crop_usage.provider and crop_usage.model:
+                    meta["cropper"] = f"{crop_usage.provider}:{crop_usage.model}"
+                provider_fallbacks = [
+                    warning
+                    for step_result in (preprocess, detection, fouls, extraction)
+                    for warning in step_result.warnings
+                    if isinstance(warning, dict)
+                    and warning.get("type") == "provider_fallback"
+                ]
+                if provider_fallbacks:
+                    meta["provider_fallbacks"] = provider_fallbacks
         _emit(progress_callback, "step_complete", step="build_final_output", result=built)
         _emit(progress_callback, "step_start", step="validate_result", context=context)
         validated = self.validate_result(context, result_payload, tracer=tracer)
@@ -593,6 +657,16 @@ class OcrToolbox:
 
         _emit(progress_callback, "pipeline_complete", context=context, total_usage=total_usage)
 
+        combined_usage = ProviderUsage.combine(
+            [preprocess.usage, detection.usage, fouls.usage, extraction.usage]
+        )
+        if combined_usage.provider is None:
+            combined_usage = ProviderUsage.from_usage(
+                total_usage,
+                provider=self.config.extractor_provider,
+                model=self.config.extractor_model,
+            )
+
         return ToolResult(
             success=True,
             run_id=context.run_id,
@@ -608,11 +682,7 @@ class OcrToolbox:
             },
             artifacts=run_artifacts,
             warnings=validated.warnings,
-            usage=ProviderUsage.from_usage(
-                total_usage,
-                provider=self.config.extractor_provider,
-                model=self.config.extractor_model,
-            ),
+            usage=combined_usage,
             trace=tracer.steps,
         )
 
@@ -637,10 +707,19 @@ class OcrToolbox:
         if config.extractor_provider in ("openrouter", "gemini"):
             extractor_kwargs["reasoning"] = config.extractor_reasoning
 
+        fallback = config.get_extractor_fallback()
+        fallback_kwargs: dict[str, Any] = {}
+        if fallback and fallback[0] in ("openrouter", "gemini") and fallback[3] is not None:
+            fallback_kwargs["reasoning"] = fallback[3]
+
         extractor = Extractor.from_config(
             provider_type=config.extractor_provider,
             model_name=config.extractor_model,
             api_key=config.get_extractor_api_key(),
+            fallback_provider_type=fallback[0] if fallback else None,
+            fallback_model_name=fallback[1] if fallback else None,
+            fallback_api_key=fallback[2] if fallback else None,
+            fallback_kwargs=fallback_kwargs,
             **extractor_kwargs,
         )
         if section_providers:
