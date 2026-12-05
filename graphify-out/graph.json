@@ -748,8 +748,8 @@
       "source_location": "L126",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_api_keys_update_last_used_at",
-      "community": 77,
-      "community_name": "Test Auth",
+      "community": 27,
+      "community_name": "Api Keys",
       "norm_label": "update_last_used_at()"
     },
     {
@@ -858,8 +858,8 @@
       "source_location": "L127",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_api_keys_rationale_127",
-      "community": 77,
-      "community_name": "Test Auth",
+      "community": 27,
+      "community_name": "Api Keys",
       "norm_label": "fire-and-forget update of last_used_at for an api key."
     },
     {
@@ -869,8 +869,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_auth",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 5,
+      "community_name": "Rate Limit",
       "norm_label": "ocr_engine_api/auth.py"
     },
     {
@@ -880,8 +880,8 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_auth_is_auth_exempt",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 5,
+      "community_name": "Rate Limit",
       "norm_label": "is_auth_exempt()"
     },
     {
@@ -891,8 +891,8 @@
       "source_location": "L15",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_auth_is_authorized",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 5,
+      "community_name": "Rate Limit",
       "norm_label": "is_authorized()"
     },
     {
@@ -902,8 +902,8 @@
       "source_location": "L22",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_auth_unauthorized_response",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 5,
+      "community_name": "Rate Limit",
       "norm_label": "unauthorized_response()"
     },
     {
@@ -913,8 +913,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_auth_py_jsonresponse",
-      "community": 8,
-      "community_name": "Auth Supabase",
+      "community": 5,
+      "community_name": "Rate Limit",
       "norm_label": "jsonresponse"
     },
     {
@@ -924,8 +924,8 @@
       "source_location": "L36",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_auth_forbidden_response",
-      "community": 8,
-      "community_name": "Auth Supabase",
+      "community": 5,
+      "community_name": "Rate Limit",
       "norm_label": "forbidden_response()"
     },
     {
@@ -935,8 +935,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_auth_api_key",
-      "community": 77,
-      "community_name": "Test Auth",
+      "community": 27,
+      "community_name": "Api Keys",
       "norm_label": "auth_api_key.py"
     },
     {
@@ -946,8 +946,8 @@
       "source_location": "L19",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_auth_api_key_is_api_key_request",
-      "community": 77,
-      "community_name": "Test Auth",
+      "community": 49,
+      "community_name": "main",
       "norm_label": "is_api_key_request()"
     },
     {
@@ -1034,8 +1034,8 @@
       "source_location": "L20",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_auth_api_key_rationale_20",
-      "community": 77,
-      "community_name": "Test Auth",
+      "community": 49,
+      "community_name": "main",
       "norm_label": "return true when the bearer token is a per-client ``ocr_live_`` api key.      th"
     },
     {
@@ -1298,8 +1298,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_errors",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 27,
+      "community_name": "Api Keys",
       "norm_label": "errors.py"
     },
     {
@@ -1331,8 +1331,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_errors_py_httpexception",
-      "community": 45,
-      "community_name": "Image Utils",
+      "community": 27,
+      "community_name": "Api Keys",
       "norm_label": "httpexception"
     },
     {
@@ -1342,8 +1342,8 @@
       "source_location": "L34",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_errors_engine_error_response",
-      "community": 45,
-      "community_name": "Image Utils",
+      "community": 27,
+      "community_name": "Api Keys",
       "norm_label": "engine_error_response()"
     },
     {
@@ -1353,8 +1353,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_main",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 5,
+      "community_name": "Rate Limit",
       "norm_label": "main.py"
     },
     {
@@ -1375,8 +1375,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "fastapi",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 27,
+      "community_name": "Api Keys",
       "norm_label": "fastapi"
     },
     {
@@ -1397,8 +1397,8 @@
       "source_location": "L148",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_main_run",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 5,
+      "community_name": "Rate Limit",
       "norm_label": "run()"
     },
     {
@@ -1419,8 +1419,8 @@
       "source_location": "L149",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_main_rationale_149",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 5,
+      "community_name": "Rate Limit",
       "norm_label": "run the api app with uvicorn for the ocr-api console script."
     },
     {
@@ -1474,8 +1474,8 @@
       "source_location": "L122",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_pipeline_options_unsupported_upload_type_error",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 15,
+      "community_name": "Test Api",
       "norm_label": "unsupported_upload_type_error()"
     },
     {
@@ -1485,8 +1485,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_pipeline_options_py_httpexception",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 15,
+      "community_name": "Test Api",
       "norm_label": "httpexception"
     },
     {
@@ -1936,8 +1936,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_responses",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 15,
+      "community_name": "Test Api",
       "norm_label": "responses.py"
     },
     {
@@ -2002,8 +2002,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_routes_init",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 5,
+      "community_name": "Rate Limit",
       "norm_label": "routes/__init__.py"
     },
     {
@@ -2244,8 +2244,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_routes_runs",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 15,
+      "community_name": "Test Api",
       "norm_label": "runs.py"
     },
     {
@@ -2255,8 +2255,8 @@
       "source_location": "L25",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_routes_runs_create_run",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": "create_run()"
     },
     {
@@ -2453,8 +2453,8 @@
       "source_location": "L186",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_routes_runs_resolve_input_file",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 15,
+      "community_name": "Test Api",
       "norm_label": "_resolve_input_file()"
     },
     {
@@ -2464,8 +2464,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_routes_runs_py_path",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 15,
+      "community_name": "Test Api",
       "norm_label": "path"
     },
     {
@@ -2475,8 +2475,8 @@
       "source_location": "L195",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_routes_runs_safe_upload_filename",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 15,
+      "community_name": "Test Api",
       "norm_label": "_safe_upload_filename()"
     },
     {
@@ -2574,8 +2574,8 @@
       "source_location": "L39",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_schemas_createrunrequest",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": "createrunrequest"
     },
     {
@@ -3091,8 +3091,8 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_settings_apisettings",
-      "community": 17,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": "apisettings"
     },
     {
@@ -3102,8 +3102,8 @@
       "source_location": "L33",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_settings_apisettings_is_production",
-      "community": 17,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": ".is_production()"
     },
     {
@@ -3113,8 +3113,8 @@
       "source_location": "L37",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_settings_apisettings_max_upload_bytes",
-      "community": 17,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": ".max_upload_bytes()"
     },
     {
@@ -3124,8 +3124,8 @@
       "source_location": "L41",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_settings_apisettings_has_supabase",
-      "community": 17,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": ".has_supabase()"
     },
     {
@@ -3135,8 +3135,8 @@
       "source_location": "L45",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_settings_apisettings_has_supabase_service",
-      "community": 17,
-      "community_name": "Test Api",
+      "community": 9,
+      "community_name": "FastAPI App & Auth Docs",
       "norm_label": ".has_supabase_service()"
     },
     {
@@ -3146,8 +3146,8 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_settings_get_api_settings",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": "get_api_settings()"
     },
     {
@@ -3157,8 +3157,8 @@
       "source_location": "L84",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_settings_validate_api_settings",
-      "community": 17,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": "validate_api_settings()"
     },
     {
@@ -3168,8 +3168,8 @@
       "source_location": "L100",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_settings_resolve_runs_dir",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": "resolve_runs_dir()"
     },
     {
@@ -3179,8 +3179,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_settings_py_path",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": "path"
     },
     {
@@ -3190,8 +3190,8 @@
       "source_location": "L107",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_settings_parse_cors_origins",
-      "community": 9,
-      "community_name": "FastAPI App & Auth Docs",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": "parse_cors_origins()"
     },
     {
@@ -3201,8 +3201,8 @@
       "source_location": "L112",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_settings_env_bool",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": "_env_bool()"
     },
     {
@@ -3212,8 +3212,8 @@
       "source_location": "L46",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_settings_rationale_46",
-      "community": 17,
-      "community_name": "Test Api",
+      "community": 9,
+      "community_name": "FastAPI App & Auth Docs",
       "norm_label": "true when the service-role client can be constructed (url + service key)."
     },
     {
@@ -3223,8 +3223,8 @@
       "source_location": "L108",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_settings_rationale_108",
-      "community": 9,
-      "community_name": "FastAPI App & Auth Docs",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": "parse comma-separated cors origins from environment."
     },
     {
@@ -3234,8 +3234,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_api_src_ocr_engine_api_supabase_client",
-      "community": 27,
-      "community_name": "Api Keys",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": "supabase_client.py"
     },
     {
@@ -3556,8 +3556,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_cli_src_ocr_engine_cli_run_dataset",
-      "community": 76,
-      "community_name": "main",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "run_dataset.py"
     },
     {
@@ -3567,8 +3567,8 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "packages_cli_src_ocr_engine_cli_run_dataset_find_image",
-      "community": 76,
-      "community_name": "main",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "find_image()"
     },
     {
@@ -3578,8 +3578,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "packages_cli_src_ocr_engine_cli_run_dataset_py_path",
-      "community": 76,
-      "community_name": "main",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "path"
     },
     {
@@ -3589,8 +3589,8 @@
       "source_location": "L56",
       "_origin": "ast",
       "id": "packages_cli_src_ocr_engine_cli_run_dataset_main",
-      "community": 76,
-      "community_name": "main",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "main()"
     },
     {
@@ -3600,8 +3600,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_cli_src_ocr_engine_cli_run_dataset_rationale_1",
-      "community": 76,
-      "community_name": "main",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "batch runner: process the entire fiba scoresheet dataset through the pipeline."
     },
     {
@@ -3611,8 +3611,8 @@
       "source_location": "L51",
       "_origin": "ast",
       "id": "packages_cli_src_ocr_engine_cli_run_dataset_rationale_51",
-      "community": 76,
-      "community_name": "main",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "find the .jpg image inside a sheet directory."
     },
     {
@@ -3622,8 +3622,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_cli_src_ocr_engine_cli_run_pipeline",
-      "community": 49,
-      "community_name": "main",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "run_pipeline.py"
     },
     {
@@ -3633,8 +3633,8 @@
       "source_location": "L26",
       "_origin": "ast",
       "id": "packages_cli_src_ocr_engine_cli_run_pipeline_output_success",
-      "community": 49,
-      "community_name": "main",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "_output_success()"
     },
     {
@@ -3644,8 +3644,8 @@
       "source_location": "L45",
       "_origin": "ast",
       "id": "packages_cli_src_ocr_engine_cli_run_pipeline_output_error",
-      "community": 49,
-      "community_name": "main",
+      "community": 19,
+      "community_name": "Exceptions",
       "norm_label": "_output_error()"
     },
     {
@@ -3655,8 +3655,8 @@
       "source_location": "L57",
       "_origin": "ast",
       "id": "packages_cli_src_ocr_engine_cli_run_pipeline_main",
-      "community": 49,
-      "community_name": "main",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "main()"
     },
     {
@@ -3666,8 +3666,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_cli_src_ocr_engine_cli_run_pipeline_rationale_1",
-      "community": 49,
-      "community_name": "main",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "entry point for running the fiba ocr pipeline with model selection."
     },
     {
@@ -3677,8 +3677,8 @@
       "source_location": "L27",
       "_origin": "ast",
       "id": "packages_cli_src_ocr_engine_cli_run_pipeline_rationale_27",
-      "community": 49,
-      "community_name": "main",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "output a successful pipeline result."
     },
     {
@@ -3688,8 +3688,8 @@
       "source_location": "L46",
       "_origin": "ast",
       "id": "packages_cli_src_ocr_engine_cli_run_pipeline_rationale_46",
-      "community": 49,
-      "community_name": "main",
+      "community": 19,
+      "community_name": "Exceptions",
       "norm_label": "output a pipeline error in standardized format."
     },
     {
@@ -3724,8 +3724,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_artifacts",
-      "community": 58,
-      "community_name": "Tracing",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "artifacts.py"
     },
     {
@@ -3856,8 +3856,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_artifacts_rationale_1",
-      "community": 58,
-      "community_name": "Tracing",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "helpers for recording ocr run artifacts."
     },
     {
@@ -3955,8 +3955,8 @@
       "source_location": "L71",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_config_pipeline_config_normalize_provider_name",
-      "community": 73,
-      "community_name": "normalize_provider_name",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "normalize_provider_name()"
     },
     {
@@ -3966,8 +3966,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_config_pipeline_config_py_providertype",
-      "community": 73,
-      "community_name": "normalize_provider_name",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "providertype"
     },
     {
@@ -3977,8 +3977,8 @@
       "source_location": "L79",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_config_pipeline_config_resolve_default_cropper",
-      "community": 73,
-      "community_name": "normalize_provider_name",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "resolve_default_cropper()"
     },
     {
@@ -3988,8 +3988,8 @@
       "source_location": "L99",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_config_pipeline_config_resolve_default_extractor",
-      "community": 73,
-      "community_name": "normalize_provider_name",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "resolve_default_extractor()"
     },
     {
@@ -4120,8 +4120,8 @@
       "source_location": "L309",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_config_pipeline_config_pipelineconfig_post_init",
-      "community": 72,
-      "community_name": "Image Utils",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": ".__post_init__()"
     },
     {
@@ -4219,8 +4219,8 @@
       "source_location": "L72",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_config_pipeline_config_rationale_72",
-      "community": 73,
-      "community_name": "normalize_provider_name",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "normalize provider aliases (e.g. ``'google'`` -> ``'gemini'``) to canonical name"
     },
     {
@@ -4230,8 +4230,8 @@
       "source_location": "L83",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_config_pipeline_config_rationale_83",
-      "community": 73,
-      "community_name": "normalize_provider_name",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "resolve the default cropper provider/model from overrides or env vars.      read"
     },
     {
@@ -4241,8 +4241,8 @@
       "source_location": "L103",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_config_pipeline_config_rationale_103",
-      "community": 73,
-      "community_name": "normalize_provider_name",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "resolve the default extractor provider/model from overrides or env vars.      re"
     },
     {
@@ -5033,8 +5033,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_exceptions",
-      "community": 11,
-      "community_name": "Interfaze",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "exceptions.py"
     },
     {
@@ -5165,8 +5165,8 @@
       "source_location": "L177",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_exceptions_pipelineerror",
-      "community": 25,
-      "community_name": "Cropper",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "pipelineerror"
     },
     {
@@ -5198,8 +5198,8 @@
       "source_location": "L203",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_exceptions_extractionerror",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "extractionerror"
     },
     {
@@ -5396,8 +5396,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_exceptions_rationale_1",
-      "community": 11,
-      "community_name": "Interfaze",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "excepcion base y jerarquia para el ocr engine.  toda excepcion del engine hereda"
     },
     {
@@ -5462,8 +5462,8 @@
       "source_location": "L178",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_exceptions_rationale_178",
-      "community": 25,
-      "community_name": "Cropper",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "error generico durante una fase del pipeline."
     },
     {
@@ -5484,8 +5484,8 @@
       "source_location": "L204",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_exceptions_rationale_204",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "error durante la fase de extraccion de datos."
     },
     {
@@ -5583,8 +5583,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "extractor.py"
     },
     {
@@ -5605,8 +5605,8 @@
       "source_location": "L66",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor_extractor",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "extractor"
     },
     {
@@ -5616,8 +5616,8 @@
       "source_location": "L72",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor_extractor_init",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": ".__init__()"
     },
     {
@@ -5627,8 +5627,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor_py_any",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "any"
     },
     {
@@ -5638,8 +5638,8 @@
       "source_location": "L81",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor_extractor_from_config",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 76,
+      "community_name": "main",
       "norm_label": ".from_config()"
     },
     {
@@ -5649,8 +5649,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor_py_providertype",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 76,
+      "community_name": "main",
       "norm_label": "providertype"
     },
     {
@@ -5660,8 +5660,8 @@
       "source_location": "L92",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor_extractor_extract_all_sections",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": ".extract_all_sections()"
     },
     {
@@ -5671,8 +5671,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor_py_path",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "path"
     },
     {
@@ -5682,8 +5682,8 @@
       "source_location": "L162",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor_extractor_extract_section",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "._extract_section()"
     },
     {
@@ -5693,8 +5693,8 @@
       "source_location": "L247",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor_supports_agentic_mode",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "_supports_agentic_mode()"
     },
     {
@@ -5704,8 +5704,8 @@
       "source_location": "L262",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor_convert_interfaze_team_json",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "_convert_interfaze_team_json()"
     },
     {
@@ -5715,8 +5715,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor_rationale_1",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "core extractor \u2014 model-agnostic structured extraction from fiba sections.  this"
     },
     {
@@ -5737,8 +5737,8 @@
       "source_location": "L67",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor_rationale_67",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "responsible for extracting structured data from section images.     uses a model"
     },
     {
@@ -5748,8 +5748,8 @@
       "source_location": "L88",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor_rationale_88",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 76,
+      "community_name": "main",
       "norm_label": "factory method to create an extractor from configuration."
     },
     {
@@ -5759,8 +5759,8 @@
       "source_location": "L98",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor_rationale_98",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "extract data from all section images in the given directory.          sections a"
     },
     {
@@ -5770,8 +5770,8 @@
       "source_location": "L167",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor_rationale_167",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "extract data from a single section image."
     },
     {
@@ -5781,8 +5781,8 @@
       "source_location": "L248",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor_rationale_248",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "whether a provider's structured_completion accepts agentic_mode.      cached per"
     },
     {
@@ -5792,8 +5792,8 @@
       "source_location": "L263",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_extractor_rationale_263",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "convert interfaze's spanish-keyed team json to the expected format.      interfa"
     },
     {
@@ -5814,8 +5814,8 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_orientation_orientationdecision",
-      "community": 14,
-      "community_name": "Core Pipeline Docs",
+      "community": 10,
+      "community_name": "Test Provider Http Base",
       "norm_label": "orientationdecision"
     },
     {
@@ -5825,8 +5825,8 @@
       "source_location": "L62",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_orientation_jevdecisionerror",
-      "community": 38,
-      "community_name": "Enhancer",
+      "community": 10,
+      "community_name": "Test Provider Http Base",
       "norm_label": "_jevdecisionerror"
     },
     {
@@ -5836,8 +5836,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_orientation_py_exception",
-      "community": 38,
-      "community_name": "Enhancer",
+      "community": 10,
+      "community_name": "Test Provider Http Base",
       "norm_label": "exception"
     },
     {
@@ -5847,8 +5847,8 @@
       "source_location": "L65",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_orientation_jevdecisionerror_init",
-      "community": 38,
-      "community_name": "Enhancer",
+      "community": 10,
+      "community_name": "Test Provider Http Base",
       "norm_label": ".__init__()"
     },
     {
@@ -5968,8 +5968,8 @@
       "source_location": "L266",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_orientation_detect_orientation",
-      "community": 14,
-      "community_name": "Core Pipeline Docs",
+      "community": 10,
+      "community_name": "Test Provider Http Base",
       "norm_label": "detect_orientation()"
     },
     {
@@ -5979,8 +5979,8 @@
       "source_location": "L364",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_orientation_detect_and_fix_orientation",
-      "community": 78,
-      "community_name": "detect_and_fix_orientation",
+      "community": 10,
+      "community_name": "Test Provider Http Base",
       "norm_label": "detect_and_fix_orientation()"
     },
     {
@@ -6001,8 +6001,8 @@
       "source_location": "L51",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_orientation_rationale_51",
-      "community": 14,
-      "community_name": "Core Pipeline Docs",
+      "community": 10,
+      "community_name": "Test Provider Http Base",
       "norm_label": "structured outcome of an image orientation classification."
     },
     {
@@ -6012,8 +6012,8 @@
       "source_location": "L63",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_orientation_rationale_63",
-      "community": 38,
-      "community_name": "Enhancer",
+      "community": 10,
+      "community_name": "Test Provider Http Base",
       "norm_label": "internal recoverable error signaling fallback from jev to cropper llm."
     },
     {
@@ -6100,8 +6100,8 @@
       "source_location": "L275",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_orientation_rationale_275",
-      "community": 14,
-      "community_name": "Core Pipeline Docs",
+      "community": 10,
+      "community_name": "Test Provider Http Base",
       "norm_label": "detect the clockwise rotation (0/90/180/270) needed to make a sheet upright."
     },
     {
@@ -6111,8 +6111,8 @@
       "source_location": "L374",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_orientation_rationale_374",
-      "community": 78,
-      "community_name": "detect_and_fix_orientation",
+      "community": 10,
+      "community_name": "Test Provider Http Base",
       "norm_label": "detect orientation and deterministically rotate ``image_path`` if needed."
     },
     {
@@ -6639,8 +6639,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_pipeline",
-      "community": 58,
-      "community_name": "Tracing",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "pipeline.py"
     },
     {
@@ -6749,8 +6749,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_pipeline_rationale_1",
-      "community": 58,
-      "community_name": "Tracing",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "fibaocrpipeline \u2014 complete pipeline orchestrator (model-agnostic).  this module"
     },
     {
@@ -7035,8 +7035,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_prompts_extraction",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "extraction.py"
     },
     {
@@ -7046,8 +7046,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_prompts_extraction_rationale_1",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "prompts detallados para extraccion de secciones de hojas fiba. migrados desde ex"
     },
     {
@@ -7101,8 +7101,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_init",
-      "community": 69,
-      "community_name": "GlmProvider",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "providers/__init__.py"
     },
     {
@@ -7112,8 +7112,8 @@
       "source_location": "L20",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_init_create_provider",
-      "community": 69,
-      "community_name": "GlmProvider",
+      "community": 46,
+      "community_name": "Ocr Engine Core Types",
       "norm_label": "create_provider()"
     },
     {
@@ -7123,8 +7123,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_init_py_providertype",
-      "community": 69,
-      "community_name": "GlmProvider",
+      "community": 46,
+      "community_name": "Ocr Engine Core Types",
       "norm_label": "providertype"
     },
     {
@@ -7134,8 +7134,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_init_rationale_1",
-      "community": 69,
-      "community_name": "GlmProvider",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "provider factory \u2014 centralized creation of modelprovider instances."
     },
     {
@@ -7145,8 +7145,8 @@
       "source_location": "L26",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_init_rationale_26",
-      "community": 69,
-      "community_name": "GlmProvider",
+      "community": 46,
+      "community_name": "Ocr Engine Core Types",
       "norm_label": "create a modelprovider instance from configuration.      extra kwargs are passed"
     },
     {
@@ -7156,8 +7156,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_base",
-      "community": 69,
-      "community_name": "GlmProvider",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "providers/base.py"
     },
     {
@@ -7255,8 +7255,8 @@
       "source_location": "L87",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_base_modelprovider",
-      "community": 14,
-      "community_name": "Core Pipeline Docs",
+      "community": 10,
+      "community_name": "Test Provider Http Base",
       "norm_label": "modelprovider"
     },
     {
@@ -7266,8 +7266,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_base_py_abc",
-      "community": 69,
-      "community_name": "GlmProvider",
+      "community": 10,
+      "community_name": "Test Provider Http Base",
       "norm_label": "abc"
     },
     {
@@ -7277,8 +7277,8 @@
       "source_location": "L98",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_base_modelprovider_init",
-      "community": 14,
-      "community_name": "Core Pipeline Docs",
+      "community": 10,
+      "community_name": "Test Provider Http Base",
       "norm_label": ".__init__()"
     },
     {
@@ -7321,8 +7321,8 @@
       "source_location": "L150",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_base_modelprovider_repr",
-      "community": 14,
-      "community_name": "Core Pipeline Docs",
+      "community": 10,
+      "community_name": "Test Provider Http Base",
       "norm_label": ".__repr__()"
     },
     {
@@ -7332,8 +7332,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_base_rationale_1",
-      "community": 69,
-      "community_name": "GlmProvider",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "base abstraction for ai model providers.  this module defines the common interfa"
     },
     {
@@ -7398,8 +7398,8 @@
       "source_location": "L88",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_base_rationale_88",
-      "community": 14,
-      "community_name": "Core Pipeline Docs",
+      "community": 10,
+      "community_name": "Test Provider Http Base",
       "norm_label": "abstract base class for all model providers.      each provider (interfaze, gemi"
     },
     {
@@ -7618,8 +7618,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_gemini",
-      "community": 69,
-      "community_name": "GlmProvider",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "gemini.py"
     },
     {
@@ -7783,8 +7783,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_gemini_rationale_1",
-      "community": 69,
-      "community_name": "GlmProvider",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "gemini provider implementation via google generative ai."
     },
     {
@@ -8113,8 +8113,8 @@
       "source_location": "L206",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_http_base_httpjsonprovider_extract_openai_content",
-      "community": 12,
-      "community_name": "Http Base",
+      "community": 69,
+      "community_name": "GlmProvider",
       "norm_label": "._extract_openai_content()"
     },
     {
@@ -8311,8 +8311,8 @@
       "source_location": "L207",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_http_base_rationale_207",
-      "community": 12,
-      "community_name": "Http Base",
+      "community": 69,
+      "community_name": "GlmProvider",
       "norm_label": "extract ``choices[0].message.content`` from an openai-style response.          r"
     },
     {
@@ -8454,8 +8454,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_openrouter",
-      "community": 69,
-      "community_name": "GlmProvider",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "openrouter.py"
     },
     {
@@ -8465,8 +8465,8 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_openrouter_openrouterprovider",
-      "community": 55,
-      "community_name": "Tracing",
+      "community": 59,
+      "community_name": "FibaOcrPipeline Orchestrator",
       "norm_label": "openrouterprovider"
     },
     {
@@ -8476,8 +8476,8 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_openrouter_openrouterprovider_init",
-      "community": 55,
-      "community_name": "Tracing",
+      "community": 59,
+      "community_name": "FibaOcrPipeline Orchestrator",
       "norm_label": ".__init__()"
     },
     {
@@ -8487,8 +8487,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_openrouter_py_any",
-      "community": 55,
-      "community_name": "Tracing",
+      "community": 59,
+      "community_name": "FibaOcrPipeline Orchestrator",
       "norm_label": "any"
     },
     {
@@ -8498,8 +8498,8 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_openrouter_openrouterprovider_auth_headers",
-      "community": 55,
-      "community_name": "Tracing",
+      "community": 59,
+      "community_name": "FibaOcrPipeline Orchestrator",
       "norm_label": "._auth_headers()"
     },
     {
@@ -8509,8 +8509,8 @@
       "source_location": "L35",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_openrouter_openrouterprovider_build_payload",
-      "community": 55,
-      "community_name": "Tracing",
+      "community": 59,
+      "community_name": "FibaOcrPipeline Orchestrator",
       "norm_label": "._build_payload()"
     },
     {
@@ -8520,8 +8520,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_openrouter_py_path",
-      "community": 55,
-      "community_name": "Tracing",
+      "community": 59,
+      "community_name": "FibaOcrPipeline Orchestrator",
       "norm_label": "path"
     },
     {
@@ -8531,8 +8531,8 @@
       "source_location": "L73",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_openrouter_openrouterprovider_call_api",
-      "community": 55,
-      "community_name": "Tracing",
+      "community": 59,
+      "community_name": "FibaOcrPipeline Orchestrator",
       "norm_label": "._call_api()"
     },
     {
@@ -8542,8 +8542,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_openrouter_rationale_1",
-      "community": 69,
-      "community_name": "GlmProvider",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "openrouter provider implementation via chat completion api.  uses openrouter's o"
     },
     {
@@ -8553,8 +8553,8 @@
       "source_location": "L19",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_openrouter_rationale_19",
-      "community": 55,
-      "community_name": "Tracing",
+      "community": 59,
+      "community_name": "FibaOcrPipeline Orchestrator",
       "norm_label": "provider for openrouter-hosted models such as google/gemini-4-carbon."
     },
     {
@@ -8564,8 +8564,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_qubrid",
-      "community": 69,
-      "community_name": "GlmProvider",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "qubrid.py"
     },
     {
@@ -8652,8 +8652,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_providers_qubrid_rationale_1",
-      "community": 69,
-      "community_name": "GlmProvider",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "qubrid provider implementation via chat completion api.  uses qubrid's official"
     },
     {
@@ -8685,8 +8685,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_resources_schemas_init",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 20,
+      "community_name": "Runs",
       "norm_label": "schemas/__init__.py"
     },
     {
@@ -8696,8 +8696,8 @@
       "source_location": "L29",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_resources_schemas_init_load_schema",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 20,
+      "community_name": "Runs",
       "norm_label": "load_schema()"
     },
     {
@@ -8707,8 +8707,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_resources_schemas_init_py_any",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 20,
+      "community_name": "Runs",
       "norm_label": "any"
     },
     {
@@ -8718,8 +8718,8 @@
       "source_location": "L67",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_resources_schemas_init_to_gemini_schema",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 20,
+      "community_name": "Runs",
       "norm_label": "_to_gemini_schema()"
     },
     {
@@ -8729,8 +8729,8 @@
       "source_location": "L81",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_resources_schemas_init_convert_node",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 20,
+      "community_name": "Runs",
       "norm_label": "_convert_node()"
     },
     {
@@ -8740,8 +8740,8 @@
       "source_location": "L89",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_resources_schemas_init_convert_dict",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 20,
+      "community_name": "Runs",
       "norm_label": "_convert_dict()"
     },
     {
@@ -8751,8 +8751,8 @@
       "source_location": "L129",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_resources_schemas_init_convert_type",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 20,
+      "community_name": "Runs",
       "norm_label": "_convert_type()"
     },
     {
@@ -8762,8 +8762,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_resources_schemas_init_rationale_1",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 20,
+      "community_name": "Runs",
       "norm_label": "centralized schemas for the fiba ocr pipeline.  schemas are stored in canonical"
     },
     {
@@ -8773,8 +8773,8 @@
       "source_location": "L30",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_resources_schemas_init_rationale_30",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 20,
+      "community_name": "Runs",
       "norm_label": "load a json schema by name, optionally converting for a specific provider."
     },
     {
@@ -8784,8 +8784,8 @@
       "source_location": "L68",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_resources_schemas_init_rationale_68",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 20,
+      "community_name": "Runs",
       "norm_label": "convert a canonical (interfaze) json schema to gemini format.      key differenc"
     },
     {
@@ -8795,8 +8795,8 @@
       "source_location": "L130",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_resources_schemas_init_rationale_130",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 20,
+      "community_name": "Runs",
       "norm_label": "convert type field from canonical to gemini format.      returns:         tuple"
     },
     {
@@ -8806,8 +8806,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_toolbox",
-      "community": 58,
-      "community_name": "Tracing",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "toolbox.py"
     },
     {
@@ -8828,8 +8828,8 @@
       "source_location": "L39",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_toolbox_ocrtoolbox_init",
-      "community": 46,
-      "community_name": "Ocr Engine Core Types",
+      "community": 76,
+      "community_name": "main",
       "norm_label": ".__init__()"
     },
     {
@@ -8971,8 +8971,8 @@
       "source_location": "L619",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_toolbox_ocrtoolbox_build_extractor",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 76,
+      "community_name": "main",
       "norm_label": "._build_extractor()"
     },
     {
@@ -9026,8 +9026,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_toolbox_rationale_1",
-      "community": 58,
-      "community_name": "Tracing",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "agent-ready tool layer for the fiba ocr engine.  the toolbox exposes atomic oper"
     },
     {
@@ -9059,8 +9059,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_tracing",
-      "community": 58,
-      "community_name": "Tracing",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "tracing.py"
     },
     {
@@ -9224,8 +9224,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_tracing_rationale_1",
-      "community": 58,
-      "community_name": "Tracing",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "trace recording for ocr engine runs."
     },
     {
@@ -9246,8 +9246,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_types",
-      "community": 58,
-      "community_name": "Tracing",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "types.py"
     },
     {
@@ -9290,8 +9290,8 @@
       "source_location": "L43",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_types_providerusage",
-      "community": 58,
-      "community_name": "Tracing",
+      "community": 35,
+      "community_name": "Artifact Store",
       "norm_label": "providerusage"
     },
     {
@@ -9510,8 +9510,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_types_rationale_1",
-      "community": 58,
-      "community_name": "Tracing",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "shared contracts for the ocr engine tool layer.  these types are intentionally l"
     },
     {
@@ -9543,8 +9543,8 @@
       "source_location": "L44",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_types_rationale_44",
-      "community": 58,
-      "community_name": "Tracing",
+      "community": 35,
+      "community_name": "Artifact Store",
       "norm_label": "usage reported by a model/provider call."
     },
     {
@@ -9840,8 +9840,8 @@
       "source_location": "L33",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_utils_image_utils_read_image",
-      "community": 34,
-      "community_name": "Auth Api Key",
+      "community": 42,
+      "community_name": "Test Phase2 Quality",
       "norm_label": "read_image()"
     },
     {
@@ -9851,8 +9851,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_utils_image_utils_py_ndarray",
-      "community": 34,
-      "community_name": "Auth Api Key",
+      "community": 42,
+      "community_name": "Test Phase2 Quality",
       "norm_label": "ndarray"
     },
     {
@@ -9862,8 +9862,8 @@
       "source_location": "L42",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_utils_image_utils_write_png",
-      "community": 34,
-      "community_name": "Auth Api Key",
+      "community": 42,
+      "community_name": "Test Phase2 Quality",
       "norm_label": "write_png()"
     },
     {
@@ -9873,8 +9873,8 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_utils_image_utils_normalize_exif_orientation",
-      "community": 14,
-      "community_name": "Core Pipeline Docs",
+      "community": 42,
+      "community_name": "Test Phase2 Quality",
       "norm_label": "normalize_exif_orientation()"
     },
     {
@@ -9884,8 +9884,8 @@
       "source_location": "L76",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_utils_image_utils_rotate_image_cw",
-      "community": 78,
-      "community_name": "detect_and_fix_orientation",
+      "community": 42,
+      "community_name": "Test Phase2 Quality",
       "norm_label": "rotate_image_cw()"
     },
     {
@@ -9983,8 +9983,8 @@
       "source_location": "L34",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_utils_image_utils_rationale_34",
-      "community": 34,
-      "community_name": "Auth Api Key",
+      "community": 42,
+      "community_name": "Test Phase2 Quality",
       "norm_label": "read an image using opencv (color mode)."
     },
     {
@@ -9994,8 +9994,8 @@
       "source_location": "L43",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_utils_image_utils_rationale_43",
-      "community": 34,
-      "community_name": "Auth Api Key",
+      "community": 42,
+      "community_name": "Test Phase2 Quality",
       "norm_label": "write an image as png."
     },
     {
@@ -10005,8 +10005,8 @@
       "source_location": "L51",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_utils_image_utils_rationale_51",
-      "community": 14,
-      "community_name": "Core Pipeline Docs",
+      "community": 42,
+      "community_name": "Test Phase2 Quality",
       "norm_label": "materialize exif orientation into real pixels and save without exif tags.      a"
     },
     {
@@ -10016,8 +10016,8 @@
       "source_location": "L81",
       "_origin": "ast",
       "id": "packages_core_engine_src_ocr_engine_core_utils_image_utils_rationale_81",
-      "community": 78,
-      "community_name": "detect_and_fix_orientation",
+      "community": 42,
+      "community_name": "Test Phase2 Quality",
       "norm_label": "rotate an image deterministically by 0, 90, 180, or 270 degrees clockwise."
     },
     {
@@ -13198,8 +13198,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_web_src_app_docs_quickstart_page",
-      "community": 52,
-      "community_name": "Nav",
+      "community": 73,
+      "community_name": "normalize_provider_name",
       "norm_label": "quickstart/page.tsx"
     },
     {
@@ -13209,8 +13209,8 @@
       "source_location": "L25",
       "_origin": "ast",
       "id": "packages_web_src_app_docs_quickstart_page_codeblock",
-      "community": 52,
-      "community_name": "Nav",
+      "community": 73,
+      "community_name": "normalize_provider_name",
       "norm_label": "codeblock()"
     },
     {
@@ -13220,8 +13220,8 @@
       "source_location": "L29",
       "_origin": "ast",
       "id": "packages_web_src_app_docs_quickstart_page_quickstartpage",
-      "community": 52,
-      "community_name": "Nav",
+      "community": 73,
+      "community_name": "normalize_provider_name",
       "norm_label": "quickstartpage()"
     },
     {
@@ -13341,8 +13341,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_web_src_app_test_club_capture_page",
-      "community": 0,
-      "community_name": "Result-Utils",
+      "community": 2,
+      "community_name": "Stats-Utils",
       "norm_label": "club/capture/page.tsx"
     },
     {
@@ -13352,8 +13352,8 @@
       "source_location": "L3",
       "_origin": "ast",
       "id": "packages_web_src_app_test_club_capture_page_clubcapturepage",
-      "community": 0,
-      "community_name": "Result-Utils",
+      "community": 2,
+      "community_name": "Stats-Utils",
       "norm_label": "clubcapturepage()"
     },
     {
@@ -13627,8 +13627,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_web_src_app_test_referee_capture_page",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 2,
+      "community_name": "Stats-Utils",
       "norm_label": "referee/capture/page.tsx"
     },
     {
@@ -13638,8 +13638,8 @@
       "source_location": "L3",
       "_origin": "ast",
       "id": "packages_web_src_app_test_referee_capture_page_refereecapturepage",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 2,
+      "community_name": "Stats-Utils",
       "norm_label": "refereecapturepage()"
     },
     {
@@ -13924,8 +13924,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "packages_web_src_components_club_demo_capture_client_captureclient",
-      "community": 0,
-      "community_name": "Result-Utils",
+      "community": 2,
+      "community_name": "Stats-Utils",
       "norm_label": "captureclient()"
     },
     {
@@ -14969,8 +14969,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_capture_client",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 2,
+      "community_name": "Stats-Utils",
       "norm_label": "referee-demo/capture-client.tsx"
     },
     {
@@ -14980,8 +14980,8 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_capture_client_captureclient",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 2,
+      "community_name": "Stats-Utils",
       "norm_label": "captureclient()"
     },
     {
@@ -14991,8 +14991,8 @@
       "source_location": "L194",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_capture_client_buttonlabel",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 2,
+      "community_name": "Stats-Utils",
       "norm_label": "buttonlabel()"
     },
     {
@@ -15024,8 +15024,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_draft",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 30,
+      "community_name": "Sections",
       "norm_label": "draft.ts"
     },
     {
@@ -15046,8 +15046,8 @@
       "source_location": "L26",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_draft_writedraft",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 2,
+      "community_name": "Stats-Utils",
       "norm_label": "writedraft()"
     },
     {
@@ -15057,8 +15057,8 @@
       "source_location": "L32",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_draft_cleardraft",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 30,
+      "community_name": "Sections",
       "norm_label": "cleardraft()"
     },
     {
@@ -15167,8 +15167,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_league_validation",
-      "community": 75,
-      "community_name": "Submissions Route",
+      "community": 47,
+      "community_name": "Referee Demo Types",
       "norm_label": "league-validation.ts"
     },
     {
@@ -15178,8 +15178,8 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_league_validation_leaguevalidationresult",
-      "community": 75,
-      "community_name": "Submissions Route",
+      "community": 47,
+      "community_name": "Referee Demo Types",
       "norm_label": "leaguevalidationresult"
     },
     {
@@ -15200,8 +15200,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_plugins",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 30,
+      "community_name": "Sections",
       "norm_label": "plugins.ts"
     },
     {
@@ -15211,8 +15211,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_plugins_refereeplugin",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 30,
+      "community_name": "Sections",
       "norm_label": "refereeplugin"
     },
     {
@@ -15222,8 +15222,8 @@
       "source_location": "L8",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_plugins_referee_plugins",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 30,
+      "community_name": "Sections",
       "norm_label": "referee_plugins"
     },
     {
@@ -15233,8 +15233,8 @@
       "source_location": "L89",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_plugins_default_referee_plugin_ids",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 30,
+      "community_name": "Sections",
       "norm_label": "default_referee_plugin_ids"
     },
     {
@@ -15244,8 +15244,8 @@
       "source_location": "L91",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_plugins_pluginlabel",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 30,
+      "community_name": "Sections",
       "norm_label": "pluginlabel()"
     },
     {
@@ -15321,8 +15321,8 @@
       "source_location": "L31",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_reconcile_sections_reconcilesectioneditor",
-      "community": 30,
-      "community_name": "Sections",
+      "community": 16,
+      "community_name": "Reconcile-Utils",
       "norm_label": "reconcilesectioneditor()"
     },
     {
@@ -15354,8 +15354,8 @@
       "source_location": "L146",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_reconcile_sections_teamplayerssection",
-      "community": 16,
-      "community_name": "Reconcile-Utils",
+      "community": 47,
+      "community_name": "Referee Demo Types",
       "norm_label": "teamplayerssection()"
     },
     {
@@ -15431,8 +15431,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_reconcile_utils",
-      "community": 16,
-      "community_name": "Reconcile-Utils",
+      "community": 47,
+      "community_name": "Referee Demo Types",
       "norm_label": "reconcile-utils.ts"
     },
     {
@@ -15464,8 +15464,8 @@
       "source_location": "L35",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_reconcile_utils_setteamname",
-      "community": 16,
-      "community_name": "Reconcile-Utils",
+      "community": 47,
+      "community_name": "Referee Demo Types",
       "norm_label": "setteamname()"
     },
     {
@@ -15475,8 +15475,8 @@
       "source_location": "L39",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_reconcile_utils_setteamcaptain",
-      "community": 16,
-      "community_name": "Reconcile-Utils",
+      "community": 47,
+      "community_name": "Referee Demo Types",
       "norm_label": "setteamcaptain()"
     },
     {
@@ -15519,8 +15519,8 @@
       "source_location": "L74",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_reconcile_utils_setplayertextfield",
-      "community": 16,
-      "community_name": "Reconcile-Utils",
+      "community": 47,
+      "community_name": "Referee Demo Types",
       "norm_label": "setplayertextfield()"
     },
     {
@@ -15530,8 +15530,8 @@
       "source_location": "L78",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_reconcile_utils_setplayerpoint",
-      "community": 16,
-      "community_name": "Reconcile-Utils",
+      "community": 47,
+      "community_name": "Referee Demo Types",
       "norm_label": "setplayerpoint()"
     },
     {
@@ -15541,8 +15541,8 @@
       "source_location": "L91",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_reconcile_utils_setplayerflag",
-      "community": 16,
-      "community_name": "Reconcile-Utils",
+      "community": 47,
+      "community_name": "Referee Demo Types",
       "norm_label": "setplayerflag()"
     },
     {
@@ -15552,8 +15552,8 @@
       "source_location": "L105",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_reconcile_utils_setplayerfoulstext",
-      "community": 16,
-      "community_name": "Reconcile-Utils",
+      "community": 47,
+      "community_name": "Referee Demo Types",
       "norm_label": "setplayerfoulstext()"
     },
     {
@@ -15640,8 +15640,8 @@
       "source_location": "L185",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_reconcile_utils_updateplayer",
-      "community": 16,
-      "community_name": "Reconcile-Utils",
+      "community": 47,
+      "community_name": "Referee Demo Types",
       "norm_label": "updateplayer()"
     },
     {
@@ -15651,8 +15651,8 @@
       "source_location": "L191",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_reconcile_utils_text",
-      "community": 16,
-      "community_name": "Reconcile-Utils",
+      "community": 57,
+      "community_name": "Validation",
       "norm_label": "text()"
     },
     {
@@ -15750,8 +15750,8 @@
       "source_location": "L65",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_sections_teamforsection",
-      "community": 30,
-      "community_name": "Sections",
+      "community": 16,
+      "community_name": "Reconcile-Utils",
       "norm_label": "teamforsection()"
     },
     {
@@ -15860,8 +15860,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_types_teamkey",
-      "community": 30,
-      "community_name": "Sections",
+      "community": 47,
+      "community_name": "Referee Demo Types",
       "norm_label": "teamkey"
     },
     {
@@ -15882,8 +15882,8 @@
       "source_location": "L10",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_types_issueseverity",
-      "community": 47,
-      "community_name": "Referee Demo Types",
+      "community": 31,
+      "community_name": "Ui",
       "norm_label": "issueseverity"
     },
     {
@@ -16003,8 +16003,8 @@
       "source_location": "L70",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_types_ocrresult",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 30,
+      "community_name": "Sections",
       "norm_label": "ocrresult"
     },
     {
@@ -16014,8 +16014,8 @@
       "source_location": "L91",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_types_suggestion",
-      "community": 16,
-      "community_name": "Reconcile-Utils",
+      "community": 47,
+      "community_name": "Referee Demo Types",
       "norm_label": "suggestion"
     },
     {
@@ -16036,8 +16036,8 @@
       "source_location": "L109",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_types_reconcilesummary",
-      "community": 47,
-      "community_name": "Referee Demo Types",
+      "community": 57,
+      "community_name": "Validation",
       "norm_label": "reconcilesummary"
     },
     {
@@ -16047,8 +16047,8 @@
       "source_location": "L117",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_types_refereedraft",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 30,
+      "community_name": "Sections",
       "norm_label": "refereedraft"
     },
     {
@@ -16058,8 +16058,8 @@
       "source_location": "L125",
       "_origin": "ast",
       "id": "packages_web_src_components_referee_demo_types_leaguesubmissionpayload",
-      "community": 67,
-      "community_name": "League-Store",
+      "community": 47,
+      "community_name": "Referee Demo Types",
       "norm_label": "leaguesubmissionpayload"
     },
     {
@@ -17609,8 +17609,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_web_src_lib_env",
-      "community": 6,
-      "community_name": "Api",
+      "community": 73,
+      "community_name": "normalize_provider_name",
       "norm_label": "env.ts"
     },
     {
@@ -17620,8 +17620,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_web_src_lib_env_siteconfig",
-      "community": 6,
-      "community_name": "Api",
+      "community": 73,
+      "community_name": "normalize_provider_name",
       "norm_label": "siteconfig"
     },
     {
@@ -17642,8 +17642,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_web_src_lib_supabase_admin",
-      "community": 62,
-      "community_name": "Repo Guardrails & Contributing",
+      "community": 73,
+      "community_name": "normalize_provider_name",
       "norm_label": "admin.ts"
     },
     {
@@ -17686,8 +17686,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_web_src_lib_supabase_middleware",
-      "community": 6,
-      "community_name": "Api",
+      "community": 45,
+      "community_name": "Image Utils",
       "norm_label": "supabase/middleware.ts"
     },
     {
@@ -17697,8 +17697,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "packages_web_src_lib_supabase_middleware_middlewareaccount",
-      "community": 6,
-      "community_name": "Api",
+      "community": 45,
+      "community_name": "Image Utils",
       "norm_label": "middlewareaccount"
     },
     {
@@ -17708,8 +17708,8 @@
       "source_location": "L12",
       "_origin": "ast",
       "id": "packages_web_src_lib_supabase_middleware_matchesprefix",
-      "community": 6,
-      "community_name": "Api",
+      "community": 45,
+      "community_name": "Image Utils",
       "norm_label": "matchesprefix()"
     },
     {
@@ -17719,8 +17719,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "packages_web_src_lib_supabase_middleware_updatesession",
-      "community": 6,
-      "community_name": "Api",
+      "community": 45,
+      "community_name": "Image Utils",
       "norm_label": "updatesession()"
     },
     {
@@ -17730,8 +17730,8 @@
       "source_location": "L68",
       "_origin": "ast",
       "id": "packages_web_src_lib_supabase_middleware_getaccountforuser",
-      "community": 6,
-      "community_name": "Api",
+      "community": 45,
+      "community_name": "Image Utils",
       "norm_label": "getaccountforuser()"
     },
     {
@@ -17741,8 +17741,8 @@
       "source_location": "L78",
       "_origin": "ast",
       "id": "packages_web_src_lib_supabase_middleware_destinationformiddlewareaccount",
-      "community": 6,
-      "community_name": "Api",
+      "community": 45,
+      "community_name": "Image Utils",
       "norm_label": "destinationformiddlewareaccount()"
     },
     {
@@ -17752,8 +17752,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_web_src_lib_supabase_server",
-      "community": 36,
-      "community_name": "Account",
+      "community": 73,
+      "community_name": "normalize_provider_name",
       "norm_label": "server.ts"
     },
     {
@@ -17829,8 +17829,8 @@
       "source_location": "L36",
       "_origin": "ast",
       "id": "packages_web_src_lib_use_ocr_run_capture_useocrruncapture",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 2,
+      "community_name": "Stats-Utils",
       "norm_label": "useocrruncapture()"
     },
     {
@@ -17840,8 +17840,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_web_src_middleware",
-      "community": 6,
-      "community_name": "Api",
+      "community": 45,
+      "community_name": "Image Utils",
       "norm_label": "src/middleware.ts"
     },
     {
@@ -17851,8 +17851,8 @@
       "source_location": "L5",
       "_origin": "ast",
       "id": "packages_web_src_middleware_middleware",
-      "community": 6,
-      "community_name": "Api",
+      "community": 45,
+      "community_name": "Image Utils",
       "norm_label": "middleware()"
     },
     {
@@ -17862,8 +17862,8 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "packages_web_src_middleware_config",
-      "community": 6,
-      "community_name": "Api",
+      "community": 45,
+      "community_name": "Image Utils",
       "norm_label": "config"
     },
     {
@@ -17873,8 +17873,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "packages_web_tests_web_logic_test",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 30,
+      "community_name": "Sections",
       "norm_label": "web-logic.test.ts"
     },
     {
@@ -17884,8 +17884,8 @@
       "source_location": "L14",
       "_origin": "ast",
       "id": "packages_web_tests_web_logic_test_headersfrom",
-      "community": 20,
-      "community_name": "Runs",
+      "community": 30,
+      "community_name": "Sections",
       "norm_label": "headersfrom()"
     },
     {
@@ -18574,7 +18574,7 @@
       "label": "g()",
       "file_type": "code",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L58",
+      "source_location": "L80",
       "metadata": {
         "language": "bash",
         "kind": "bash_function"
@@ -18589,7 +18589,7 @@
       "label": "secret_exists()",
       "file_type": "code",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L60",
+      "source_location": "L82",
       "metadata": {
         "language": "bash",
         "kind": "bash_function"
@@ -18604,7 +18604,7 @@
       "label": "grant_secret_access()",
       "file_type": "code",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L64",
+      "source_location": "L86",
       "metadata": {
         "language": "bash",
         "kind": "bash_function"
@@ -18619,7 +18619,7 @@
       "label": "supabase_secret_bindings()",
       "file_type": "code",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L69",
+      "source_location": "L91",
       "metadata": {
         "language": "bash",
         "kind": "bash_function"
@@ -18634,7 +18634,7 @@
       "label": "ensure_secret()",
       "file_type": "code",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L75",
+      "source_location": "L97",
       "metadata": {
         "language": "bash",
         "kind": "bash_function"
@@ -18646,10 +18646,55 @@
       "norm_label": "ensure_secret()"
     },
     {
+      "label": "provider_uses()",
+      "file_type": "code",
+      "source_file": "scripts/deploy_cloudrun.sh",
+      "source_location": "L108",
+      "metadata": {
+        "language": "bash",
+        "kind": "bash_function"
+      },
+      "_origin": "ast",
+      "id": "scripts_deploy_cloudrun_provider_uses",
+      "community": 61,
+      "community_name": "Deploy Cloudrun",
+      "norm_label": "provider_uses()"
+    },
+    {
+      "label": "provider_is_gemini()",
+      "file_type": "code",
+      "source_file": "scripts/deploy_cloudrun.sh",
+      "source_location": "L113",
+      "metadata": {
+        "language": "bash",
+        "kind": "bash_function"
+      },
+      "_origin": "ast",
+      "id": "scripts_deploy_cloudrun_provider_is_gemini",
+      "community": 61,
+      "community_name": "Deploy Cloudrun",
+      "norm_label": "provider_is_gemini()"
+    },
+    {
+      "label": "sync_env_secret()",
+      "file_type": "code",
+      "source_file": "scripts/deploy_cloudrun.sh",
+      "source_location": "L117",
+      "metadata": {
+        "language": "bash",
+        "kind": "bash_function"
+      },
+      "_origin": "ast",
+      "id": "scripts_deploy_cloudrun_sync_env_secret",
+      "community": 61,
+      "community_name": "Deploy Cloudrun",
+      "norm_label": "sync_env_secret()"
+    },
+    {
       "label": "infra()",
       "file_type": "code",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L86",
+      "source_location": "L129",
       "metadata": {
         "language": "bash",
         "kind": "bash_function"
@@ -18664,7 +18709,7 @@
       "label": "build()",
       "file_type": "code",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L135",
+      "source_location": "L181",
       "metadata": {
         "language": "bash",
         "kind": "bash_function"
@@ -18679,7 +18724,7 @@
       "label": "current_image()",
       "file_type": "code",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L140",
+      "source_location": "L186",
       "metadata": {
         "language": "bash",
         "kind": "bash_function"
@@ -18694,7 +18739,7 @@
       "label": "deploy_api()",
       "file_type": "code",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L144",
+      "source_location": "L190",
       "metadata": {
         "language": "bash",
         "kind": "bash_function"
@@ -18709,7 +18754,7 @@
       "label": "deploy_mcp()",
       "file_type": "code",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L172",
+      "source_location": "L233",
       "metadata": {
         "language": "bash",
         "kind": "bash_function"
@@ -18724,7 +18769,7 @@
       "label": "service_url()",
       "file_type": "code",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L181",
+      "source_location": "L242",
       "metadata": {
         "language": "bash",
         "kind": "bash_function"
@@ -18739,7 +18784,7 @@
       "label": "urls()",
       "file_type": "code",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L186",
+      "source_location": "L247",
       "metadata": {
         "language": "bash",
         "kind": "bash_function"
@@ -18817,8 +18862,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "scripts_graphify_check_py_scripts_graphify_check",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 55,
+      "community_name": "Tracing",
       "norm_label": "graphify_check.py"
     },
     {
@@ -18828,8 +18873,8 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "scripts_graphify_check_fail",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 55,
+      "community_name": "Tracing",
       "norm_label": "fail()"
     },
     {
@@ -18839,8 +18884,8 @@
       "source_location": "L42",
       "_origin": "ast",
       "id": "scripts_graphify_check_md5_file",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 55,
+      "community_name": "Tracing",
       "norm_label": "md5_file()"
     },
     {
@@ -18850,8 +18895,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "scripts_graphify_check_py_path",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 55,
+      "community_name": "Tracing",
       "norm_label": "path"
     },
     {
@@ -18861,8 +18906,8 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "scripts_graphify_check_is_sensitive",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 55,
+      "community_name": "Tracing",
       "norm_label": "is_sensitive()"
     },
     {
@@ -18872,8 +18917,8 @@
       "source_location": "L62",
       "_origin": "ast",
       "id": "scripts_graphify_check_source_locations",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 55,
+      "community_name": "Tracing",
       "norm_label": "source_locations()"
     },
     {
@@ -18883,8 +18928,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "scripts_graphify_check_py_any",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 55,
+      "community_name": "Tracing",
       "norm_label": "any"
     },
     {
@@ -18894,8 +18939,8 @@
       "source_location": "L76",
       "_origin": "ast",
       "id": "scripts_graphify_check_main",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 55,
+      "community_name": "Tracing",
       "norm_label": "main()"
     },
     {
@@ -19143,8 +19188,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "scripts_smoke_async_api",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "smoke_async_api.py"
     },
     {
@@ -19154,8 +19199,8 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_main",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "main()"
     },
     {
@@ -19165,8 +19210,8 @@
       "source_location": "L82",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_parse_args",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "parse_args()"
     },
     {
@@ -19176,8 +19221,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_py_namespace",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "namespace"
     },
     {
@@ -19187,8 +19232,8 @@
       "source_location": "L96",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_make_run_id",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "make_run_id()"
     },
     {
@@ -19198,8 +19243,8 @@
       "source_location": "L101",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_wait_for_run",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "wait_for_run()"
     },
     {
@@ -19209,8 +19254,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_py_session",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "session"
     },
     {
@@ -19220,8 +19265,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_py_any",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "any"
     },
     {
@@ -19231,8 +19276,8 @@
       "source_location": "L131",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_get_json",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "get_json()"
     },
     {
@@ -19242,8 +19287,8 @@
       "source_location": "L142",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_upload_image",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "upload_image()"
     },
     {
@@ -19253,8 +19298,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_py_path",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "path"
     },
     {
@@ -19264,8 +19309,8 @@
       "source_location": "L166",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_parse_json_response",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "parse_json_response()"
     },
     {
@@ -19275,8 +19320,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_py_response",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "response"
     },
     {
@@ -19286,8 +19331,8 @@
       "source_location": "L177",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_cleanup_run",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "cleanup_run()"
     },
     {
@@ -19297,8 +19342,8 @@
       "source_location": "L208",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_resolve_image",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "resolve_image()"
     },
     {
@@ -19308,8 +19353,8 @@
       "source_location": "L230",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_guess_mime_type",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "guess_mime_type()"
     },
     {
@@ -19319,8 +19364,8 @@
       "source_location": "L241",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_require",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "require()"
     },
     {
@@ -19330,8 +19375,8 @@
       "source_location": "L246",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_smokefailure",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "smokefailure"
     },
     {
@@ -19341,8 +19386,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_py_exception",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": "exception"
     },
     {
@@ -19352,8 +19397,8 @@
       "source_location": "L247",
       "_origin": "ast",
       "id": "scripts_smoke_async_api_smokefailure_init",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 17,
+      "community_name": "Test Api",
       "norm_label": ".__init__()"
     },
     {
@@ -19363,8 +19408,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "scripts_smoke_async_mcp",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 38,
+      "community_name": "Enhancer",
       "norm_label": "smoke_async_mcp.py"
     },
     {
@@ -19374,8 +19419,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "scripts_smoke_async_mcp_main",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 38,
+      "community_name": "Enhancer",
       "norm_label": "main()"
     },
     {
@@ -19385,8 +19430,8 @@
       "source_location": "L35",
       "_origin": "ast",
       "id": "scripts_smoke_async_mcp_run_smoke",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 38,
+      "community_name": "Enhancer",
       "norm_label": "run_smoke()"
     },
     {
@@ -19396,8 +19441,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "scripts_smoke_async_mcp_py_path",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 38,
+      "community_name": "Enhancer",
       "norm_label": "path"
     },
     {
@@ -19407,8 +19452,8 @@
       "source_location": "L117",
       "_origin": "ast",
       "id": "scripts_smoke_async_mcp_call_tool_data",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 38,
+      "community_name": "Enhancer",
       "norm_label": "_call_tool_data()"
     },
     {
@@ -19418,8 +19463,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "scripts_smoke_async_mcp_py_client",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 38,
+      "community_name": "Enhancer",
       "norm_label": "client"
     },
     {
@@ -19429,8 +19474,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "scripts_smoke_async_mcp_py_any",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 38,
+      "community_name": "Enhancer",
       "norm_label": "any"
     },
     {
@@ -19440,8 +19485,8 @@
       "source_location": "L126",
       "_origin": "ast",
       "id": "scripts_smoke_async_mcp_assert_success",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 38,
+      "community_name": "Enhancer",
       "norm_label": "_assert_success()"
     },
     {
@@ -19451,8 +19496,8 @@
       "source_location": "L133",
       "_origin": "ast",
       "id": "scripts_smoke_async_mcp_resolve_image",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 38,
+      "community_name": "Enhancer",
       "norm_label": "_resolve_image()"
     },
     {
@@ -19462,8 +19507,8 @@
       "source_location": "L147",
       "_origin": "ast",
       "id": "scripts_smoke_async_mcp_parse_args",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 38,
+      "community_name": "Enhancer",
       "norm_label": "parse_args()"
     },
     {
@@ -19473,8 +19518,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "scripts_smoke_async_mcp_py_namespace",
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 38,
+      "community_name": "Enhancer",
       "norm_label": "namespace"
     },
     {
@@ -19550,8 +19595,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "tests_test_api",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 15,
+      "community_name": "Test Api",
       "norm_label": "test_api.py"
     },
     {
@@ -19572,8 +19617,8 @@
       "source_location": "L34",
       "_origin": "ast",
       "id": "tests_test_api_apitest_test_create_app_registers_health",
-      "community": 5,
-      "community_name": "Rate Limit",
+      "community": 15,
+      "community_name": "Test Api",
       "norm_label": ".test_create_app_registers_health()"
     },
     {
@@ -19594,8 +19639,8 @@
       "source_location": "L44",
       "_origin": "ast",
       "id": "tests_test_api_apitest_test_api_key_auth_allows_local_mode_without_expected_key",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 5,
+      "community_name": "Rate Limit",
       "norm_label": ".test_api_key_auth_allows_local_mode_without_expected_key()"
     },
     {
@@ -19605,8 +19650,8 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "tests_test_api_apitest_test_api_key_auth_rejects_missing_or_invalid_bearer_token",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 5,
+      "community_name": "Rate Limit",
       "norm_label": ".test_api_key_auth_rejects_missing_or_invalid_bearer_token()"
     },
     {
@@ -19616,8 +19661,8 @@
       "source_location": "L52",
       "_origin": "ast",
       "id": "tests_test_api_apitest_test_api_key_auth_accepts_valid_bearer_token",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 5,
+      "community_name": "Rate Limit",
       "norm_label": ".test_api_key_auth_accepts_valid_bearer_token()"
     },
     {
@@ -19649,8 +19694,8 @@
       "source_location": "L70",
       "_origin": "ast",
       "id": "tests_test_api_apitest_test_resolve_runs_dir_uses_requested_path_in_development",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": ".test_resolve_runs_dir_uses_requested_path_in_development()"
     },
     {
@@ -19693,8 +19738,8 @@
       "source_location": "L95",
       "_origin": "ast",
       "id": "tests_test_api_apitest_test_resolve_runs_dir_ignores_requested_path_in_production",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": ".test_resolve_runs_dir_ignores_requested_path_in_production()"
     },
     {
@@ -19990,8 +20035,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "tests_test_auth",
-      "community": 77,
-      "community_name": "Test Auth",
+      "community": 27,
+      "community_name": "Api Keys",
       "norm_label": "test_auth.py"
     },
     {
@@ -20188,8 +20233,8 @@
       "source_location": "L145",
       "_origin": "ast",
       "id": "tests_test_auth_isapikeyrequesttest",
-      "community": 77,
-      "community_name": "Test Auth",
+      "community": 49,
+      "community_name": "main",
       "norm_label": "isapikeyrequesttest"
     },
     {
@@ -20199,8 +20244,8 @@
       "source_location": "L146",
       "_origin": "ast",
       "id": "tests_test_auth_isapikeyrequesttest_test_ocr_live_bearer_is_detected",
-      "community": 77,
-      "community_name": "Test Auth",
+      "community": 49,
+      "community_name": "main",
       "norm_label": ".test_ocr_live_bearer_is_detected()"
     },
     {
@@ -20210,8 +20255,8 @@
       "source_location": "L151",
       "_origin": "ast",
       "id": "tests_test_auth_isapikeyrequesttest_test_other_bearer_is_not_detected",
-      "community": 77,
-      "community_name": "Test Auth",
+      "community": 49,
+      "community_name": "main",
       "norm_label": ".test_other_bearer_is_not_detected()"
     },
     {
@@ -20221,8 +20266,8 @@
       "source_location": "L156",
       "_origin": "ast",
       "id": "tests_test_auth_isapikeyrequesttest_test_no_auth_header_is_not_detected",
-      "community": 77,
-      "community_name": "Test Auth",
+      "community": 49,
+      "community_name": "main",
       "norm_label": ".test_no_auth_header_is_not_detected()"
     },
     {
@@ -20232,8 +20277,8 @@
       "source_location": "L161",
       "_origin": "ast",
       "id": "tests_test_auth_isapikeyrequesttest_test_ocr_pub_static_token_is_not_detected",
-      "community": 77,
-      "community_name": "Test Auth",
+      "community": 49,
+      "community_name": "main",
       "norm_label": ".test_ocr_pub_static_token_is_not_detected()"
     },
     {
@@ -20243,8 +20288,8 @@
       "source_location": "L166",
       "_origin": "ast",
       "id": "tests_test_auth_isapikeyrequesttest_test_other_ocr_prefix_is_not_detected",
-      "community": 77,
-      "community_name": "Test Auth",
+      "community": 49,
+      "community_name": "main",
       "norm_label": ".test_other_ocr_prefix_is_not_detected()"
     },
     {
@@ -20254,8 +20299,8 @@
       "source_location": "L172",
       "_origin": "ast",
       "id": "tests_test_auth_updatelastusedattest",
-      "community": 77,
-      "community_name": "Test Auth",
+      "community": 27,
+      "community_name": "Api Keys",
       "norm_label": "updatelastusedattest"
     },
     {
@@ -20265,8 +20310,8 @@
       "source_location": "L173",
       "_origin": "ast",
       "id": "tests_test_auth_updatelastusedattest_test_update_sends_timezone_aware_iso_timestamp",
-      "community": 77,
-      "community_name": "Test Auth",
+      "community": 27,
+      "community_name": "Api Keys",
       "norm_label": ".test_update_sends_timezone_aware_iso_timestamp()"
     },
     {
@@ -20276,8 +20321,8 @@
       "source_location": "L189",
       "_origin": "ast",
       "id": "tests_test_auth_updatelastusedattest_test_generated_key_hex_length_is_64",
-      "community": 77,
-      "community_name": "Test Auth",
+      "community": 27,
+      "community_name": "Api Keys",
       "norm_label": ".test_generated_key_hex_length_is_64()"
     },
     {
@@ -20287,8 +20332,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "tests_test_core_contracts",
-      "community": 58,
-      "community_name": "Tracing",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "test_core_contracts.py"
     },
     {
@@ -20529,8 +20574,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "tests_test_gemini_provider",
-      "community": 69,
-      "community_name": "GlmProvider",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "test_gemini_provider.py"
     },
     {
@@ -20628,8 +20673,8 @@
       "source_location": "L221",
       "_origin": "ast",
       "id": "tests_test_gemini_provider_geminidefaultsandwiringtest_test_cropper_env_defaults_apply_to_pipeline_config_and_api",
-      "community": 73,
-      "community_name": "normalize_provider_name",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": ".test_cropper_env_defaults_apply_to_pipeline_config_and_api()"
     },
     {
@@ -20683,8 +20728,8 @@
       "source_location": "L362",
       "_origin": "ast",
       "id": "tests_test_gemini_provider_geminidefaultsandwiringtest_test_orientation_fallback_uses_medium_reasoning_for_gemini_cropper",
-      "community": 10,
-      "community_name": "Test Provider Http Base",
+      "community": 51,
+      "community_name": "Gemini",
       "norm_label": ".test_orientation_fallback_uses_medium_reasoning_for_gemini_cropper()"
     },
     {
@@ -20694,8 +20739,8 @@
       "source_location": "L399",
       "_origin": "ast",
       "id": "tests_test_gemini_provider_geminidefaultsandwiringtest_test_gemini_schema_strips_non_string_enums",
-      "community": 71,
-      "community_name": "GeminiDefaultsAndWiringTest",
+      "community": 20,
+      "community_name": "Runs",
       "norm_label": ".test_gemini_schema_strips_non_string_enums()"
     },
     {
@@ -20705,8 +20750,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "tests_test_gemini_provider_rationale_1",
-      "community": 69,
-      "community_name": "GlmProvider",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "tests for geminiprovider thinkingconfig, usage accounting, and gemini defaults."
     },
     {
@@ -20925,8 +20970,8 @@
       "source_location": "L42",
       "_origin": "ast",
       "id": "tests_test_hardening_pathinputtest",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": "pathinputtest"
     },
     {
@@ -20936,8 +20981,8 @@
       "source_location": "L43",
       "_origin": "ast",
       "id": "tests_test_hardening_pathinputtest_test_path_input_disabled_by_default_in_production",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": ".test_path_input_disabled_by_default_in_production()"
     },
     {
@@ -20947,8 +20992,8 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "tests_test_hardening_pathinputtest_test_path_input_enabled_by_default_in_development",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": ".test_path_input_enabled_by_default_in_development()"
     },
     {
@@ -20958,8 +21003,8 @@
       "source_location": "L51",
       "_origin": "ast",
       "id": "tests_test_hardening_pathinputtest_test_path_input_can_be_reenabled_explicitly",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": ".test_path_input_can_be_reenabled_explicitly()"
     },
     {
@@ -20969,8 +21014,8 @@
       "source_location": "L55",
       "_origin": "ast",
       "id": "tests_test_hardening_pathinputtest_test_create_run_from_path_rejected_in_production",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": ".test_create_run_from_path_rejected_in_production()"
     },
     {
@@ -20980,8 +21025,8 @@
       "source_location": "L66",
       "_origin": "ast",
       "id": "tests_test_hardening_pathinputtest_test_create_run_from_path_rejected_over_http_in_production",
-      "community": 15,
-      "community_name": "Test Api",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": ".test_create_run_from_path_rejected_over_http_in_production()"
     },
     {
@@ -21266,8 +21311,8 @@
       "source_location": "L477",
       "_origin": "ast",
       "id": "tests_test_hardening_corsoriginstest",
-      "community": 9,
-      "community_name": "FastAPI App & Auth Docs",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": "corsoriginstest"
     },
     {
@@ -21277,8 +21322,8 @@
       "source_location": "L478",
       "_origin": "ast",
       "id": "tests_test_hardening_corsoriginstest_test_parse_cors_origins_supports_a_list",
-      "community": 9,
-      "community_name": "FastAPI App & Auth Docs",
+      "community": 22,
+      "community_name": "Test Hardening",
       "norm_label": ".test_parse_cors_origins_supports_a_list()"
     },
     {
@@ -22025,8 +22070,8 @@
       "source_location": "L119",
       "_origin": "ast",
       "id": "tests_test_orientation_exifandimageutilstest_test_normalize_exif_orientation_returns_false_when_identity_or_absent",
-      "community": 14,
-      "community_name": "Core Pipeline Docs",
+      "community": 42,
+      "community_name": "Test Phase2 Quality",
       "norm_label": ".test_normalize_exif_orientation_returns_false_when_identity_or_absent()"
     },
     {
@@ -22102,8 +22147,8 @@
       "source_location": "L221",
       "_origin": "ast",
       "id": "tests_test_orientation_orientationconfigandschematest_test_orientation_schema_loads_for_canonical_and_gemini",
-      "community": 1,
-      "community_name": "Extractor",
+      "community": 20,
+      "community_name": "Runs",
       "norm_label": ".test_orientation_schema_loads_for_canonical_and_gemini()"
     },
     {
@@ -22520,8 +22565,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "tests_test_phase2_quality",
-      "community": 25,
-      "community_name": "Cropper",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "test_phase2_quality.py"
     },
     {
@@ -22608,8 +22653,8 @@
       "source_location": "L79",
       "_origin": "ast",
       "id": "tests_test_phase2_quality_providerheaderstest_test_openrouter_uses_project_referer",
-      "community": 55,
-      "community_name": "Tracing",
+      "community": 59,
+      "community_name": "FibaOcrPipeline Orchestrator",
       "norm_label": ".test_openrouter_uses_project_referer()"
     },
     {
@@ -22707,8 +22752,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "tests_test_phase2_quality_rationale_1",
-      "community": 25,
-      "community_name": "Cropper",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "unit tests for phase 2 core-engine & cli quality, security, and robustness impro"
     },
     {
@@ -22718,8 +22763,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "tests_test_phase3_api_mcp_hardening",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 27,
+      "community_name": "Api Keys",
       "norm_label": "test_phase3_api_mcp_hardening.py"
     },
     {
@@ -22927,8 +22972,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "tests_test_phase3_api_mcp_hardening_rationale_1",
-      "community": 22,
-      "community_name": "Test Hardening",
+      "community": 27,
+      "community_name": "Api Keys",
       "norm_label": "unit tests for phase 3 api & mcp hardening, concurrency, and error consistency."
     },
     {
@@ -23026,8 +23071,8 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "tests_test_phase3_cleanup_agenticcapabilitytest",
-      "community": 55,
-      "community_name": "Tracing",
+      "community": 3,
+      "community_name": "Output Builder",
       "norm_label": "agenticcapabilitytest"
     },
     {
@@ -23037,8 +23082,8 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "tests_test_phase3_cleanup_agenticcapabilitytest_test_docstrange_supports_agentic_openrouter_does_not",
-      "community": 55,
-      "community_name": "Tracing",
+      "community": 3,
+      "community_name": "Output Builder",
       "norm_label": ".test_docstrange_supports_agentic_openrouter_does_not()"
     },
     {
@@ -23081,8 +23126,8 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "tests_test_phase3_cleanup_rationale_48",
-      "community": 55,
-      "community_name": "Tracing",
+      "community": 3,
+      "community_name": "Output Builder",
       "norm_label": "p3 \u2014 capability detection is cached per provider class."
     },
     {
@@ -23092,8 +23137,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "tests_test_provider_http_base",
-      "community": 11,
-      "community_name": "Interfaze",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "test_provider_http_base.py"
     },
     {
@@ -23279,8 +23324,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "tests_test_provider_http_base_rationale_1",
-      "community": 11,
-      "community_name": "Interfaze",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "tests for the shared httpjsonprovider base: retry/backoff and parsing."
     },
     {
@@ -23433,8 +23478,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "tests_test_toolbox",
-      "community": 58,
-      "community_name": "Tracing",
+      "community": 68,
+      "community_name": "Pipeline Config",
       "norm_label": "test_toolbox.py"
     },
     {
@@ -23455,8 +23500,8 @@
       "source_location": "L23",
       "_origin": "ast",
       "id": "tests_test_toolbox_toolboxtest",
-      "community": 59,
-      "community_name": "FibaOcrPipeline Orchestrator",
+      "community": 29,
+      "community_name": "Toolbox",
       "norm_label": "toolboxtest"
     },
     {
@@ -23466,8 +23511,8 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "tests_test_toolbox_toolboxtest_test_build_and_validate_return_tool_results",
-      "community": 59,
-      "community_name": "FibaOcrPipeline Orchestrator",
+      "community": 29,
+      "community_name": "Toolbox",
       "norm_label": ".test_build_and_validate_return_tool_results()"
     },
     {
@@ -23477,8 +23522,8 @@
       "source_location": "L73",
       "_origin": "ast",
       "id": "tests_test_toolbox_toolboxtest_test_run_full_pipeline_is_single_orchestrator",
-      "community": 59,
-      "community_name": "FibaOcrPipeline Orchestrator",
+      "community": 29,
+      "community_name": "Toolbox",
       "norm_label": ".test_run_full_pipeline_is_single_orchestrator()"
     },
     {
@@ -23679,8 +23724,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 78,
+      "community_name": "detect_and_fix_orientation",
       "norm_label": "contributing.md",
       "id": "contributing_md_guide"
     },
@@ -23694,8 +23739,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 78,
+      "community_name": "detect_and_fix_orientation",
       "norm_label": "trunk-based git workflow (--ff-only)",
       "id": "contributing_md_trunk_based_git"
     },
@@ -23708,8 +23753,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 78,
+      "community_name": "detect_and_fix_orientation",
       "norm_label": "hybrid skill authoring standard",
       "id": "contributing_md_skill_authoring_standard"
     },
@@ -23765,8 +23810,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 5,
-      "community_name": "Rate Limit",
+      "community": 40,
+      "community_name": "Smoke Async Api",
       "norm_label": "canonical env, api, mcp, cli & supabase contracts",
       "id": "docs_md_canonical_contracts"
     },
@@ -23822,8 +23867,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 4,
+      "community_name": "Async Run Execution & Repo",
       "norm_label": "docs/architecture.md",
       "id": "docs_architecture_guide"
     },
@@ -23836,8 +23881,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 4,
+      "community_name": "Async Run Execution & Repo",
       "norm_label": "seven-phase fiba ocr pipeline flow",
       "id": "docs_architecture_seven_phase_pipeline"
     },
@@ -23907,8 +23952,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 49,
-      "community_name": "main",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "docs/codebase/adapters-and-web.md",
       "id": "docs_codebase_adapters_and_web_guide"
     },
@@ -24106,8 +24151,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 45,
-      "community_name": "Image Utils",
+      "community": 77,
+      "community_name": "Test Auth",
       "norm_label": "packages/api/agents.md (api guardrails stub)",
       "id": "packages_api_agents_stub"
     },
@@ -24120,8 +24165,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 49,
-      "community_name": "main",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "packages/cli/agents.md (cli guardrails stub)",
       "id": "packages_cli_agents_stub"
     },
@@ -24148,8 +24193,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 61,
-      "community_name": "Deploy Cloudrun",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "packages/mcp/agents.md (mcp guardrails stub)",
       "id": "packages_mcp_agents_stub"
     },
@@ -24162,8 +24207,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 61,
-      "community_name": "Deploy Cloudrun",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "packages/mcp/docs/mcp-server.md",
       "id": "packages_mcp_docs_mcp_server_guide"
     },
@@ -24176,8 +24221,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 61,
-      "community_name": "Deploy Cloudrun",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "packages/web/agents.md (web guardrails stub)",
       "id": "packages_web_agents_stub"
     },
@@ -24190,8 +24235,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 61,
-      "community_name": "Deploy Cloudrun",
+      "community": 70,
+      "community_name": "resolve_default_extractor_reasoning",
       "norm_label": "web/readme.md",
       "id": "packages_web_readme_guide"
     },
@@ -24218,8 +24263,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 45,
-      "community_name": "Image Utils",
+      "community": 77,
+      "community_name": "Test Auth",
       "norm_label": "skill: api-error-envelope",
       "id": "skills_api_error_envelope_skill"
     },
@@ -24233,8 +24278,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 45,
-      "community_name": "Image Utils",
+      "community": 27,
+      "community_name": "Api Keys",
       "norm_label": "middleware jsonresponse vs fastapi httpexception(detail=...) split",
       "id": "skills_api_error_envelope_dual_surface"
     },
@@ -24247,8 +24292,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 45,
-      "community_name": "Image Utils",
+      "community": 77,
+      "community_name": "Test Auth",
       "norm_label": "skill: api-key-auth",
       "id": "skills_api_key_auth_skill"
     },
@@ -24262,8 +24307,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 45,
-      "community_name": "Image Utils",
+      "community": 77,
+      "community_name": "Test Auth",
       "norm_label": "60s key cache & mandatory eviction on delete",
       "id": "skills_api_key_auth_cache_invalidation"
     },
@@ -24290,8 +24335,8 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 40,
-      "community_name": "Smoke Async Api",
+      "community": 78,
+      "community_name": "detect_and_fix_orientation",
       "norm_label": "skill: commit-hygiene",
       "id": "skills_commit_hygiene_skill"
     },
@@ -75113,7 +75158,7 @@
       "relation": "defines",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L135",
+      "source_location": "L181",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_deploy_cloudrun",
@@ -75124,7 +75169,7 @@
       "relation": "defines",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L140",
+      "source_location": "L186",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_deploy_cloudrun",
@@ -75135,7 +75180,7 @@
       "relation": "defines",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L144",
+      "source_location": "L190",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_deploy_cloudrun",
@@ -75146,7 +75191,7 @@
       "relation": "defines",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L172",
+      "source_location": "L233",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_deploy_cloudrun",
@@ -75157,7 +75202,7 @@
       "relation": "defines",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L75",
+      "source_location": "L97",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_deploy_cloudrun",
@@ -75168,7 +75213,7 @@
       "relation": "defines",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L58",
+      "source_location": "L80",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_deploy_cloudrun",
@@ -75179,7 +75224,7 @@
       "relation": "defines",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L64",
+      "source_location": "L86",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_deploy_cloudrun",
@@ -75190,7 +75235,7 @@
       "relation": "defines",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L86",
+      "source_location": "L129",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_deploy_cloudrun",
@@ -75201,7 +75246,29 @@
       "relation": "defines",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L60",
+      "source_location": "L113",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "scripts_deploy_cloudrun",
+      "target": "scripts_deploy_cloudrun_provider_is_gemini",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/deploy_cloudrun.sh",
+      "source_location": "L108",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "scripts_deploy_cloudrun",
+      "target": "scripts_deploy_cloudrun_provider_uses",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/deploy_cloudrun.sh",
+      "source_location": "L82",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_deploy_cloudrun",
@@ -75212,7 +75279,7 @@
       "relation": "defines",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L181",
+      "source_location": "L242",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_deploy_cloudrun",
@@ -75234,7 +75301,7 @@
       "relation": "defines",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L69",
+      "source_location": "L91",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_deploy_cloudrun",
@@ -75245,7 +75312,18 @@
       "relation": "defines",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L186",
+      "source_location": "L117",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "scripts_deploy_cloudrun",
+      "target": "scripts_deploy_cloudrun_sync_env_secret",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "defines",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/deploy_cloudrun.sh",
+      "source_location": "L247",
       "weight": 1.0,
       "_origin": "ast",
       "source": "scripts_deploy_cloudrun",
@@ -75256,7 +75334,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L192",
+      "source_location": "L253",
       "weight": 1.0,
       "context": "call",
       "_origin": "ast",
@@ -75268,7 +75346,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L192",
+      "source_location": "L253",
       "weight": 1.0,
       "context": "call",
       "_origin": "ast",
@@ -75280,7 +75358,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L192",
+      "source_location": "L253",
       "weight": 1.0,
       "context": "call",
       "_origin": "ast",
@@ -75292,7 +75370,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L192",
+      "source_location": "L253",
       "weight": 1.0,
       "context": "call",
       "_origin": "ast",
@@ -75304,7 +75382,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L192",
+      "source_location": "L253",
       "weight": 1.0,
       "context": "call",
       "_origin": "ast",
@@ -75316,7 +75394,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L136",
+      "source_location": "L182",
       "weight": 1.0,
       "context": "call",
       "_origin": "ast",
@@ -75328,7 +75406,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L162",
+      "source_location": "L223",
       "weight": 1.0,
       "context": "call",
       "_origin": "ast",
@@ -75340,7 +75418,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L174",
+      "source_location": "L235",
       "weight": 1.0,
       "context": "call",
       "_origin": "ast",
@@ -75352,7 +75430,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L77",
+      "source_location": "L99",
       "weight": 1.0,
       "context": "call",
       "_origin": "ast",
@@ -75364,7 +75442,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L65",
+      "source_location": "L87",
       "weight": 1.0,
       "context": "call",
       "_origin": "ast",
@@ -75376,7 +75454,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L87",
+      "source_location": "L130",
       "weight": 1.0,
       "context": "call",
       "_origin": "ast",
@@ -75388,7 +75466,7 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L61",
+      "source_location": "L83",
       "weight": 1.0,
       "context": "call",
       "_origin": "ast",
@@ -75400,7 +75478,31 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L70",
+      "source_location": "L191",
+      "weight": 1.0,
+      "context": "call",
+      "_origin": "ast",
+      "source": "scripts_deploy_cloudrun_deploy_api",
+      "target": "scripts_deploy_cloudrun_secret_exists",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/deploy_cloudrun.sh",
+      "source_location": "L151",
+      "weight": 1.0,
+      "context": "call",
+      "_origin": "ast",
+      "source": "scripts_deploy_cloudrun_infra",
+      "target": "scripts_deploy_cloudrun_secret_exists",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/deploy_cloudrun.sh",
+      "source_location": "L92",
       "weight": 1.0,
       "context": "call",
       "_origin": "ast",
@@ -75412,7 +75514,19 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L150",
+      "source_location": "L120",
+      "weight": 1.0,
+      "context": "call",
+      "_origin": "ast",
+      "source": "scripts_deploy_cloudrun_sync_env_secret",
+      "target": "scripts_deploy_cloudrun_secret_exists",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/deploy_cloudrun.sh",
+      "source_location": "L204",
       "weight": 1.0,
       "context": "call",
       "_origin": "ast",
@@ -75424,12 +75538,96 @@
       "relation": "calls",
       "confidence": "EXTRACTED",
       "source_file": "scripts/deploy_cloudrun.sh",
-      "source_location": "L110",
+      "source_location": "L170",
+      "weight": 1.0,
+      "context": "call",
+      "_origin": "ast",
+      "source": "scripts_deploy_cloudrun_infra",
+      "target": "scripts_deploy_cloudrun_grant_secret_access",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/deploy_cloudrun.sh",
+      "source_location": "L153",
       "weight": 1.0,
       "context": "call",
       "_origin": "ast",
       "source": "scripts_deploy_cloudrun_infra",
       "target": "scripts_deploy_cloudrun_ensure_secret",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/deploy_cloudrun.sh",
+      "source_location": "L124",
+      "weight": 1.0,
+      "context": "call",
+      "_origin": "ast",
+      "source": "scripts_deploy_cloudrun_sync_env_secret",
+      "target": "scripts_deploy_cloudrun_ensure_secret",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/deploy_cloudrun.sh",
+      "source_location": "L163",
+      "weight": 1.0,
+      "context": "call",
+      "_origin": "ast",
+      "source": "scripts_deploy_cloudrun_infra",
+      "target": "scripts_deploy_cloudrun_provider_uses",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/deploy_cloudrun.sh",
+      "source_location": "L114",
+      "weight": 1.0,
+      "context": "call",
+      "_origin": "ast",
+      "source": "scripts_deploy_cloudrun_provider_is_gemini",
+      "target": "scripts_deploy_cloudrun_provider_uses",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/deploy_cloudrun.sh",
+      "source_location": "L191",
+      "weight": 1.0,
+      "context": "call",
+      "_origin": "ast",
+      "source": "scripts_deploy_cloudrun_deploy_api",
+      "target": "scripts_deploy_cloudrun_provider_is_gemini",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/deploy_cloudrun.sh",
+      "source_location": "L162",
+      "weight": 1.0,
+      "context": "call",
+      "_origin": "ast",
+      "source": "scripts_deploy_cloudrun_infra",
+      "target": "scripts_deploy_cloudrun_provider_is_gemini",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/deploy_cloudrun.sh",
+      "source_location": "L165",
+      "weight": 1.0,
+      "context": "call",
+      "_origin": "ast",
+      "source": "scripts_deploy_cloudrun_infra",
+      "target": "scripts_deploy_cloudrun_sync_env_secret",
       "confidence_score": 1.0
     },
     {
@@ -83170,5 +83368,5 @@
       "source_file": "skills/catalog.md"
     }
   ],
-  "built_at_commit": "900da0480ca26de79af02011be30c48058b2020b"
+  "built_at_commit": "1b8863b9d0c33ae79c7f0a7774ea8abde365f644"
 }

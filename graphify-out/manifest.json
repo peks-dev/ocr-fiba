@@ -80,7 +80,7 @@
     "semantic_hash": "d90a277178faf5c070baa68b9d4cad0f"
   },
   "packages/api/src/ocr_engine_api/pipeline_options.py": {
-    "mtime": 1796369861.6316204,
+    "mtime": 1796429722.589274,
     "ast_hash": "c7fc64e6078eda19bef36e921b51fcd1",
     "semantic_hash": ""
   },
@@ -125,7 +125,7 @@
     "semantic_hash": "30511ca3c6c2b3d51ddb5b96ebc614fd"
   },
   "packages/api/src/ocr_engine_api/settings.py": {
-    "mtime": 1796369860.7986302,
+    "mtime": 1796429722.589274,
     "ast_hash": "7bb9325971c5e1f11353ecd52e5e8b40",
     "semantic_hash": ""
   },
@@ -150,12 +150,12 @@
     "semantic_hash": "01362f3053ef039d2656be4cde875bee"
   },
   "packages/cli/src/ocr_engine_cli/run_dataset.py": {
-    "mtime": 1796369859.885641,
+    "mtime": 1796429722.589274,
     "ast_hash": "f088a685c2c3562de73b34d5b6baca93",
     "semantic_hash": ""
   },
   "packages/cli/src/ocr_engine_cli/run_pipeline.py": {
-    "mtime": 1796369858.9606519,
+    "mtime": 1796429722.589274,
     "ast_hash": "a15db1d2061815d8e7ee0ac6ffcb26e9",
     "semantic_hash": ""
   },
@@ -175,7 +175,7 @@
     "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "packages/core-engine/src/ocr_engine_core/config/pipeline_config.py": {
-    "mtime": 1796369856.2606838,
+    "mtime": 1796429722.589274,
     "ast_hash": "9c0f4ac19d794e6b107669d6801e15f6",
     "semantic_hash": ""
   },
@@ -235,7 +235,7 @@
     "semantic_hash": "29274019f8e6181970e2523e1589ac37"
   },
   "packages/core-engine/src/ocr_engine_core/providers/__init__.py": {
-    "mtime": 1796369814.7761753,
+    "mtime": 1796429722.589274,
     "ast_hash": "cb90d56f814980e4aab1c15fea7c7091",
     "semantic_hash": ""
   },
@@ -250,7 +250,7 @@
     "semantic_hash": "178bea036c61ccea834b97b19820a8bb"
   },
   "packages/core-engine/src/ocr_engine_core/providers/gemini.py": {
-    "mtime": 1796370147.6533551,
+    "mtime": 1796429722.589274,
     "ast_hash": "cd2ae2c98af53afe242be3c016cb3dd2",
     "semantic_hash": ""
   },
@@ -275,7 +275,7 @@
     "semantic_hash": "1e4076c7d3342b99ce49abac29a2dd3e"
   },
   "packages/core-engine/src/ocr_engine_core/resources/schemas/__init__.py": {
-    "mtime": 1796370318.1414807,
+    "mtime": 1796429722.589274,
     "ast_hash": "aae95592ef106be3379f0f64735475ef",
     "semantic_hash": ""
   },
@@ -315,7 +315,7 @@
     "semantic_hash": "8e224b66f1ec488e17a3f795e0edf335"
   },
   "packages/core-engine/src/ocr_engine_core/toolbox.py": {
-    "mtime": 1796369857.1846728,
+    "mtime": 1796429722.589274,
     "ast_hash": "da5696771186c41e28d558def96b6f90",
     "semantic_hash": ""
   },
@@ -1005,9 +1005,9 @@
     "semantic_hash": "54f209b4e4feec229a351bf12c99b589"
   },
   "scripts/deploy_cloudrun.sh": {
-    "mtime": 1795076352.3541298,
-    "ast_hash": "f76b34ca0e60d4276a0e26c71da79354",
-    "semantic_hash": "f76b34ca0e60d4276a0e26c71da79354"
+    "mtime": 1796429764.414802,
+    "ast_hash": "e1a46d8234f2f864f47ed2de0fc9597e",
+    "semantic_hash": ""
   },
   "scripts/graphify-check": {
     "mtime": 1794814254.2733245,
@@ -1180,7 +1180,7 @@
     "semantic_hash": "8fe5dbbdfc18838139980c6c37c6c9ab"
   },
   "DOCS.md": {
-    "mtime": 1796369904.6411169,
+    "mtime": 1796429722.585274,
     "ast_hash": "e594d0ba322af3ae51b7d37136825c8c",
     "semantic_hash": ""
   },
@@ -1195,9 +1195,9 @@
     "semantic_hash": "98af05bdfcd0696e0a18560372c34459"
   },
   "docs/DEPLOYMENT.md": {
-    "mtime": 1795076352.2811327,
-    "ast_hash": "6c29748eeecd2609756e7bc53eccfac0",
-    "semantic_hash": "6c29748eeecd2609756e7bc53eccfac0"
+    "mtime": 1796429764.4768014,
+    "ast_hash": "cd4a8c1efc85f6a070e8a5befc691164",
+    "semantic_hash": ""
   },
   "docs/EVALUATION.md": {
     "mtime": 1795076352.2821326,
@@ -1215,7 +1215,7 @@
     "semantic_hash": "2ce0d4bb397cf7b0f08f65a73e66fbed"
   },
   "docs/codebase/core-pipeline.md": {
-    "mtime": 1796369905.6201055,
+    "mtime": 1796429722.585274,
     "ast_hash": "c1af135c0b5a73f070a8c5ca0073aaf1",
     "semantic_hash": ""
   },
@@ -1295,7 +1295,7 @@
     "semantic_hash": ""
   },
   "packages/core-engine/src/ocr_engine_core/orientation.py": {
-    "mtime": 1796370148.6863434,
+    "mtime": 1796429722.589274,
     "ast_hash": "b71546c1a48cc4c6a16672acedde5d11",
     "semantic_hash": ""
   },
@@ -1315,7 +1315,7 @@
     "semantic_hash": ""
   },
   "tests/test_gemini_provider.py": {
-    "mtime": 1796370319.0704706,
+    "mtime": 1796429722.589274,
     "ast_hash": "249784a9dbf156f218bf8908eb0bf695",
     "semantic_hash": ""
   }
