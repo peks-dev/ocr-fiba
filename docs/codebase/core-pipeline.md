@@ -68,9 +68,9 @@ To support rotated phone/camera photos without adding latency or token cost to a
 2. **Orientation-agnostic sheet isolation (`preprocessor.py`):** `_score_sheet_candidate` scores both portrait (`1.32`) and landscape (`1 / 1.32`) aspect ratios and evaluates margins along the sheet's long axis (`left`/`right` for landscape, `top`/`bottom` for portrait).
 3. **On-demand 0°/90°/180°/270° classification + deterministic rotation (`orientation.py`):**
    - Triggered in `preprocess_sheet` when `width > height` (or `orientation_mode="always"`), or once inside `detect_sections` when `CROP_LAYOUT_INVALID` is raised and orientation was not yet checked (covering 180° upside-down portrait photos).
-   - Creates a temporary JPEG thumbnail (`max_side=768`) and queries `typesafe/jev-1.13` via `POST https://openrouter.ai/api/alpha/decisions` (`choice`: `"0"|"90"|"180"|"270"`).
-   - Automatically falls back to `cropper.provider.structured_completion` (`prompts/orientation.py` + `resources/schemas/orientation.json`) if `orientation_provider != "openrouter"`, `OPENROUTER_API_KEY` is missing, the alpha Decisions API errors/times out, confidence is below `orientation_confidence_threshold` (`0.80`), or a landscape image is classified as `0`/`180` (geometric guardrail).
-   - Applies physical rotation deterministically with `cv2.rotate` (`rotate_image_cw`) and aggregates orientation token usage into step traces and `total_usage`.
+   - Creates a temporary JPEG thumbnail (`max_side=768`) and queries the configured Decisions API primary: Google `gemini-decision-1` (`POST https://generativelanguage.googleapis.com/v1beta/decisions`) when `orientation_provider="gemini"`, or `typesafe/jev-1.13` (`POST https://openrouter.ai/api/alpha/decisions`) when `orientation_provider="openrouter"`.
+   - Cascades cleanly when a decision provider is missing its key, errors/times out, returns confidence below `orientation_confidence_threshold` (`0.80`), or contradicts geometry (`0`/`180` on a landscape sheet): first tries `orientation_fallback_provider` (if configured with an API key), then escalates to `cropper.provider.structured_completion` (`prompts/orientation.py` + `resources/schemas/orientation.json`, wrapped with `run_with_provider_fallback` for automatic fallback to `cropper.fallback_provider` on `ProviderError`).
+   - Applies physical rotation deterministically with `cv2.rotate` (`rotate_image_cw`), records structured `provider_fallback` warnings when fallback runs, and attributes orientation provider/model usage into step traces and `total_usage`.
 
 ---
 
@@ -109,8 +109,12 @@ Special `Extractor` rules:
 | `grid_removal` | `False` (`False`/`"off"`, `"inpaint"`, `"handwriting"`) | Configured via `PipelineConfig` |
 | `gamma` | `0.7` (`None` or `1.0` disables) | Configured via `PipelineConfig` |
 | `orientation_enabled` / `orientation_mode` | `True` / `"on_demand"` (`"on_demand"`, `"always"`, `"off"`) | `OCR_ORIENTATION_ENABLED`, `OCR_ORIENTATION_MODE` |
-| `orientation_provider` / `orientation_model` | `"openrouter"` (`"openrouter"` \| `"cropper"`) / `"typesafe/jev-1.13"` | `OCR_ORIENTATION_PROVIDER`, `OCR_ORIENTATION_MODEL` |
+| `orientation_provider` / `orientation_model` | `"openrouter"` (`"openrouter"` \| `"gemini"` \| `"cropper"`) / `"typesafe/jev-1.13"` (`"gemini-decision-1"` when `"gemini"`) | `OCR_ORIENTATION_PROVIDER`, `OCR_ORIENTATION_MODEL` |
+| `orientation_fallback_provider` / `orientation_fallback_model` | Inherits `fallback_provider` when decision provider differs | `OCR_ORIENTATION_FALLBACK_PROVIDER`, `OCR_ORIENTATION_FALLBACK_MODEL` |
 | `orientation_confidence_threshold` / `orientation_fallback_to_cropper` | `0.80` (`[0.0, 1.0]`) / `True` | `OCR_ORIENTATION_CONFIDENCE_THRESHOLD` |
+| `fallback_provider` | `None` (`"openrouter"` \| `"gemini"` \| ... or `None`) | `OCR_FALLBACK_PROVIDER` |
+| `fallback_cropper_provider` / `fallback_cropper_model` | Inherits `fallback_provider` / auto-mapped slug | `OCR_FALLBACK_CROPPER_PROVIDER`, `OCR_FALLBACK_CROPPER_MODEL` |
+| `fallback_extractor_provider` / `fallback_extractor_model` / `fallback_extractor_reasoning` | Inherits `fallback_provider` / auto-mapped slug / auto-derived | `OCR_FALLBACK_EXTRACTOR_PROVIDER`, `OCR_FALLBACK_EXTRACTOR_MODEL`, `OCR_FALLBACK_EXTRACTOR_REASONING` |
 | `validation_plugins` | `None` (core category default) or `"all"` or `list[str]` | Configured via `PipelineConfig` |
 
 **To add a new pipeline option:**
@@ -134,6 +138,8 @@ All providers inherit from `ModelProvider` (`providers/base.py`) and are instant
 | `"docstrange"` | `DocstrangeProvider` | `ModelProvider` (direct, `MAX_RETRIES = 3`) | `DOCSTRANGE_API_KEY` |
 
 `HttpJsonProvider` (`providers/http_base.py`) standardizes `TIMEOUT = 180s`, `MAX_ATTEMPTS = 4` (1 initial attempt + up to 3 retries), and exponential backoff (`1.0s` base, `20.0s` cap, `0.25` jitter) for retryable `ProviderError`s. `GeminiProvider` (`providers/gemini.py`) also strips an optional `google/` model prefix, maps `reasoning` and model family to `generationConfig.thinkingConfig` (`thinkingLevel` on Gemini 3/4, `thinkingBudget` on Gemini 2.5) with safe `maxOutputTokens` floors, filters `thought` parts, raises `ProviderInvalidResponseError` on schema-constrained `MAX_TOKENS` truncation, and includes `thoughtsTokenCount` in `completion_tokens`.
+
+`run_with_provider_fallback` (`providers/fallback.py`) wraps individual `ModelProvider` calls (`detect_sections`, each `crop_team_fouls` call, each section in `extract_sections`, and `orientation` LLM fallback): only exhausted `ProviderError`s trigger fallback (never domain/layout/validation errors such as `CROP_LAYOUT_INVALID`), schemas and `max_tokens >= 16000` reasoning floors are re-resolved for the fallback provider, structured `provider_fallback` warnings and actual provider/model usage are recorded on `StepTrace`, missing fallback API keys disable fallback gracefully, and dual failures raise `ProviderError` with both `primary_error` and `fallback_error` details.
 
 **To add a new provider:**
 1. Subclass `HttpJsonProvider` (or `ModelProvider` if non-standard HTTP) in `providers/<name>.py`.

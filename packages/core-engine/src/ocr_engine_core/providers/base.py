@@ -82,6 +82,7 @@ class DetectionMeta:
     model: str
     processing_time_ms: int
     usage: dict[str, Any] = field(default_factory=dict)
+    warnings: list[dict[str, Any]] = field(default_factory=list)
 
 
 class ModelProvider(ABC):

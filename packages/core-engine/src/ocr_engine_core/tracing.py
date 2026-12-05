@@ -119,28 +119,7 @@ def _exception_to_dict(exc: Exception) -> dict[str, Any]:
 
 
 def _sum_usage(usages: Iterator[ProviderUsage | None]) -> ProviderUsage:
-    prompt_tokens = 0
-    completion_tokens = 0
-    total_tokens = 0
-    providers: set[str] = set()
-    models: set[str] = set()
-    for usage in usages:
-        if usage is None:
-            continue
-        prompt_tokens += usage.prompt_tokens
-        completion_tokens += usage.completion_tokens
-        total_tokens += usage.total_tokens
-        if usage.provider:
-            providers.add(usage.provider)
-        if usage.model:
-            models.add(usage.model)
-    return ProviderUsage(
-        provider=",".join(sorted(providers)) or None,
-        model=",".join(sorted(models)) or None,
-        prompt_tokens=prompt_tokens,
-        completion_tokens=completion_tokens,
-        total_tokens=total_tokens,
-    )
+    return ProviderUsage.combine(usages)
 
 
 def _timestamp_iso(value: float | None) -> str | None:
