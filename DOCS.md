@@ -85,12 +85,16 @@ Resolved in priority order per provider:
 | `OCR_DEFAULT_CROPPER_MODEL` | `google/gemini-3-flash-preview` (`gemini-3-flash-preview` when `gemini`) | Default cropper model. |
 | `OCR_DEFAULT_EXTRACTOR_PROVIDER` | `openrouter` | Default extractor provider when client omits it (`"google"` normalizes to `"gemini"`). |
 | `OCR_DEFAULT_EXTRACTOR_MODEL` | `google/gemini-4-carbon` (`nanonets-ocr-3` when `docstrange`) | Default extractor model. |
-| `OCR_DEFAULT_EXTRACTOR_REASONING` | `{"effort":"low","exclude":true}` (`openrouter` + `google/gemini-4-carbon`) or `{"effort":"low"}` (`gemini` + Gemini 3/4) | Applies to `openrouter` and `gemini`. Accepts JSON object, effort (`max`/`xhigh`/`high`/`medium`/`low`/`minimal`/`none`), or `off`/`false`/`disabled`. |
+| `OCR_DEFAULT_EXTRACTOR_REASONING` | `{"effort":"low","exclude":true}` (`openrouter` + `google/gemini-4-carbon`) or `{"effort":"low"}` (`gemini` + Gemini 3/4) | Applies to `openrouter` and `gemini`. Accepts JSON object, effort (`max`..`none`), or `off`/`false`/`disabled`. |
+| `OCR_FALLBACK_PROVIDER` | `None` (`openrouter` on Cloud Run) | Optional per-call fallback provider on exhausted `ProviderError` (`"google"` normalizes to `"gemini"`, `"off"`/`"none"` disables). Silently skipped if its API key is missing. |
+| `OCR_FALLBACK_CROPPER_PROVIDER` / `OCR_FALLBACK_CROPPER_MODEL` | Inherits `OCR_FALLBACK_PROVIDER` / auto-mapped | Optional cropper fallback override (maps `gemini-*` ↔ `google/gemini-*` when model is omitted). |
+| `OCR_FALLBACK_EXTRACTOR_PROVIDER` / `OCR_FALLBACK_EXTRACTOR_MODEL` / `OCR_FALLBACK_EXTRACTOR_REASONING` | Inherits `OCR_FALLBACK_PROVIDER` / auto-mapped / auto-derived | Optional extractor fallback overrides applied per section with provider-specific schema adaptation. |
 | `OCR_ORIENTATION_ENABLED` | `true` | Enables automatic 0°/90°/180°/270° orientation detection and deterministic rotation (EXIF normalization still runs during preprocessing). |
 | `OCR_ORIENTATION_MODE` | `on_demand` | `on_demand` (checks landscape sheets during preprocess and retries once on `CROP_LAYOUT_INVALID` for 180°), `always`, or `off`. |
-| `OCR_ORIENTATION_PROVIDER` | `openrouter` | `openrouter` (Jev via `POST /api/alpha/decisions` with automatic fallback to `cropper.provider`) or `cropper` (direct fallback). |
-| `OCR_ORIENTATION_MODEL` | `typesafe/jev-1.13` | OpenRouter decision model used for orientation classification. |
-| `OCR_ORIENTATION_CONFIDENCE_THRESHOLD` | `0.80` | Minimum Jev confidence in `[0.0, 1.0]` before escalating to `cropper.provider.structured_completion`. |
+| `OCR_ORIENTATION_PROVIDER` | `openrouter` (`gemini` on Cloud Run) | `gemini` (Google `POST /v1beta/decisions`), `openrouter` (Jev `POST /api/alpha/decisions`), or `cropper` (direct vision LLM fallback). Accepts `"google"` alias. |
+| `OCR_ORIENTATION_MODEL` | `typesafe/jev-1.13` (`gemini-decision-1` when `gemini`) | Decisions API model used for orientation classification. |
+| `OCR_ORIENTATION_FALLBACK_PROVIDER` / `OCR_ORIENTATION_FALLBACK_MODEL` | Inherits `OCR_FALLBACK_PROVIDER` when decision provider differs | Optional secondary Decisions API backend (`openrouter` / `gemini` / `none`) tried before escalating to `cropper.provider`. |
+| `OCR_ORIENTATION_CONFIDENCE_THRESHOLD` | `0.80` | Minimum decision confidence in `[0.0, 1.0]` before escalating down the orientation fallback chain. |
 
 ### HTTP API (`packages/api/src/ocr_engine_api/settings.py`, `main.py`)
 
@@ -141,12 +145,12 @@ Resolved in priority order per provider:
 ## Core Pipeline & Validation
 
 - **Seven ordered steps (`OcrToolbox.run_full_pipeline` / `FibaOcrPipeline`):**
-  1. `preprocess_sheet` — EXIF pixel normalization (`ImageOps.exif_transpose`), orientation-agnostic sheet isolation & perspective warp (accepting portrait `1.32` and landscape `1/1.32`; falls back to EXIF-normalized image with `meta.preprocess_fallback = True` on `ValueError`), and on-demand orientation fix (`orientation.py`: Jev via OpenRouter `/api/alpha/decisions` with fallback to `cropper.provider` + deterministic `cv2.rotate`) when `width > height` or `orientation_mode="always"`
-  2. `detect_sections` — 5 main sections (`header`, `team_a`, `team_b`, `progressive_score`, `footer`) via cropper (`openrouter` / `google/gemini-3-flash-preview` by default); in `on_demand` mode, retries once after running orientation detection if `CROP_LAYOUT_INVALID` occurs and orientation was not yet checked (180° upside-down recovery)
-  3. `crop_team_fouls` — sub-crops `team_a_fouls` and `team_b_fouls`
+  1. `preprocess_sheet` — EXIF pixel normalization (`ImageOps.exif_transpose`), orientation-agnostic sheet isolation & perspective warp (accepting portrait `1.32` and landscape `1/1.32`; falls back to EXIF-normalized image with `meta.preprocess_fallback = True` on `ValueError`), and on-demand orientation fix (`orientation.py`: `gemini-decision-1` / OpenRouter Jev Decisions API cascade with fallback to `cropper.provider` + `providers/fallback.py` + deterministic `cv2.rotate`) when `width > height` or `orientation_mode="always"`
+  2. `detect_sections` — 5 main sections (`header`, `team_a`, `team_b`, `progressive_score`, `footer`) via cropper (`openrouter` / `google/gemini-3-flash-preview` by default, with automatic `ProviderError` fallback via `providers/fallback.py` when configured); in `on_demand` mode, retries once after running orientation detection if `CROP_LAYOUT_INVALID` occurs and orientation was not yet checked (180° upside-down recovery)
+  3. `crop_team_fouls` — sub-crops `team_a_fouls` and `team_b_fouls` with independent per-team `ProviderError` fallback
   4. `enhance_sections` — gamma (`0.7`) + CLAHE + optional `grid_removal` (`False` | `"inpaint"` | `"handwriting"`)
-  5. `extract_sections` — parallel extraction (`extractor_max_workers=7`) across 7 `TARGETS` (`header`, `team_a`, `team_b`, `team_a_fouls`, `team_b_fouls`, `progressive_score`, `footer`), honoring `SectionOverride` and bumping `max_tokens >= 16000` when `reasoning` is active
-  6. `build_final_output` — normalization, foul/entry derivations, running-score points, `meta`
+  5. `extract_sections` — parallel extraction (`extractor_max_workers=7`) across 7 `TARGETS` (`header`, `team_a`, `team_b`, `team_a_fouls`, `team_b_fouls`, `progressive_score`, `footer`), honoring `SectionOverride`, per-section `ProviderError` fallback (`providers/fallback.py`) with schema re-adaptation, and bumping `max_tokens >= 16000` when `reasoning` is active
+  6. `build_final_output` — normalization, foul/entry derivations, running-score points, `meta` (including actual providers/models used and `provider_fallbacks` when fallback triggered)
   7. `validate_result` — plugin validation + `match_status` + `confidence`
 - **Validation plugins (13 total, `validation/plugins/`):**
   - `CATEGORY_CORE` (**11 run by default** when `validation_plugins=None`): `core_quarter_sums`, `core_duplicate_numbers`, `core_ghost_players`, `core_progressive_vs_final`, `core_player_vs_progressive`, `core_progressive_sequence`, `core_entry_and_fouls_consistency`, `core_illegible_marks`, `core_preprocess_fallback`, `referee_player_points_sum`, `referee_winner_consistency`.

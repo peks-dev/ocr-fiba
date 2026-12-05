@@ -63,7 +63,7 @@ Both `FibaOcrPipeline.process` (used by CLI) and `RunExecutor` (used by the API)
 
 Key architectural properties:
 
-- **Model-agnostic providers:** `providers/__init__.py` (`create_provider`) instantiates `ModelProvider` implementations (`interfaze`, `gemini`, `glm`, `docstrange`, `qubrid`, `openrouter`). Each phase and section can override the provider/model/reasoning settings via `PipelineConfig` and `SectionOverride`.
+- **Model-agnostic providers & automatic fallback:** `providers/__init__.py` (`create_provider`) instantiates `ModelProvider` implementations (`interfaze`, `gemini`, `glm`, `docstrange`, `qubrid`, `openrouter`). Each phase and section can override the provider/model/reasoning settings via `PipelineConfig` and `SectionOverride`, and `providers/fallback.py` (`run_with_provider_fallback`) provides per-call `ProviderError` fallback with provider-specific schema adaptation when `OCR_FALLBACK_PROVIDER` is configured.
 - **Single-responsibility core:** `OcrToolbox` exposes atomic step methods returning structured `ToolResult` payloads (`success`, `run_id`, `step`, `status`, `data`, `artifacts`, `warnings`, `usage`, `trace`, `error`), so higher-level workflows and agent callers share one contract.
 
 ---

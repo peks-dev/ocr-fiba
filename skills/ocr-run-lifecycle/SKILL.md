@@ -25,11 +25,11 @@ Guide for modifying the FIBA OCR pipeline, artifact layout, or configuration plu
 `OcrToolbox.run_full_pipeline` (`packages/core-engine/src/ocr_engine_core/toolbox.py`) runs seven phases in order, mirrored in `pipeline.py` (`_PIPELINE_STEPS`):
 
 ```text
-1. preprocess_sheet   -> EXIF normalization + orientation-agnostic preprocessor.preprocess_sheet + on-demand orientation fix (sets meta.preprocess_fallback on fallback)
-2. detect_sections    -> Cropper.detect_and_crop_sections (boxes.json + 5 section PNGs; single 180° orientation retry on CROP_LAYOUT_INVALID in on_demand mode)
-3. crop_team_fouls    -> Cropper.detect_and_crop_team_fouls (fouls_boxes.json + 2 foul PNGs)
+1. preprocess_sheet   -> EXIF normalization + orientation-agnostic preprocessor.preprocess_sheet + on-demand orientation cascade (gemini-decision-1 / OpenRouter Jev -> cropper LLM fallback; sets meta.preprocess_fallback on fallback)
+2. detect_sections    -> Cropper.detect_and_crop_sections (boxes.json + 5 section PNGs; optional per-call ProviderError fallback via providers/fallback.py; single 180° orientation retry on CROP_LAYOUT_INVALID in on_demand mode)
+3. crop_team_fouls    -> Cropper.detect_and_crop_team_fouls (fouls_boxes.json + 2 foul PNGs; per-team ProviderError fallback)
 4. enhance_sections   -> enhancer.enhance_sections (gamma + CLAHE + optional grid removal)
-5. extract_sections   -> Extractor.extract_all_sections (7 TARGETS via ModelProviders)
+5. extract_sections   -> Extractor.extract_all_sections (7 TARGETS via ModelProviders; per-section ProviderError fallback with schema adaptation)
 6. build_final_output -> output_builder.build_final_output (normalization + meta)
 7. validate_result    -> ValidationEngine.validate (plugins + match_status + confidence)
 ```
