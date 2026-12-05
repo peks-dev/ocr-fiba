@@ -802,5 +802,201 @@ class ToolboxOrientationIntegrationTest(unittest.TestCase):
             self.assertEqual(res.data["result"]["meta"]["total_tokens"], 200)
 
 
+class GeminiDecisionOrientationTest(unittest.TestCase):
+    def _write_sample(self, tmp_path: Path, width: int = 1200, height: int = 800) -> Path:
+        path = tmp_path / "sheet.jpg"
+        canvas = np.full((height, width, 3), 240, dtype=np.uint8)
+        cv2.imwrite(str(path), canvas)
+        return path
+
+    def test_gemini_orientation_env_and_fallback_config(self) -> None:
+        with mock.patch.dict(
+            os.environ,
+            {
+                "OCR_ORIENTATION_PROVIDER": "google",
+                "OCR_FALLBACK_PROVIDER": "openrouter",
+            },
+            clear=True,
+        ):
+            cfg = PipelineConfig(gemini_api_key="gem-key", openrouter_api_key="or-key")
+        self.assertEqual(cfg.orientation_provider, "gemini")
+        self.assertEqual(cfg.orientation_model, "gemini-decision-1")
+        self.assertEqual(cfg.orientation_fallback_provider, "openrouter")
+        self.assertEqual(cfg.orientation_fallback_model, "typesafe/jev-1.13")
+
+        with mock.patch.dict(
+            os.environ,
+            {
+                "OCR_ORIENTATION_PROVIDER": "gemini",
+                "OCR_FALLBACK_PROVIDER": "openrouter",
+                "OCR_ORIENTATION_FALLBACK_PROVIDER": "none",
+            },
+            clear=True,
+        ):
+            cfg_disabled = PipelineConfig(gemini_api_key="gem-key", openrouter_api_key="or-key")
+        self.assertIsNone(cfg_disabled.orientation_fallback_provider)
+        self.assertIsNone(cfg_disabled.get_orientation_fallback())
+
+    def test_gemini_decision_primary_succeeds_and_maps_usage(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            img = self._write_sample(Path(tmp), width=1200, height=800)
+            cfg = PipelineConfig(
+                gemini_api_key="gem-key",
+                openrouter_api_key="or-key",
+                orientation_provider="gemini",
+                orientation_fallback_provider="openrouter",
+            )
+            payload = {
+                "answers": {
+                    "rotation_cw": {
+                        "choice": "90",
+                        "confidence": 0.91,
+                        "probabilities": {"0": 0.01, "90": 0.91, "180": 0.02, "270": 0.06},
+                    }
+                },
+                "usage": {
+                    "total_input_tokens": 1230,
+                    "total_output_tokens": 0,
+                    "total_tokens": 1230,
+                },
+            }
+            with mock.patch(
+                "ocr_engine_core.orientation.requests.post",
+                return_value=_mock_jev_http_response(payload),
+            ) as post_mock:
+                decision = detect_orientation(img, config=cfg, fallback_provider=_FakeProvider())
+
+            post_mock.assert_called_once()
+            call_args, call_kwargs = post_mock.call_args
+            self.assertEqual(
+                call_args[0],
+                "https://generativelanguage.googleapis.com/v1beta/decisions",
+            )
+            self.assertEqual(call_kwargs["headers"]["x-goog-api-key"], "gem-key")
+            sent_input = call_kwargs["json"]["input"]
+            self.assertEqual(sent_input[1]["type"], "image")
+            self.assertIn("mime_type", sent_input[1])
+            self.assertIn("data", sent_input[1])
+            self.assertEqual(decision.rotation_cw, 90)
+            self.assertEqual(decision.source, "gemini_decision")
+            self.assertEqual(decision.provider, "gemini")
+            self.assertEqual(decision.model, "gemini-decision-1")
+            self.assertEqual(decision.usage.prompt_tokens, 1230)
+            self.assertEqual(decision.usage.total_tokens, 1230)
+            self.assertEqual(decision.warnings, [])
+
+    def test_gemini_decision_cascades_to_openrouter_jev_and_tracks_warning(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            img = self._write_sample(Path(tmp), width=1200, height=800)
+            cfg = PipelineConfig(
+                gemini_api_key="gem-key",
+                openrouter_api_key="or-key",
+                orientation_provider="gemini",
+                orientation_fallback_provider="openrouter",
+            )
+            jev_payload = {
+                "answers": {"rotation_cw": {"choice": "270", "confidence": 0.95}},
+                "usage": {"prompt_tokens": 150, "completion_tokens": 0, "total_tokens": 150},
+            }
+            responses = [
+                _mock_jev_http_response({"error": "unavailable"}, status_code=503),
+                _mock_jev_http_response(jev_payload, status_code=200),
+            ]
+            fallback = _FakeProvider(response={"rotation_cw": "90"})
+            with mock.patch(
+                "ocr_engine_core.orientation.requests.post",
+                side_effect=responses,
+            ) as post_mock:
+                decision = detect_orientation(img, config=cfg, fallback_provider=fallback)
+
+            self.assertEqual(post_mock.call_count, 2)
+            self.assertEqual(len(fallback.calls), 0)
+            self.assertEqual(decision.rotation_cw, 270)
+            self.assertEqual(decision.source, "jev")
+            self.assertEqual(decision.provider, "openrouter")
+            self.assertEqual(decision.model, "typesafe/jev-1.13")
+            self.assertEqual(decision.fallback_reason, "gemini_decision_http_503")
+            self.assertEqual(decision.usage.total_tokens, 150)
+            self.assertEqual(len(decision.warnings), 1)
+            self.assertEqual(decision.warnings[0]["type"], "provider_fallback")
+            self.assertEqual(decision.warnings[0]["primary_provider"], "gemini")
+            self.assertEqual(decision.warnings[0]["fallback_provider"], "openrouter")
+
+    def test_gemini_and_jev_failures_cascade_to_cropper_llm_fallback_chain(self) -> None:
+        from ocr_engine_core.exceptions import ProviderRateLimitError
+
+        class _FailingCropperProvider(_FakeProvider):
+            name = "gemini"
+
+            def structured_completion(self, image_path, prompt, schema=None, max_tokens=4000):
+                raise ProviderRateLimitError("429 quota exceeded", provider="gemini")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            img = self._write_sample(Path(tmp), width=1200, height=800)
+            cfg = PipelineConfig(
+                gemini_api_key="gem-key",
+                openrouter_api_key="or-key",
+                orientation_provider="gemini",
+                orientation_fallback_provider="openrouter",
+            )
+            responses = [
+                _mock_jev_http_response({"error": "down"}, status_code=503),
+                _mock_jev_http_response({"error": "no credits"}, status_code=402),
+            ]
+            cropper_primary = _FailingCropperProvider(model_name="gemini-3-flash-preview")
+            cropper_fallback = _FakeProvider(
+                response={"rotation_cw": "90"},
+                usage=TokenUsage(prompt_tokens=60, completion_tokens=10, total_tokens=70),
+                model_name="google/gemini-3-flash-preview",
+            )
+            with mock.patch(
+                "ocr_engine_core.orientation.requests.post",
+                side_effect=responses,
+            ) as post_mock:
+                decision = detect_orientation(
+                    img,
+                    config=cfg,
+                    fallback_provider=cropper_primary,
+                    fallback_llm_provider=cropper_fallback,
+                )
+
+            self.assertEqual(post_mock.call_count, 2)
+            self.assertEqual(len(cropper_fallback.calls), 1)
+            self.assertEqual(decision.rotation_cw, 90)
+            self.assertEqual(decision.source, "llm_fallback")
+            self.assertEqual(decision.provider, "openrouter")
+            self.assertEqual(decision.model, "google/gemini-3-flash-preview")
+            self.assertEqual(decision.fallback_reason, "gemini_decision_http_503;fallback_jev_http_402")
+            self.assertEqual(decision.usage.total_tokens, 70)
+            self.assertEqual(len(decision.warnings), 2)
+
+    def test_missing_openrouter_key_skips_decision_fallback_gracefully(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            img = self._write_sample(Path(tmp), width=1200, height=800)
+            cfg = PipelineConfig(
+                gemini_api_key="gem-key",
+                openrouter_api_key="",
+                orientation_provider="gemini",
+                orientation_fallback_provider="openrouter",
+            )
+            cropper_primary = _FakeProvider(
+                response={"rotation_cw": "270"},
+                usage=TokenUsage(prompt_tokens=50, completion_tokens=5, total_tokens=55),
+            )
+            with mock.patch(
+                "ocr_engine_core.orientation.requests.post",
+                return_value=_mock_jev_http_response({"error": "timeout"}, status_code=504),
+            ) as post_mock:
+                decision = detect_orientation(img, config=cfg, fallback_provider=cropper_primary)
+
+            post_mock.assert_called_once()
+            self.assertEqual(decision.rotation_cw, 270)
+            self.assertEqual(decision.source, "llm_fallback")
+            self.assertIn(
+                "orientation_fallback_skipped:missing_openrouter_api_key",
+                decision.fallback_reason or "",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
