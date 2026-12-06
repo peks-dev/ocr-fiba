@@ -51,7 +51,7 @@ python evaluation/evaluate_header.py --results-dir dataset/results
 
 Use the CLI dataset runner (`ocr-dataset`, implemented in `packages/cli/src/ocr_engine_cli/run_dataset.py`) to produce batch outputs, then score them with the evaluators above. Never commit runtime results under `dataset/results*`.
 
-To measure the correction phase on its own, run the dataset twice into separate `--output-dir`s with `--correction-mode off` and `--correction-mode apply`, then compare both evaluations. Each `result.json` lists what changed in `corrections` (`applied`, `original`, `corrected`).
+To measure the correction phase on its own, run the dataset twice into separate `--output-dir`s with `--correction-mode off` and `--correction-mode apply`, then compare both evaluations. Each `result.json` lists what changed in `corrections` (`applied`, `original`, `corrected`). Add `--no-correction-verify` to one of the runs to isolate the targeted re-read; corrections it settled carry `evidence.verification`.
 
 ---
 

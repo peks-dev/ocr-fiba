@@ -59,7 +59,8 @@
                           Infers missing/misread fields from sections that agree with each other
                           (correction_mode: apply | suggest | off), records result.corrections,
                           and in apply mode recomputes periods and quarter scoring
-                          (output_builder.refresh_derived_scoring).
+                          (output_builder.refresh_derived_scoring). With correction_verify, one
+                          Extractor.read_progressive_cells call may settle progressive alternatives.
 
 8. validate_result     -> ValidationEngine.validate()
                           Runs selected plugins on the corrected result, attaches plugin-tagged
@@ -125,6 +126,7 @@ Special `Extractor` rules:
 | `fallback_extractor_provider` / `fallback_extractor_model` / `fallback_extractor_reasoning` | Inherits `fallback_provider` / auto-mapped slug / auto-derived | `OCR_FALLBACK_EXTRACTOR_PROVIDER`, `OCR_FALLBACK_EXTRACTOR_MODEL`, `OCR_FALLBACK_EXTRACTOR_REASONING` |
 | `validation_plugins` | `None` (core category default) or `"all"` or `list[str]` | Configured via `PipelineConfig` |
 | `correction_mode` | `resolve_correction_mode()` → `"apply"` (`"apply"`, `"suggest"`, `"off"`) | `OCR_CORRECTION_MODE` |
+| `correction_verify` | `resolve_correction_verify()` → `True` | `OCR_CORRECTION_VERIFY` |
 
 **To add a new pipeline option:**
 1. Add a typed field (with default and env-var comment) to `PipelineConfig` or `SectionOverride`.
@@ -162,12 +164,13 @@ All providers inherit from `ModelProvider` (`providers/base.py`) and are instant
 
 `CorrectionEngine` (`correction/engine.py`) runs the ordered `CorrectionRule`s from `correction/rules.py` (`default_rules()`) between output building and validation. Rule list, conditions, and the `result.corrections[]` record shape are canonical in [DOCS.md § Core Pipeline & Validation](../../DOCS.md#core-pipeline--validation).
 
-- **Modules:** `base.py` (`Correction`, `CorrectionRule`), `evidence.py` (read-only accessors and agreement checks such as `progressive_matches_footer`, `scores_fit_footer`, `players_match_progressive`), `rules.py` (footer and player-row rules + `default_rules()`), `progressive_rules.py` (progressive-score repairs), `engine.py`.
+- **Modules:** `base.py` (`Correction`, `CorrectionRule`), `evidence.py` (read-only accessors and agreement checks such as `progressive_matches_footer`, `scores_fit_footer`, `players_match_progressive`), `rules.py` (footer and player-row rules + `default_rules()`), `progressive_rules.py` (progressive-score repairs), `verification.py` (targeted cell re-read), `engine.py`.
 - **Principle and confidence:** a finding is `high` only when sections that agree with each other (footer sums, a progressive score that matches the footer, a box score that adds up to the final score) leave exactly one answer; `medium` is a single candidate those sections cannot confirm; `low` is one of up to 5 alternatives. Unresolved inconsistencies keep their validation warnings.
 - **Order:** footer totals (`final_score_consensus`, `quarter_from_final_score`, `winner_from_final_score`), then roster identity and box score (`roster_number_from_progressive`, `box_score_from_progressive`), then progressive repairs (`progressive_running_score_from_neighbors`, `progressive_player_from_box_score`, `progressive_missing_mark_from_box_score`), then `entered_from_activity`.
 - **Modes:** `apply` writes `high` findings (originals kept in `corrections`, `applied: true`), lists the rest with `applied: false`, and calls `output_builder.refresh_derived_scoring` when something was written; `suggest` returns the input untouched with every finding `applied: false`; `off` runs no rules. Every mode sets `corrections` and `meta.correction_mode`.
 - **Rule contract and isolation:** a rule writes into the result only the findings it reports as `high`. Each rule runs on a deep copy that the engine keeps only when the rule returns normally with at least one `high` finding, so failing or suggestion-only rules leave no changes; exceptions become `correction_rule_error` trace warnings.
-- **To add a rule:** subclass `CorrectionRule`, return one `Correction` per finding (dotted `field` path matching validation warning paths) with the right `confidence`, write data only for `high` findings, insert it in `default_rules()` at the right position, document it in `DOCS.md`, and cover the applied, suggested, and ambiguous cases in `tests/test_correction.py`.
+- **Targeted re-read:** `CorrectionEngine.correct(data, cell_reader=...)` passes the post-rule working copy to `verify_with_reread`. A team qualifies when its suggestions carry `evidence.operation` (`set_running_score`, `set_player_number`, `insert_mark`) and each one, applied alone, reconciles the team. The toolbox builds the reader (`OcrToolbox._progressive_cell_reader`) only when `correction_verify` is on and `progressive_score.png` exists, calls `Extractor.read_progressive_cells` (prompt `build_progressive_cells_prompt`, schema `progressive_cells`), and adds the call's usage to the step and to `result.meta`. Tests use a fake reader, so no provider is called.
+- **To add a rule:** subclass `CorrectionRule`, return one `Correction` per finding (dotted `field` path matching validation warning paths) with the right `confidence`, write data only for `high` findings (give suggestions an `evidence.operation` if the re-read should be able to settle them), insert it in `default_rules()` at the right position, document it in `DOCS.md`, and cover the applied, suggested, and ambiguous cases in `tests/test_correction.py`.
 
 ---
 

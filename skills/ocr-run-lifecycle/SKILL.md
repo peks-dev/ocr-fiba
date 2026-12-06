@@ -31,7 +31,7 @@ Guide for modifying the FIBA OCR pipeline, artifact layout, or configuration plu
 4. enhance_sections   -> enhancer.enhance_sections (gamma + CLAHE + optional grid removal)
 5. extract_sections   -> Extractor.extract_all_sections (7 TARGETS via ModelProviders; per-section ProviderError fallback with schema adaptation)
 6. build_final_output -> output_builder.build_final_output (normalization, quarter_breakdown + meta)
-7. correct_result     -> CorrectionEngine.correct (cross-section correction per correction_mode; result.corrections + refresh_derived_scoring in apply mode)
+7. correct_result     -> CorrectionEngine.correct (cross-section correction per correction_mode; optional progressive cell re-read per correction_verify; result.corrections + refresh_derived_scoring in apply mode)
 8. validate_result    -> ValidationEngine.validate (plugins + match_status + confidence on the corrected result)
 ```
 
