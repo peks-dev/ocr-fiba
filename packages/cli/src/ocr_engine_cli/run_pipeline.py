@@ -159,6 +159,13 @@ def main():
         help="Corrección por inferencia entre secciones (default: apply u OCR_CORRECTION_MODE). "
              "'apply' escribe solo las de confianza alta; 'suggest' solo lista las correcciones sin cambiar los datos.",
     )
+    parser.add_argument(
+        "--correction-verify",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Releer con el modelo solo las casillas dudosas del progressive score cuando quedan "
+             "varias opciones (default: activado u OCR_CORRECTION_VERIFY).",
+    )
 
     args = parser.parse_args()
 
@@ -238,6 +245,7 @@ def main():
         validation_plugins=validation_plugins,
         grid_removal=args.grid_removal or False,
         **({"correction_mode": args.correction_mode} if args.correction_mode else {}),
+        **({"correction_verify": args.correction_verify} if args.correction_verify is not None else {}),
     )
 
     # Run pipeline

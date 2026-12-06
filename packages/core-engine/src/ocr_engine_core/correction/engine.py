@@ -6,6 +6,9 @@ high-confidence values replace the extracted ones and derived scoring
 (periods, per-player quarter breakdown) is recomputed; medium/low findings
 are listed as suggestions. In ``suggest`` mode the result is left untouched.
 Every mode lists its findings in ``result["corrections"]``.
+
+With a ``cell_reader``, progressive-score alternatives that each reconcile a
+team are settled by one targeted re-read (see ``verification``).
 """
 from __future__ import annotations
 
@@ -18,6 +21,7 @@ from ..output_builder import refresh_derived_scoring
 from ..types import CorrectionMode
 from .base import Correction, CorrectionRule
 from .rules import default_rules
+from .verification import CellReader, VerificationOutcome, verify_with_reread
 
 _CORRECTION_MODES: frozenset[str] = frozenset(get_args(CorrectionMode))
 
@@ -30,6 +34,7 @@ class CorrectionOutcome:
     mode: CorrectionMode
     corrections: list[Correction] = field(default_factory=list)
     rule_errors: list[dict[str, Any]] = field(default_factory=list)
+    verification: VerificationOutcome | None = None
 
     @property
     def applied_count(self) -> int:
@@ -61,15 +66,24 @@ class CorrectionEngine:
         """Names of the rules that run in the current mode."""
         return [] if self.mode == "off" else [rule.name for rule in self._rules]
 
-    def correct(self, data: dict[str, Any]) -> CorrectionOutcome:
+    def correct(
+        self,
+        data: dict[str, Any],
+        *,
+        cell_reader: CellReader | None = None,
+    ) -> CorrectionOutcome:
         """Run every rule and return the (possibly corrected) result.
 
         Each rule works on its own copy, kept only when the rule reports a
         high-confidence correction, so a rule that fails or only suggests leaves
-        no changes behind; a failure is reported in ``rule_errors``.
+        no changes behind; a failure is reported in ``rule_errors``. When
+        ``cell_reader`` is given, remaining progressive alternatives may be
+        settled by re-reading their cells; a failed re-read is reported in
+        ``rule_errors`` too.
         """
         corrections: list[Correction] = []
         rule_errors: list[dict[str, Any]] = []
+        verification: VerificationOutcome | None = None
         result = data
 
         if self.mode != "off":
@@ -91,6 +105,12 @@ class CorrectionEngine:
                     working = attempt
                 corrections.extend(found)
 
+            if cell_reader is not None:
+                verification = verify_with_reread(working, corrections, cell_reader)
+                corrections = verification.corrections
+                if verification.error is not None:
+                    rule_errors.append(verification.error)
+
             if self.mode == "apply":
                 for correction in corrections:
                     correction.applied = correction.confidence == "high"
@@ -102,10 +122,14 @@ class CorrectionEngine:
         meta = result.setdefault("meta", {})
         if isinstance(meta, dict):
             meta["correction_mode"] = self.mode
+            summary = verification.summary() if verification is not None else None
+            if summary is not None:
+                meta["correction_verification"] = summary
 
         return CorrectionOutcome(
             result=result,
             mode=self.mode,
             corrections=corrections,
             rule_errors=rule_errors,
+            verification=verification,
         )

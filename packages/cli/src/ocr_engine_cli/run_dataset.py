@@ -106,6 +106,13 @@ def main():
         help="Corrección por inferencia entre secciones (default: apply u OCR_CORRECTION_MODE).",
     )
     parser.add_argument(
+        "--correction-verify",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Releer con el modelo solo las casillas dudosas del progressive score cuando quedan "
+             "varias opciones (default: activado u OCR_CORRECTION_VERIFY).",
+    )
+    parser.add_argument(
         "--cropper",
         choices=["interfaze", "gemini", "glm", "docstrange", "qubrid", "openrouter"],
         default=None,
@@ -172,6 +179,7 @@ def main():
         grid_removal=args.grid_removal or False,
         gamma=args.gamma if args.gamma is not None else 0.7,
         **({"correction_mode": args.correction_mode} if args.correction_mode else {}),
+        **({"correction_verify": args.correction_verify} if args.correction_verify is not None else {}),
     )
 
     pipeline = FibaOcrPipeline(config)

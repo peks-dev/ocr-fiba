@@ -27,6 +27,7 @@ DEFAULT_ORIENTATION_GEMINI_MODEL = "gemini-decision-1"
 DEFAULT_ORIENTATION_MODEL = "typesafe/jev-1.13"
 DEFAULT_ORIENTATION_CONFIDENCE_THRESHOLD = 0.80
 DEFAULT_CORRECTION_MODE: CorrectionMode = "apply"
+DEFAULT_CORRECTION_VERIFY = True
 
 _REASONING_EFFORTS = frozenset({"max", "xhigh", "high", "medium", "low", "minimal", "none"})
 _REASONING_DISABLED_VALUES = frozenset({"off", "false", "disabled"})
@@ -203,6 +204,21 @@ def resolve_correction_mode(env_value: str | None = None) -> CorrectionMode:
     if lowered in _CORRECTION_MODES:
         return cast(CorrectionMode, lowered)
     raise ValueError("OCR_CORRECTION_MODE must be one of: off, suggest, apply")
+
+
+def resolve_correction_verify(env_value: str | None = None) -> bool:
+    """Resolve ``OCR_CORRECTION_VERIFY`` (default: True)."""
+    raw = env_value if env_value is not None else os.environ.get("OCR_CORRECTION_VERIFY")
+    if raw is None or not raw.strip():
+        return DEFAULT_CORRECTION_VERIFY
+    lowered = raw.strip().lower()
+    if lowered in _TRUE_BOOL_VALUES:
+        return True
+    if lowered in _FALSE_BOOL_VALUES:
+        return False
+    raise ValueError(
+        "OCR_CORRECTION_VERIFY must be a boolean value (true/false/1/0/yes/no/on/off)"
+    )
 
 
 def resolve_orientation_provider(env_value: str | None = None) -> OrientationProvider:
@@ -457,6 +473,10 @@ class PipelineConfig:
     #   "off"     — skip the correction phase
     # Default honors OCR_CORRECTION_MODE.
     correction_mode: CorrectionMode = field(default_factory=resolve_correction_mode)
+    # Settle progressive-score alternatives with one extra extractor call that
+    # re-reads only the doubtful cells (made only when such alternatives exist).
+    # Default honors OCR_CORRECTION_VERIFY (true).
+    correction_verify: bool = field(default_factory=resolve_correction_verify)
 
     # === API Keys (optional, auto-loaded from env) ===
     interfaze_api_key: str | None = None

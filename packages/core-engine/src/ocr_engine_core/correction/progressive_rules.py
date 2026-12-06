@@ -147,6 +147,7 @@ class ProgressiveRunningScoreRule(CorrectionRule):
                         confidence=confidence,
                         evidence={
                             "team": team_key,
+                            "operation": "set_running_score",
                             "event_index": index,
                             "previous_mark": previous,
                             "next_mark": following,
@@ -266,6 +267,7 @@ class ProgressivePlayerRule(CorrectionRule):
                     confidence=confidence,
                     evidence={
                         "team": team_key,
+                        "operation": "set_player_number",
                         "event_index": index,
                         "shot_points": shot,
                         "player_index": roster[receiver],

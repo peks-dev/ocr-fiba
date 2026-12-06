@@ -10,6 +10,7 @@ Architecture:
 - evidence: read-only section accessors and cross-section agreement checks
 - rules: footer and player-row rules, plus default_rules() execution order
 - progressive_rules: progressive-score repairs (running scores, mark owners, missing marks)
+- verification: settles progressive alternatives with one targeted cell re-read
 - engine: CorrectionEngine (modes: off | suggest | apply)
 """
 from .base import Correction, CorrectionConfidence, CorrectionRule
@@ -28,9 +29,23 @@ from .rules import (
     WinnerFromFinalScoreRule,
     default_rules,
 )
+from .verification import (
+    CellQuery,
+    CellReader,
+    CellReading,
+    CellReadResult,
+    VerificationOutcome,
+    cells_by_team_label,
+    parse_cell_readings,
+    verify_with_reread,
+)
 
 __all__ = [
     "BoxScoreFromProgressiveRule",
+    "CellQuery",
+    "CellReadResult",
+    "CellReader",
+    "CellReading",
     "Correction",
     "CorrectionConfidence",
     "CorrectionEngine",
@@ -43,6 +58,10 @@ __all__ = [
     "ProgressiveRunningScoreRule",
     "QuarterFromFinalScoreRule",
     "RosterNumberFromProgressiveRule",
+    "VerificationOutcome",
     "WinnerFromFinalScoreRule",
+    "cells_by_team_label",
     "default_rules",
+    "parse_cell_readings",
+    "verify_with_reread",
 ]

@@ -1,0 +1,34 @@
+{
+  "type": "object",
+  "properties": {
+    "cells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "team": {
+            "type": "string",
+            "enum": ["A", "B"],
+            "description": "Columna del equipo consultado."
+          },
+          "running_score": {
+            "type": "integer",
+            "description": "Número pre-impreso de la casilla consultada."
+          },
+          "marked": {
+            "type": "boolean",
+            "description": "true si la casilla está marcada en la columna de ese equipo."
+          },
+          "player_number": {
+            "type": ["string", "null"],
+            "description": "Dorsal escrito junto a la marca. null si no está marcada o no es legible."
+          }
+        },
+        "required": ["team", "running_score", "marked", "player_number"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["cells"],
+  "additionalProperties": false
+}

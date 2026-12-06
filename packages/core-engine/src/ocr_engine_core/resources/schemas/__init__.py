@@ -22,6 +22,7 @@ AVAILABLE_SCHEMAS = [
     "team",
     "team_fouls",
     "progressive_score",
+    "progressive_cells",
     "footer",
 ]
 

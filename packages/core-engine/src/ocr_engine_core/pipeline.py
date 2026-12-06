@@ -169,6 +169,12 @@ class FibaOcrPipeline:
             for name in result.data["enhanced"]:
                 print(f"  - {name}", file=sys.stderr)
         elif step == "correct_result":
+            if result.data.get("verified_cells"):
+                print(
+                    f"  Relectura: {result.data['verified_cells']} casillas, "
+                    f"{result.data['resolved_by_reread']} dudas resueltas",
+                    file=sys.stderr,
+                )
             for item in result.data["result"].get("corrections", []):
                 state = "aplicada" if item.get("applied") else "sugerida"
                 print(f"  - [{state}] {item.get('field')}: {item.get('original')} -> {item.get('corrected')}", file=sys.stderr)

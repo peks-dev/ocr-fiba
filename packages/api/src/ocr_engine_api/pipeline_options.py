@@ -89,6 +89,8 @@ def build_config(options: PipelineOptions) -> PipelineConfig:
     optional: dict[str, Any] = {}
     if options.correction_mode is not None:
         optional["correction_mode"] = options.correction_mode
+    if options.correction_verify is not None:
+        optional["correction_verify"] = options.correction_verify
     return PipelineConfig(
         cropper_provider=options.cropper_provider,
         cropper_model=options.cropper_model,

@@ -17,7 +17,14 @@ from typing import Any
 
 from ocr_engine_core.config.pipeline_config import PipelineConfig
 from ocr_engine_core.artifacts import ArtifactStore
-from ocr_engine_core.correction import CorrectionEngine
+from ocr_engine_core.correction import (
+    CellQuery,
+    CellReader,
+    CellReadResult,
+    CorrectionEngine,
+    cells_by_team_label,
+    parse_cell_readings,
+)
 from ocr_engine_core.cropper import Cropper
 from ocr_engine_core.enhancer import enhance_sections as enhance_section_images
 from ocr_engine_core.exceptions import CroppingError, ErrorCode
@@ -531,26 +538,57 @@ class OcrToolbox:
         tracer: RunTracer | None = None,
     ) -> ToolResult:
         engine = self.correction_engine
+        reader = self._progressive_cell_reader(context) if engine.mode != "off" else None
         with self._step(
             context,
             tracer,
             "correct_result",
-            input={"mode": engine.mode, "rules": engine.active_rules},
+            input={"mode": engine.mode, "rules": engine.active_rules, "verify": reader is not None},
         ) as (trace, active_tracer):
-            outcome = engine.correct(result)
+            outcome = engine.correct(result, cell_reader=reader)
+            verification = outcome.verification
+            read = verification.read if verification is not None else None
+            warnings = list(outcome.rule_errors)
+            usage: ProviderUsage | None = None
+            if read is not None:
+                warnings.extend(read.warnings)
+                usage = ProviderUsage.from_usage(read.usage, provider=read.provider, model=read.model)
+                _add_meta_tokens(outcome.result, read.usage)
+                _add_meta_fallbacks(outcome.result, read.warnings)
             output = {
                 "mode": outcome.mode,
                 "corrections": len(outcome.corrections),
                 "applied": outcome.applied_count,
+                "verified_cells": len(verification.queried) if verification is not None else 0,
+                "resolved_by_reread": len(verification.resolved) if verification is not None else 0,
             }
-            trace.complete(output=output, warnings=outcome.rule_errors)
+            trace.complete(output=output, warnings=warnings, usage=usage)
             return self._success(
                 context,
                 active_tracer,
                 trace,
                 data={"result": outcome.result, **output},
-                warnings=outcome.rule_errors,
+                warnings=warnings,
+                usage=usage,
             )
+
+    def _progressive_cell_reader(self, context: RunContext) -> CellReader | None:
+        """Re-read doubtful progressive cells on the run's progressive_score crop, if enabled."""
+        image_path = context.output_dir / "progressive_score.png"
+        if not self.config.correction_verify or not image_path.exists():
+            return None
+
+        def read(cells: list[CellQuery]) -> CellReadResult:
+            call = self.extractor.read_progressive_cells(image_path, cells_by_team_label(cells))
+            return CellReadResult(
+                readings=parse_cell_readings(call.value),
+                usage=call.usage,
+                provider=call.provider,
+                model=call.model,
+                warnings=[call.warning.to_dict()] if call.warning is not None else [],
+            )
+
+        return read
 
     def validate_result(
         self,
@@ -668,6 +706,8 @@ class OcrToolbox:
         _emit(progress_callback, "step_start", step="correct_result", context=context)
         corrected = self.correct_result(context, result_payload, tracer=tracer)
         _emit(progress_callback, "step_complete", step="correct_result", result=corrected)
+        if corrected.usage:
+            total_usage.add(TokenUsage.from_usage(corrected.usage))
         _emit(progress_callback, "step_start", step="validate_result", context=context)
         validated = self.validate_result(context, corrected.data["result"], tracer=tracer)
         _emit(progress_callback, "step_complete", step="validate_result", result=validated)
@@ -696,7 +736,7 @@ class OcrToolbox:
         _emit(progress_callback, "pipeline_complete", context=context, total_usage=total_usage)
 
         combined_usage = ProviderUsage.combine(
-            [preprocess.usage, detection.usage, fouls.usage, extraction.usage]
+            [preprocess.usage, detection.usage, fouls.usage, extraction.usage, corrected.usage]
         )
         if combined_usage.provider is None:
             combined_usage = ProviderUsage.from_usage(
@@ -814,6 +854,27 @@ def _is_path_within(path: Path, parent: Path) -> bool:
         return True
     except ValueError:
         return False
+
+
+def _add_meta_tokens(result: dict[str, Any], usage: TokenUsage) -> None:
+    """Add a later model call's tokens to the totals reported in ``result.meta``."""
+    meta = result.get("meta")
+    if not isinstance(meta, dict):
+        return
+    for key, value in (
+        ("input_tokens", usage.prompt_tokens),
+        ("output_tokens", usage.completion_tokens),
+        ("total_tokens", usage.total_tokens),
+    ):
+        meta[key] = int(meta.get(key) or 0) + value
+
+
+def _add_meta_fallbacks(result: dict[str, Any], warnings: list[dict[str, Any]]) -> None:
+    """Report provider fallbacks of a later model call in ``result.meta.provider_fallbacks``."""
+    fallbacks = [w for w in warnings if isinstance(w, dict) and w.get("type") == "provider_fallback"]
+    meta = result.get("meta")
+    if fallbacks and isinstance(meta, dict):
+        meta.setdefault("provider_fallbacks", []).extend(fallbacks)
 
 
 def _emit(
