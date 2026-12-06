@@ -53,9 +53,13 @@ class ToolboxTest(unittest.TestCase):
                 processing_time_ms=42,
                 token_usage=TokenUsage(total_tokens=10),
             )
-            validated = toolbox.validate_result(context, built.data["result"])
+            corrected = toolbox.correct_result(context, built.data["result"])
+            validated = toolbox.validate_result(context, corrected.data["result"])
 
             self.assertTrue(built.success)
+            self.assertTrue(corrected.success)
+            self.assertEqual(corrected.data["corrections"], 0)
+            self.assertEqual(validated.data["result"]["corrections"], [])
             self.assertTrue(validated.success)
             self.assertEqual(validated.data["result"]["match_status"], "success")
             self.assertEqual(
@@ -163,6 +167,20 @@ class ToolboxTest(unittest.TestCase):
             self.assertEqual([artifact["kind"] for artifact in trace_payload["run_artifacts"]], ["input", "result"])
             self.assertIn(("step_start", "preprocess_sheet"), events)
             self.assertIn(("step_complete", "validate_result"), events)
+            self.assertLess(
+                events.index(("step_complete", "build_final_output")),
+                events.index(("step_start", "correct_result")),
+            )
+            self.assertLess(
+                events.index(("step_complete", "correct_result")),
+                events.index(("step_start", "validate_result")),
+            )
+            self.assertEqual(result.data["result"]["corrections"], [])
+            self.assertEqual(
+                result.data["result"]["meta"]["correction_mode"],
+                toolbox.config.correction_mode,
+            )
+            self.assertIn("correct_result", [step["step"] for step in trace_payload["steps"]])
             self.assertEqual([artifact.kind for artifact in result.artifacts], ["input", "result", "trace"])
 
 
