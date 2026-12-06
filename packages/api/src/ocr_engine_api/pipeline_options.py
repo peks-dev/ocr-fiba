@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 from fastapi import HTTPException
 from pydantic import ValidationError
@@ -85,6 +86,11 @@ def build_config(options: PipelineOptions) -> PipelineConfig:
         )
         for name, override in options.section_overrides.items()
     }
+    optional: dict[str, Any] = {}
+    if options.correction_mode is not None:
+        optional["correction_mode"] = options.correction_mode
+    if options.correction_verify is not None:
+        optional["correction_verify"] = options.correction_verify
     return PipelineConfig(
         cropper_provider=options.cropper_provider,
         cropper_model=options.cropper_model,
@@ -96,6 +102,7 @@ def build_config(options: PipelineOptions) -> PipelineConfig:
         validation_plugins=options.validation_plugins,
         grid_removal=options.grid_removal,
         gamma=options.gamma,
+        **optional,
     )
 
 

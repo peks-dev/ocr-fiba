@@ -268,8 +268,34 @@ def build_final_output(
         "progressive_score": progressive_score_final,
         "footer": footer_normalized,
         "meta": meta,
+        "corrections": [],
         "validation_warnings": [],
     }
+
+
+def refresh_derived_scoring(result: dict[str, Any]) -> dict[str, Any]:
+    """Recompute progressive points/periods and per-player quarter scoring in place.
+
+    Used by the correction phase after inferred values (jersey numbers, shot
+    counts, quarter scores) were written into an already built result.
+    """
+    footer = result.get("footer") if isinstance(result.get("footer"), dict) else {}
+    progressive = result.get("progressive_score") if isinstance(result.get("progressive_score"), dict) else {}
+    refreshed = _reassign_periods_from_footer(
+        _compute_points_from_running_score(progressive),
+        footer,
+    )
+    result["progressive_score"] = refreshed
+    for team_key in ("team_a", "team_b"):
+        team = result.get(team_key)
+        if isinstance(team, dict):
+            result[team_key] = annotate_team_quarter_scoring(
+                team,
+                refreshed.get(team_key) or [],
+                footer,
+                team_key,
+            )
+    return result
 
 
 def _normalize_team(

@@ -5,12 +5,12 @@
 
 ## Context & Stack
 
-Pure-Python OCR domain library (`>= 3.12`, `opencv-python-headless`, `numpy`, `Pillow`, `requests`, dataclasses — Pydantic-free). Owns the 7-phase FIBA scoresheet pipeline, `OcrToolbox`, `ModelProvider` implementations, `PipelineConfig`, `ValidationEngine` (13 plugins + `confidence`), `ArtifactStore`, `RunTracer`, and `OcrEngineError`.
+Pure-Python OCR domain library (`>= 3.12`, `opencv-python-headless`, `numpy`, `Pillow`, `requests`, dataclasses — Pydantic-free). Owns the 8-phase FIBA scoresheet pipeline, `OcrToolbox`, `ModelProvider` implementations, `PipelineConfig`, `CorrectionEngine` (cross-section correction rules), `ValidationEngine` (14 plugins + `confidence`), `ArtifactStore`, `RunTracer`, and `OcrEngineError`.
 
 ## Local Verification
 
 ```bash
-uv run pytest tests/test_core_contracts.py tests/test_toolbox.py tests/test_validation_confidence.py tests/test_quarter_breakdown.py tests/test_provider_http_base.py tests/test_grid_removal.py
+uv run pytest tests/test_core_contracts.py tests/test_toolbox.py tests/test_validation_confidence.py tests/test_quarter_breakdown.py tests/test_correction.py tests/test_provider_http_base.py tests/test_grid_removal.py
 ```
 
 ## Non-Negotiable Rules (`NEVER`)

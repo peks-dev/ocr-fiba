@@ -35,7 +35,7 @@
 | [skills/commit-hygiene/SKILL.md](../../skills/commit-hygiene/SKILL.md) | `development`-based branching, `--ff-only`, conventional commits, excluded paths |
 | [skills/testing-coverage/SKILL.md](../../skills/testing-coverage/SKILL.md) | Focused vs full `pytest`, web lint/test/build, smoke verification |
 | [skills/project-structure/SKILL.md](../../skills/project-structure/SKILL.md) | Where new modules, routes, components, migrations, and docs belong |
-| [skills/ocr-run-lifecycle/SKILL.md](../../skills/ocr-run-lifecycle/SKILL.md) | 7-phase run flow, `RunContext.create_run`, `RunTracer.step`, `PipelineConfig` |
+| [skills/ocr-run-lifecycle/SKILL.md](../../skills/ocr-run-lifecycle/SKILL.md) | 8-phase run flow, `RunContext.create_run`, `RunTracer.step`, `PipelineConfig` |
 | [skills/api-error-envelope/SKILL.md](../../skills/api-error-envelope/SKILL.md) | `error_response`, `engine_error_response`, middleware `JSONResponse` envelopes |
 | [skills/api-key-auth/SKILL.md](../../skills/api-key-auth/SKILL.md) | `ocr_live_<64 hex>` keys, caches, invalidation, Supabase JWT layers |
 

@@ -5,7 +5,7 @@
 **FIBA OCR Engine combines a deterministic computer-vision and validation pipeline with model-agnostic VLM/OCR extraction, exposing asynchronous runs over a canonical filesystem layout.**
 
 - [End-to-End System Flow](#end-to-end-system-flow)
-- [Seven-Phase OCR Pipeline](#seven-phase-ocr-pipeline)
+- [Eight-Phase OCR Pipeline](#eight-phase-ocr-pipeline)
 - [Canonical Run Layout and Lifecycle](#canonical-run-layout-and-lifecycle)
 - [Asynchronous Execution and Stale-Run Recovery](#asynchronous-execution-and-stale-run-recovery)
 - [Layered Authentication and Quotas](#layered-authentication-and-quotas)
@@ -47,7 +47,7 @@
 
 ---
 
-## Seven-Phase OCR Pipeline
+## Eight-Phase OCR Pipeline
 
 Both `FibaOcrPipeline.process` (used by CLI) and `RunExecutor` (used by the API) execute the same ordered pipeline through `OcrToolbox.run_full_pipeline`:
 
@@ -58,7 +58,8 @@ Both `FibaOcrPipeline.process` (used by CLI) and `RunExecutor` (used by the API)
 4. enhance_sections    -> Contrast/threshold enhancement for downstream OCR (Enhancer)
 5. extract_sections    -> Extract structured fields per section via ModelProviders (Extractor)
 6. build_final_output  -> Normalize sections, derive per-player quarter scoring, and build unified FIBA game JSON (OutputBuilder + quarter_breakdown)
-7. validate_result     -> Run selected validation plugins + compute confidence (ValidationEngine)
+7. correct_result      -> Infer missing/misread fields from sections that agree with each other (CorrectionEngine)
+8. validate_result     -> Run selected validation plugins + compute confidence on the corrected result (ValidationEngine)
 ```
 
 Key architectural properties:
@@ -118,8 +119,9 @@ Run-creation quotas (`RunRateLimiter`) apply on `POST /v1/runs` and `POST /v1/ru
 
 The core engine pairs LLM/VLM extraction with deterministic basketball-domain checks in `packages/core-engine/src/ocr_engine_core/validation/`:
 
-- **Plugins (13 total across 2 categories / 3 plugin modules):**
-  - `core` (`CATEGORY_CORE`, **11 plugins enabled by default** when `validation_plugins=None`): 9 extraction-consistency checks (`plugins/core.py`: quarter sums, duplicate numbers, ghost players, progressive vs final, player vs progressive, progressive sequence, entry and fouls consistency, illegible marks, preprocess fallback) plus 2 referee checks (`plugins/referee.py`: player points sum, winner consistency).
+- **Correction before validation:** `correct_result` (`correction/`) writes values only when cross-checked sections leave a single answer (`high` confidence, `correction_mode="apply"` by default), keeps originals in `result.corrections`, lists `medium`/`low` findings (such as candidate positions for a missing progressive mark) as suggestions, settles them when one targeted re-read of the doubtful progressive cells singles out one alternative (`correction_verify`, at most one extra extractor call), and leaves unresolved cases to the validation warnings.
+- **Plugins (14 total across 2 categories / 3 plugin modules):**
+  - `core` (`CATEGORY_CORE`, **12 plugins enabled by default** when `validation_plugins=None`): 10 extraction-consistency checks (`plugins/core.py`: quarter sums, duplicate numbers, ghost players, progressive vs final, player vs progressive, progressive sequence, entry and fouls consistency, illegible marks, preprocess fallback, applied corrections) plus 2 referee checks (`plugins/referee.py`: player points sum, winner consistency).
   - `sport_rules` (`CATEGORY_SPORT_RULES`, **2 opt-in plugins** in `plugins/fiba_rules.py`, enabled by name or `"all"`): player fouls, team fouls.
 - **Outputs:** Plugins emit typed `validation_warnings`, derive `match_status`, and feed `compute_confidence` to attach a structured `confidence` score (`score`, `level`, `sections`, `warning_counts`) to the final result.
 

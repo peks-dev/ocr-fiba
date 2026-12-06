@@ -17,9 +17,9 @@
 
 ---
 
-## Seven-phase execution flow
+## Eight-phase execution flow
 
-`OcrToolbox.run_full_pipeline` executes seven ordered steps:
+`OcrToolbox.run_full_pipeline` executes eight ordered steps:
 
 ```text
 1. preprocess_sheet    -> image_utils.normalize_exif_orientation() + preprocessor.preprocess_sheet()
@@ -55,9 +55,16 @@
                           per-player points_by_quarter & quarter_scoring_summary (quarter_breakdown.py),
                           and attaches meta (cropper, extractor, total_tokens, fallback).
 
-7. validate_result     -> ValidationEngine.validate()
-                          Runs selected plugins, attaches plugin-tagged validation_warnings,
-                          computes match_status and weighted confidence.
+7. correct_result      -> CorrectionEngine.correct()
+                          Infers missing/misread fields from sections that agree with each other
+                          (correction_mode: apply | suggest | off), records result.corrections,
+                          and in apply mode recomputes periods and quarter scoring
+                          (output_builder.refresh_derived_scoring). With correction_verify, one
+                          Extractor.read_progressive_cells call may settle progressive alternatives.
+
+8. validate_result     -> ValidationEngine.validate()
+                          Runs selected plugins on the corrected result, attaches plugin-tagged
+                          validation_warnings, computes match_status and weighted confidence.
 ```
 
 ---
@@ -118,6 +125,8 @@ Special `Extractor` rules:
 | `fallback_cropper_provider` / `fallback_cropper_model` | Inherits `fallback_provider` / auto-mapped slug | `OCR_FALLBACK_CROPPER_PROVIDER`, `OCR_FALLBACK_CROPPER_MODEL` |
 | `fallback_extractor_provider` / `fallback_extractor_model` / `fallback_extractor_reasoning` | Inherits `fallback_provider` / auto-mapped slug / auto-derived | `OCR_FALLBACK_EXTRACTOR_PROVIDER`, `OCR_FALLBACK_EXTRACTOR_MODEL`, `OCR_FALLBACK_EXTRACTOR_REASONING` |
 | `validation_plugins` | `None` (core category default) or `"all"` or `list[str]` | Configured via `PipelineConfig` |
+| `correction_mode` | `resolve_correction_mode()` → `"apply"` (`"apply"`, `"suggest"`, `"off"`) | `OCR_CORRECTION_MODE` |
+| `correction_verify` | `resolve_correction_verify()` → `True` | `OCR_CORRECTION_VERIFY` |
 
 **To add a new pipeline option:**
 1. Add a typed field (with default and env-var comment) to `PipelineConfig` or `SectionOverride`.
@@ -151,13 +160,27 @@ All providers inherit from `ModelProvider` (`providers/base.py`) and are instant
 
 ---
 
+## Cross-section correction (`correction/`)
+
+`CorrectionEngine` (`correction/engine.py`) runs the ordered `CorrectionRule`s from `correction/rules.py` (`default_rules()`) between output building and validation. Rule list, conditions, and the `result.corrections[]` record shape are canonical in [DOCS.md § Core Pipeline & Validation](../../DOCS.md#core-pipeline--validation).
+
+- **Modules:** `base.py` (`Correction`, `CorrectionRule`), `evidence.py` (read-only accessors and agreement checks such as `progressive_matches_footer`, `scores_fit_footer`, `players_match_progressive`), `rules.py` (footer and player-row rules + `default_rules()`), `progressive_rules.py` (progressive-score repairs), `verification.py` (targeted cell re-read), `engine.py`.
+- **Principle and confidence:** a finding is `high` only when sections that agree with each other (footer sums, a progressive score that matches the footer, a box score that adds up to the final score) leave exactly one answer; `medium` is a single candidate those sections cannot confirm; `low` is one of up to 5 alternatives. Unresolved inconsistencies keep their validation warnings.
+- **Order:** footer totals (`final_score_consensus`, `quarter_from_final_score`, `winner_from_final_score`), then roster identity and box score (`roster_number_from_progressive`, `box_score_from_progressive`), then progressive repairs (`progressive_running_score_from_neighbors`, `progressive_player_from_box_score`, `progressive_missing_mark_from_box_score`), then `entered_from_activity`.
+- **Modes:** `apply` writes `high` findings (originals kept in `corrections`, `applied: true`), lists the rest with `applied: false`, and calls `output_builder.refresh_derived_scoring` when something was written; `suggest` returns the input untouched with every finding `applied: false`; `off` runs no rules. Every mode sets `corrections` and `meta.correction_mode`.
+- **Rule contract and isolation:** a rule writes into the result only the findings it reports as `high`. Each rule runs on a deep copy that the engine keeps only when the rule returns normally with at least one `high` finding, so failing or suggestion-only rules leave no changes; exceptions become `correction_rule_error` trace warnings.
+- **Targeted re-read:** `CorrectionEngine.correct(data, cell_reader=...)` passes the post-rule working copy to `verify_with_reread`. A team qualifies when its suggestions carry `evidence.operation` (`set_running_score`, `set_player_number`, `insert_mark`) and each one, applied alone, reconciles the team. The toolbox builds the reader (`OcrToolbox._progressive_cell_reader`) only when `correction_verify` is on and `progressive_score.png` exists, calls `Extractor.read_progressive_cells` (prompt `build_progressive_cells_prompt`, schema `progressive_cells`), and adds the call's usage to the step and to `result.meta`. Tests use a fake reader, so no provider is called.
+- **To add a rule:** subclass `CorrectionRule`, return one `Correction` per finding (dotted `field` path matching validation warning paths) with the right `confidence`, write data only for `high` findings (give suggestions an `evidence.operation` if the re-read should be able to settle them), insert it in `default_rules()` at the right position, document it in `DOCS.md`, and cover the applied, suggested, and ambiguous cases in `tests/test_correction.py`.
+
+---
+
 ## Validation plugins and confidence (`validation/`)
 
-Built-in plugins auto-register on import of `validation/plugins/__init__.py`. There are **13 registered plugins** across two `ValidationPlugin.category` values:
+Built-in plugins auto-register on import of `validation/plugins/__init__.py`. There are **14 registered plugins** across two `ValidationPlugin.category` values:
 
 | Category | Constant | Included when `validation_plugins=None`? | Registered plugins |
 |---|---|---|---|
-| Core consistency & cross-checks | `CATEGORY_CORE` (`"core"`) | **Yes (11 plugins run by default)** | `core_quarter_sums`, `core_duplicate_numbers`, `core_ghost_players`, `core_progressive_vs_final`, `core_player_vs_progressive`, `core_progressive_sequence`, `core_entry_and_fouls_consistency`, `core_illegible_marks`, `core_preprocess_fallback` (`plugins/core.py`), plus `referee_player_points_sum`, `referee_winner_consistency` (`plugins/referee.py`). |
+| Core consistency & cross-checks | `CATEGORY_CORE` (`"core"`) | **Yes (12 plugins run by default)** | `core_quarter_sums`, `core_duplicate_numbers`, `core_ghost_players`, `core_progressive_vs_final`, `core_player_vs_progressive`, `core_progressive_sequence`, `core_entry_and_fouls_consistency`, `core_illegible_marks`, `core_preprocess_fallback`, `core_applied_corrections` (`plugins/core.py`), plus `referee_player_points_sum`, `referee_winner_consistency` (`plugins/referee.py`). |
 | FIBA sport rules | `CATEGORY_SPORT_RULES` (`"sport_rules"`) | No (opt-in by name or `"all"`) | `fiba_player_fouls`, `fiba_team_fouls` (`plugins/fiba_rules.py`). |
 
 ### Status and confidence computation (`validation/base.py`)
@@ -213,7 +236,7 @@ Every domain failure extends `OcrEngineError` and serializes cleanly via `.to_di
 - [ ] Pure-Python boundary preserved (`ocr_engine_core` imports zero adapter packages).
 - [ ] New pipeline phases exposed on `OcrToolbox` and wrapped in `RunTracer.step(...)`.
 - [ ] New `PipelineConfig` options documented in field comments and `.env.example`.
-- [ ] Relevant core tests pass: `uv run pytest tests/test_core_contracts.py tests/test_toolbox.py tests/test_validation_confidence.py tests/test_quarter_breakdown.py tests/test_provider_http_base.py`.
+- [ ] Relevant core tests pass: `uv run pytest tests/test_core_contracts.py tests/test_toolbox.py tests/test_validation_confidence.py tests/test_quarter_breakdown.py tests/test_correction.py tests/test_provider_http_base.py`.
 
 ---
 

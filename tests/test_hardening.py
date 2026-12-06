@@ -509,6 +509,31 @@ class ServerDefaultsTest(unittest.TestCase):
             self.assertEqual(other_option.extractor_provider, "gemini")
             self.assertEqual(other_option.gamma, 0.5)
 
+    def test_correction_mode_option_overrides_engine_default(self) -> None:
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertEqual(build_config(parse_options_json(None)).correction_mode, "apply")
+            self.assertEqual(
+                build_config(parse_options_json('{"correction_mode": "suggest"}')).correction_mode,
+                "suggest",
+            )
+        with patch.dict("os.environ", {"OCR_CORRECTION_MODE": "off"}, clear=True):
+            self.assertEqual(build_config(parse_options_json(None)).correction_mode, "off")
+        with self.assertRaises(HTTPException) as ctx:
+            parse_options_json('{"correction_mode": "fix"}')
+        self.assertEqual(ctx.exception.status_code, 400)
+
+    def test_correction_verify_option_overrides_engine_default(self) -> None:
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertTrue(build_config(parse_options_json(None)).correction_verify)
+            self.assertFalse(
+                build_config(parse_options_json('{"correction_verify": false}')).correction_verify
+            )
+        with patch.dict("os.environ", {"OCR_CORRECTION_VERIFY": "false"}, clear=True):
+            self.assertFalse(build_config(parse_options_json(None)).correction_verify)
+            self.assertTrue(
+                build_config(parse_options_json('{"correction_verify": true}')).correction_verify
+            )
+
     def test_without_env_keeps_schema_defaults(self) -> None:
         with patch.dict("os.environ", {}, clear=True):
             config = build_config(parse_options_json(None))

@@ -33,6 +33,7 @@ from ocr_engine_core.prompts.extraction import (
     TEAM_FOULS_PROMPT,
     PROGRESSIVE_PROMPT,
     FOOTER_PROMPT,
+    build_progressive_cells_prompt,
 )
 from ocr_engine_core.resources.schemas import load_schema
 
@@ -62,6 +63,10 @@ TARGETS = (
     ExtractionTarget("progressive_score", "progressive_score.png", PROGRESSIVE_PROMPT, "progressive_score", 6000),
     ExtractionTarget("footer", "footer.png", FOOTER_PROMPT, "footer", 1500),
 )
+
+
+# Targeted re-reads ask about a handful of cells, so they need far fewer tokens.
+PROGRESSIVE_CELLS_MAX_TOKENS = 1500
 
 
 # ---------------------------------------------------------------------------
@@ -216,6 +221,25 @@ class Extractor:
             step="extract_sections",
             section=target.name,
         )
+
+    def read_progressive_cells(
+        self,
+        image_path: Path,
+        cells_by_team: dict[str, list[int]],
+    ) -> FallbackCallResult[dict[str, Any]]:
+        """Re-read only the given progressive-score cells (team label "A"/"B" → running scores).
+
+        Uses the provider (and fallback) configured for the progressive_score
+        section and returns the raw ``progressive_cells`` answer.
+        """
+        target = ExtractionTarget(
+            "progressive_score",
+            image_path.name,
+            build_progressive_cells_prompt(cells_by_team),
+            "progressive_cells",
+            PROGRESSIVE_CELLS_MAX_TOKENS,
+        )
+        return self._extract_section_with_fallback(image_path, target)
 
     def _extract_section(
         self,

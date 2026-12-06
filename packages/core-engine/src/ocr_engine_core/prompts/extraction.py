@@ -169,3 +169,34 @@ Responde ÚNICAMENTE con un JSON válido según el esquema. Usa null para campos
 3. Equipo Ganador (Bloque derecho inferior):
 - Extrae el nombre del equipo.
 """
+
+
+PROGRESSIVE_CELLS_PROMPT = """
+Revisa ÚNICAMENTE estas casillas de la anotación progresiva de esta sección FIBA:
+{cells}
+
+## Cómo leer cada casilla:
+- Cada bloque tiene una columna de números pre-impresos (1, 2, 3...) para el equipo A y otra para el equipo B.
+- El dorsal del equipo A se escribe a la izquierda de su columna y el del equipo B a la derecha de la suya.
+- Una casilla está marcada si el anotador tachó, punteó o rodeó ese número en la columna del equipo indicado.
+- IGNORA las líneas diagonales (↘) en celdas vacías — son marcas de celdas no usadas, no datos de anotación.
+- No mezcles las columnas de A y B: el mismo número puede estar marcado en un equipo y no en el otro.
+
+## Para cada casilla consultada devuelve:
+- team: "A" o "B".
+- running_score: el número consultado.
+- marked: true si está marcada en la columna de ese equipo; false si no.
+- player_number: el dorsal escrito junto a la marca. Usa null si la casilla no está marcada o si el dorsal no es claramente legible; no adivines.
+
+Devuelve exactamente una entrada por casilla consultada y ninguna más.
+"""
+
+
+def build_progressive_cells_prompt(cells_by_team: dict[str, list[int]]) -> str:
+    """Prompt that asks only about the given cells, keyed by team label ("A" or "B")."""
+    lines = [
+        f"- Equipo {label}: {', '.join(str(score) for score in scores)}"
+        for label, scores in cells_by_team.items()
+        if scores
+    ]
+    return PROGRESSIVE_CELLS_PROMPT.format(cells="\n".join(lines))
