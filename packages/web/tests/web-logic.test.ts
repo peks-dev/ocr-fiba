@@ -73,14 +73,15 @@ test("validateLeagueSubmissionPayload accepts valid payload and rejects malforme
   assert.equal(validateLeagueSubmissionPayload({ match_id: "x", team_a: 42 }).ok, false);
 });
 
-test("REFEREE_PLUGINS includes all 13 core, FIBA, and referee plugins", () => {
-  assert.equal(REFEREE_PLUGINS.length, 13);
+test("REFEREE_PLUGINS includes all 14 core, FIBA, and referee plugins", () => {
+  assert.equal(REFEREE_PLUGINS.length, 14);
   for (const requiredId of [
     "core_player_vs_progressive",
     "core_progressive_sequence",
     "core_entry_and_fouls_consistency",
     "core_illegible_marks",
     "core_preprocess_fallback",
+    "core_applied_corrections",
   ]) {
     assert.ok(DEFAULT_REFEREE_PLUGIN_IDS.includes(requiredId), `Missing plugin ${requiredId}`);
   }
