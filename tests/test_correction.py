@@ -112,6 +112,14 @@ def _missing_free_throw_game() -> dict[str, Any]:
     return raw
 
 
+def _misread_running_score_game() -> dict[str, Any]:
+    """Panteras' mark at 15 reads 51 and Bea's box score is misread, so only a re-read can tell 14 from 15."""
+    raw = _raw_game()
+    raw["progressive_score"]["team_a"][7]["running_score"] = 51
+    raw["team_a"]["players"][1]["points"]["two_point"] = 5  # box score cannot decide 14 vs 15
+    return raw
+
+
 def _built(raw: dict[str, Any]) -> dict[str, Any]:
     return build_final_output(raw, processing_time_ms=10, model="test")
 
@@ -589,16 +597,70 @@ class ProgressiveCellRereadTest(unittest.TestCase):
         self.assertEqual(len(result["progressive_score"]["team_b"]), 3)
 
     def test_reread_settles_a_misread_running_score(self) -> None:
-        raw = _raw_game()
-        raw["progressive_score"]["team_a"][7]["running_score"] = 51
-        raw["team_a"]["players"][1]["points"]["two_point"] = 5  # box score cannot decide 14 vs 15
         reader = _FakeReader({("team_a", 14): (False, None), ("team_a", 15): (True, "7")})
 
-        result, outcome = _reread(raw, reader)
+        result, outcome = _reread(_misread_running_score_game(), reader)
 
         fixed = [c for c in outcome.corrections if c.rule == "progressive_running_score_from_neighbors"]
         self.assertEqual([(c.corrected, c.confidence, c.applied) for c in fixed], [(15, "high", True)])
         self.assertEqual(result["progressive_score"]["team_a"][7]["running_score"], 15)
+
+    def test_box_score_is_rebuilt_once_the_reread_repairs_the_progressive(self) -> None:
+        # The box-score rule runs before the re-read and skips a progressive that does not
+        # agree with the footer; the follow-up pass rebuilds Bea's row from the repaired one.
+        reader = _FakeReader({("team_a", 14): (False, None), ("team_a", 15): (True, "7")})
+
+        result, outcome = _reread(_misread_running_score_game(), reader)
+
+        self.assertEqual(
+            [(c.rule, c.field, c.confidence, c.applied) for c in outcome.corrections],
+            [
+                ("progressive_running_score_from_neighbors", "progressive_score.team_a[7].running_score", "high", True),
+                ("box_score_from_progressive", "team_a.players[1].points", "high", True),
+            ],
+        )
+        rebuilt = outcome.corrections[1]
+        self.assertTrue(rebuilt.evidence["after_reread"])
+        self.assertNotIn("after_reread", outcome.corrections[0].evidence)
+        self.assertEqual(result["team_a"]["players"][1]["points"],
+                         {"one_point": 0, "two_point": 3, "three_point": 0})
+        self.assertEqual(_warning_types(result), ["auto_correction", "auto_correction"])
+        self.assertEqual(result["match_status"], "success")
+
+    def test_follow_up_pass_does_not_repeat_findings_or_errors(self) -> None:
+        raw = _misread_running_score_game()
+        raw["team_b"] = _missing_free_throw_game()["team_b"]
+        raw["progressive_score"]["team_b"] = _missing_free_throw_game()["progressive_score"]["team_b"]
+        raw["footer"] = copy.deepcopy(_missing_free_throw_game()["footer"])
+        # Only the Panteras cells are read back, so the Mambas alternatives stay open.
+        reader = _FakeReader({("team_a", 14): (False, None), ("team_a", 15): (True, "7")})
+        engine = CorrectionEngine(mode="apply", rules=[_ExplodingRule(), *default_rules()])
+
+        outcome = engine.correct(_built(raw), cell_reader=reader)
+
+        self.assertEqual(
+            [(c.rule, c.confidence, c.applied) for c in outcome.corrections],
+            [
+                ("progressive_running_score_from_neighbors", "high", True),
+                ("progressive_missing_mark_from_box_score", "low", False),
+                ("progressive_missing_mark_from_box_score", "low", False),
+                ("box_score_from_progressive", "high", True),
+            ],
+        )
+        self.assertEqual([e["rule"] for e in outcome.rule_errors], ["exploding"])
+        self.assertEqual(len(reader.queries), 1)
+
+    def test_suggest_mode_lists_the_follow_up_findings_without_writing(self) -> None:
+        reader = _FakeReader({("team_a", 14): (False, None), ("team_a", 15): (True, "7")})
+
+        result, outcome = _reread(_misread_running_score_game(), reader, mode="suggest")
+
+        self.assertEqual([(c.rule, c.applied) for c in outcome.corrections], [
+            ("progressive_running_score_from_neighbors", False),
+            ("box_score_from_progressive", False),
+        ])
+        self.assertEqual(result["team_a"]["players"][1]["points"]["two_point"], 5)
+        self.assertEqual(result["progressive_score"]["team_a"][7]["running_score"], 51)
 
     def test_reread_settles_which_mark_belongs_to_another_player(self) -> None:
         raw = _raw_game()
