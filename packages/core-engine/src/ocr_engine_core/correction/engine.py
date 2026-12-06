@@ -8,11 +8,15 @@ are listed as suggestions. In ``suggest`` mode the result is left untouched.
 Every mode lists its findings in ``result["corrections"]``.
 
 With a ``cell_reader``, progressive-score alternatives that each reconcile a
-team are settled by one targeted re-read (see ``verification``).
+team are settled by one targeted re-read (see ``verification``). When the
+re-read settles one, the rules run once more over the repaired data, because
+rules such as the box-score rebuild only trust a progressive score that agrees
+with the footer.
 """
 from __future__ import annotations
 
 import copy
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, get_args
@@ -79,7 +83,8 @@ class CorrectionEngine:
         no changes behind; a failure is reported in ``rule_errors``. When
         ``cell_reader`` is given, remaining progressive alternatives may be
         settled by re-reading their cells; a failed re-read is reported in
-        ``rule_errors`` too.
+        ``rule_errors`` too. A settled alternative triggers one more pass of the
+        rules, which adds only findings not already listed.
         """
         corrections: list[Correction] = []
         rule_errors: list[dict[str, Any]] = []
@@ -87,29 +92,15 @@ class CorrectionEngine:
         result = data
 
         if self.mode != "off":
-            working = copy.deepcopy(data)
-            for rule in self._rules:
-                attempt = copy.deepcopy(working)
-                try:
-                    found = rule.apply(attempt)
-                except Exception as exc:  # a broken rule must not break the run
-                    rule_errors.append(
-                        {
-                            "type": "correction_rule_error",
-                            "rule": rule.name,
-                            "message": f"Correction rule '{rule.name}' failed: {exc}",
-                        }
-                    )
-                    continue
-                if any(correction.confidence == "high" for correction in found):
-                    working = attempt
-                corrections.extend(found)
+            working = self._run_rules(copy.deepcopy(data), corrections, rule_errors)
 
             if cell_reader is not None:
                 verification = verify_with_reread(working, corrections, cell_reader)
-                corrections = verification.corrections
+                corrections = list(verification.corrections)
                 if verification.error is not None:
                     rule_errors.append(verification.error)
+                if verification.resolved:
+                    working = self._follow_up(working, corrections, rule_errors)
 
             if self.mode == "apply":
                 for correction in corrections:
@@ -133,3 +124,61 @@ class CorrectionEngine:
             rule_errors=rule_errors,
             verification=verification,
         )
+
+    def _run_rules(
+        self,
+        working: dict[str, Any],
+        corrections: list[Correction],
+        rule_errors: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        """Run every rule in order, extend the lists in place, and return the updated copy."""
+        for rule in self._rules:
+            attempt = copy.deepcopy(working)
+            try:
+                found = rule.apply(attempt)
+            except Exception as exc:  # a broken rule must not break the run
+                rule_errors.append(
+                    {
+                        "type": "correction_rule_error",
+                        "rule": rule.name,
+                        "message": f"Correction rule '{rule.name}' failed: {exc}",
+                    }
+                )
+                continue
+            if any(correction.confidence == "high" for correction in found):
+                working = attempt
+            corrections.extend(found)
+        return working
+
+    def _follow_up(
+        self,
+        working: dict[str, Any],
+        corrections: list[Correction],
+        rule_errors: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        """Run the rules again after a re-read repaired a progressive score.
+
+        Findings already listed are not repeated, except that a ``high`` one
+        replaces the suggestion it confirms; new findings are marked with
+        ``evidence["after_reread"]``. Errors already reported are not repeated.
+        """
+        found: list[Correction] = []
+        errors: list[dict[str, Any]] = []
+        working = self._run_rules(working, found, errors)
+        listed = {_finding_key(correction): index for index, correction in enumerate(corrections)}
+        for correction in found:
+            index = listed.get(_finding_key(correction))
+            if index is None:
+                correction.evidence = {**correction.evidence, "after_reread": True}
+                listed[_finding_key(correction)] = len(corrections)
+                corrections.append(correction)
+            elif correction.confidence == "high" and corrections[index].confidence != "high":
+                correction.evidence = {**correction.evidence, "after_reread": True}
+                corrections[index] = correction
+        rule_errors.extend(error for error in errors if error not in rule_errors)
+        return working
+
+
+def _finding_key(correction: Correction) -> tuple[str, str, str]:
+    """Identity of a finding across passes: the rule, the field, and the value it proposes."""
+    return correction.rule, correction.field, json.dumps(correction.corrected, sort_keys=True, default=str)
