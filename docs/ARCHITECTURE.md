@@ -57,7 +57,7 @@ Both `FibaOcrPipeline.process` (used by CLI) and `RunExecutor` (used by the API)
 3. crop_team_fouls     -> Sub-crop team foul boxes (Cropper + team_fouls_cropping prompt)
 4. enhance_sections    -> Contrast/threshold enhancement for downstream OCR (Enhancer)
 5. extract_sections    -> Extract structured fields per section via ModelProviders (Extractor)
-6. build_final_output  -> Normalize sections into unified FIBA game JSON (OutputBuilder)
+6. build_final_output  -> Normalize sections, derive per-player quarter scoring, and build unified FIBA game JSON (OutputBuilder + quarter_breakdown)
 7. validate_result     -> Run selected validation plugins + compute confidence (ValidationEngine)
 ```
 

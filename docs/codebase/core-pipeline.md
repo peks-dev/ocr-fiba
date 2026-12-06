@@ -213,7 +213,7 @@ Every domain failure extends `OcrEngineError` and serializes cleanly via `.to_di
 - [ ] Pure-Python boundary preserved (`ocr_engine_core` imports zero adapter packages).
 - [ ] New pipeline phases exposed on `OcrToolbox` and wrapped in `RunTracer.step(...)`.
 - [ ] New `PipelineConfig` options documented in field comments and `.env.example`.
-- [ ] Relevant core tests pass: `uv run pytest tests/test_core_contracts.py tests/test_toolbox.py tests/test_validation_confidence.py tests/test_provider_http_base.py`.
+- [ ] Relevant core tests pass: `uv run pytest tests/test_core_contracts.py tests/test_toolbox.py tests/test_validation_confidence.py tests/test_quarter_breakdown.py tests/test_provider_http_base.py`.
 
 ---
 
