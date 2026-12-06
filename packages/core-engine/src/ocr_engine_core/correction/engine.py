@@ -1,10 +1,11 @@
 """
 Correction Engine — runs the ordered correction rules on a built result.
 
-Runs between output building and validation. In ``apply`` mode the inferred
-values replace the extracted ones and derived scoring (periods, per-player
-quarter breakdown) is recomputed; in ``suggest`` mode the result is left
-untouched. Both modes list every correction in ``result["corrections"]``.
+Runs between output building and validation. In ``apply`` mode
+high-confidence values replace the extracted ones and derived scoring
+(periods, per-player quarter breakdown) is recomputed; medium/low findings
+are listed as suggestions. In ``suggest`` mode the result is left untouched.
+Every mode lists its findings in ``result["corrections"]``.
 """
 from __future__ import annotations
 
@@ -63,8 +64,9 @@ class CorrectionEngine:
     def correct(self, data: dict[str, Any]) -> CorrectionOutcome:
         """Run every rule and return the (possibly corrected) result.
 
-        Each rule works on its own copy, so a rule that fails leaves no partial
-        changes behind; its error is reported in ``rule_errors``.
+        Each rule works on its own copy, kept only when the rule reports a
+        high-confidence correction, so a rule that fails or only suggests leaves
+        no changes behind; a failure is reported in ``rule_errors``.
         """
         corrections: list[Correction] = []
         rule_errors: list[dict[str, Any]] = []
@@ -85,14 +87,16 @@ class CorrectionEngine:
                         }
                     )
                     continue
-                working = attempt
+                if any(correction.confidence == "high" for correction in found):
+                    working = attempt
                 corrections.extend(found)
 
-            if self.mode == "apply" and corrections:
-                refresh_derived_scoring(working)
+            if self.mode == "apply":
                 for correction in corrections:
-                    correction.applied = True
-                result = working
+                    correction.applied = correction.confidence == "high"
+                if any(correction.applied for correction in corrections):
+                    refresh_derived_scoring(working)
+                    result = working
 
         result["corrections"] = [correction.to_dict() for correction in corrections]
         meta = result.setdefault("meta", {})

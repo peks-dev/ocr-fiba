@@ -11,6 +11,7 @@ from typing import Any
 
 from ..quarter_breakdown import (
     coerce_int,
+    extract_player_shot_counts,
     extract_team_regulation_quarters,
     normalize_jersey_number,
     player_table_points,
@@ -175,3 +176,77 @@ def refers_to_team(text: str, team_key: str, team_name: Any) -> bool:
     if isinstance(team_name, str) and team_name.strip():
         aliases.add(team_name.strip().lower())
     return text.strip().lower() in aliases
+
+
+def running_score_values(events: list[Any]) -> list[int | None]:
+    """Running score of every mark as an int, or None when unreadable."""
+    return [coerce_int(e.get("running_score")) if isinstance(e, dict) else None for e in events]
+
+
+def steps_valid(scores: list[int | None]) -> bool:
+    """True when every mark is readable and adds 1..3 points to the previous one."""
+    previous = 0
+    for score in scores:
+        if score is None or not 1 <= score - previous <= 3:
+            return False
+        previous = score
+    return True
+
+
+def scores_fit_footer(scores: list[int | None], footer: dict[str, Any], team_key: str) -> bool:
+    """True when a running-score sequence has valid steps and agrees with the footer.
+
+    The last mark must equal a known final score, and when the quarters add up
+    to that final score every quarter-end score must be marked.
+    """
+    if not scores or not steps_valid(scores):
+        return False
+    final = final_score(footer, team_key)
+    if final is not None and scores[-1] != final:
+        return False
+    quarters = extract_team_regulation_quarters(footer, team_key)
+    if quarters is not None and final is not None and sum(quarters) + extra_points(footer, team_key) == final:
+        return boundaries_marked(quarter_boundaries(quarters), [s for s in scores if s is not None])
+    return True
+
+
+def unique_roster(players: list[Any]) -> dict[str, int] | None:
+    """Map each readable jersey number to its player index, or None if a number repeats."""
+    roster: dict[str, int] = {}
+    for idx, player in enumerate(players):
+        if not isinstance(player, dict):
+            continue
+        number = normalize_jersey_number(player.get("number"))
+        if number is None:
+            continue
+        if number in roster:
+            return None
+        roster[number] = idx
+    return roster
+
+
+def players_match_progressive(players: list[Any], events: list[Any]) -> bool:
+    """True when every player's 1/2/3-point counts equal their progressive marks.
+
+    Requires every mark to carry a roster number and every scoring player to
+    have a unique, readable number.
+    """
+    by_number, unattributed = progressive_breakdown(events)
+    if unattributed:
+        return False
+    table: dict[str, ShotCounts] = {}
+    for player in players:
+        if not isinstance(player, dict):
+            continue
+        counts = extract_player_shot_counts(player.get("points"))
+        number = normalize_jersey_number(player.get("number"))
+        if number is None:
+            if any(counts):
+                return False
+            continue
+        if number in table:
+            return False
+        table[number] = counts
+    if any(number not in table for number in by_number):
+        return False
+    return all(by_number.get(number, (0, 0, 0)) == counts for number, counts in table.items())

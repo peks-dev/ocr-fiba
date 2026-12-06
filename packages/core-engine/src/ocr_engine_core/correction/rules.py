@@ -4,7 +4,7 @@ Built-in correction rules — footer totals and player rows.
 Each rule writes a value only when other sections that agree with each other
 point to exactly one answer. ``default_rules()`` fixes the execution order:
 footer totals first (they are the anchor for the player rules), then roster
-identity, per-player shot counts, and entry flags.
+identity, per-player shot counts, progressive-score repairs, and entry flags.
 """
 from __future__ import annotations
 
@@ -501,11 +501,20 @@ class EnteredFromActivityRule(CorrectionRule):
 
 def default_rules() -> list[CorrectionRule]:
     """Built-in rules in execution order."""
+    from .progressive_rules import (
+        ProgressiveMissingMarkRule,
+        ProgressivePlayerRule,
+        ProgressiveRunningScoreRule,
+    )
+
     return [
         FinalScoreConsensusRule(),
         QuarterFromFinalScoreRule(),
         WinnerFromFinalScoreRule(),
         RosterNumberFromProgressiveRule(),
         BoxScoreFromProgressiveRule(),
+        ProgressiveRunningScoreRule(),
+        ProgressivePlayerRule(),
+        ProgressiveMissingMarkRule(),
         EnteredFromActivityRule(),
     ]

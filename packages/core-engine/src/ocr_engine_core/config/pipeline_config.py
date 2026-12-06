@@ -451,7 +451,8 @@ class PipelineConfig:
 
     # === Correction Phase ===
     # Cross-section inference of missing/misread fields (correction/ package):
-    #   "apply"   — apply high-certainty corrections, keeping originals in result.corrections (default)
+    #   "apply"   — write high-confidence corrections, keeping originals in result.corrections,
+    #               and list medium/low ones as suggestions (default)
     #   "suggest" — only list proposed corrections; extracted data is left untouched
     #   "off"     — skip the correction phase
     # Default honors OCR_CORRECTION_MODE.

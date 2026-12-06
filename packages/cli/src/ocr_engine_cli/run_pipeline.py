@@ -157,7 +157,7 @@ def main():
         choices=["off", "suggest", "apply"],
         default=None,
         help="Corrección por inferencia entre secciones (default: apply u OCR_CORRECTION_MODE). "
-             "'suggest' solo lista las correcciones sin cambiar los datos.",
+             "'apply' escribe solo las de confianza alta; 'suggest' solo lista las correcciones sin cambiar los datos.",
     )
 
     args = parser.parse_args()

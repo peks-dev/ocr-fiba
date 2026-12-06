@@ -9,10 +9,16 @@ Architecture:
 - base: Correction record and CorrectionRule contract
 - evidence: read-only section accessors and cross-section agreement checks
 - rules: footer and player-row rules, plus default_rules() execution order
+- progressive_rules: progressive-score repairs (running scores, mark owners, missing marks)
 - engine: CorrectionEngine (modes: off | suggest | apply)
 """
 from .base import Correction, CorrectionConfidence, CorrectionRule
 from .engine import CorrectionEngine, CorrectionOutcome
+from .progressive_rules import (
+    ProgressiveMissingMarkRule,
+    ProgressivePlayerRule,
+    ProgressiveRunningScoreRule,
+)
 from .rules import (
     BoxScoreFromProgressiveRule,
     EnteredFromActivityRule,
@@ -32,6 +38,9 @@ __all__ = [
     "CorrectionRule",
     "EnteredFromActivityRule",
     "FinalScoreConsensusRule",
+    "ProgressiveMissingMarkRule",
+    "ProgressivePlayerRule",
+    "ProgressiveRunningScoreRule",
     "QuarterFromFinalScoreRule",
     "RosterNumberFromProgressiveRule",
     "WinnerFromFinalScoreRule",

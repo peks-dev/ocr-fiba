@@ -47,7 +47,11 @@ class CorrectionRule(ABC):
     Every rule must define:
     - name: unique identifier, reported in ``Correction.rule``
     - description: human-readable description
-    - apply(data): mutates ``data`` in place and returns the corrections it made
+    - apply(data): returns the corrections it found
+
+    Contract: a rule writes into ``data`` only the corrections it reports with
+    confidence ``high``. Lower-confidence corrections are proposals: they are
+    listed with ``applied=False`` and must leave ``data`` unchanged.
     """
 
     name: str
@@ -55,5 +59,5 @@ class CorrectionRule(ABC):
 
     @abstractmethod
     def apply(self, data: dict[str, Any]) -> list[Correction]:
-        """Write inferred values into ``data`` and return one ``Correction`` per change."""
+        """Write high-confidence values into ``data`` and return one ``Correction`` per finding."""
         ...
