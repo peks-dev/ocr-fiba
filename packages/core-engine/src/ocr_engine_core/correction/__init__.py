@@ -7,7 +7,8 @@ matches the footer). Runs after output building and before validation.
 
 Architecture:
 - base: Correction record and CorrectionRule contract
-- rules: built-in deterministic rules, in execution order
+- evidence: read-only section accessors and cross-section agreement checks
+- rules: footer and player-row rules, plus default_rules() execution order
 - engine: CorrectionEngine (modes: off | suggest | apply)
 """
 from .base import Correction, CorrectionConfidence, CorrectionRule

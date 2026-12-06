@@ -1,10 +1,10 @@
 """
-Built-in correction rules — deterministic cross-section inferences.
+Built-in correction rules — footer totals and player rows.
 
 Each rule writes a value only when other sections that agree with each other
-point to exactly one answer. Rules run in order: footer totals first (they are
-the anchor for the player rules), then roster identity, per-player shot counts,
-and entry flags.
+point to exactly one answer. ``default_rules()`` fixes the execution order:
+footer totals first (they are the anchor for the player rules), then roster
+identity, per-player shot counts, and entry flags.
 """
 from __future__ import annotations
 
@@ -21,168 +21,31 @@ from ..quarter_breakdown import (
     player_table_points,
 )
 from .base import Correction, CorrectionRule
+from .evidence import (
+    SHOT_FIELDS,
+    TEAM_KEYS,
+    ShotCounts,
+    boundaries_marked,
+    extra_points,
+    final_score,
+    final_score_corroborated,
+    footer_section,
+    numbers_look_alike,
+    player_label,
+    progressive_breakdown,
+    progressive_matches_footer,
+    quarter_boundaries,
+    refers_to_team,
+    shot_points,
+    sum_player_points,
+    team_events,
+    team_players,
+    team_section,
+    valid_running_scores,
+)
 
-TEAM_KEYS: tuple[str, ...] = ("team_a", "team_b")
-_SHOT_FIELDS: tuple[str, ...] = ("one_point", "two_point", "three_point")
 # The box-score rule searches subsets of mismatched players (2^n); rosters stay well below this.
 _MAX_BOX_SCORE_CANDIDATES = 16
-
-ShotCounts = tuple[int, int, int]
-
-
-# ---------------------------------------------------------------------------
-# Section accessors
-# ---------------------------------------------------------------------------
-
-def _team(data: dict[str, Any], team_key: str) -> dict[str, Any]:
-    team = data.get(team_key)
-    return team if isinstance(team, dict) else {}
-
-
-def _players(data: dict[str, Any], team_key: str) -> list[Any]:
-    players = _team(data, team_key).get("players")
-    return players if isinstance(players, list) else []
-
-
-def _events(data: dict[str, Any], team_key: str) -> list[Any]:
-    progressive = data.get("progressive_score")
-    events = progressive.get(team_key) if isinstance(progressive, dict) else None
-    return events if isinstance(events, list) else []
-
-
-def _footer(data: dict[str, Any]) -> dict[str, Any]:
-    footer = data.get("footer")
-    return footer if isinstance(footer, dict) else {}
-
-
-def _final_score(footer: dict[str, Any], team_key: str) -> int | None:
-    final = footer.get("final_score")
-    return coerce_int(final.get(team_key)) if isinstance(final, dict) else None
-
-
-def _extra_points(footer: dict[str, Any], team_key: str) -> int:
-    quarters = footer.get("quarters")
-    extra = quarters.get("extra") if isinstance(quarters, dict) else None
-    value = coerce_int(extra.get(team_key)) if isinstance(extra, dict) else None
-    return value if value is not None and value >= 0 else 0
-
-
-def _player_label(player: dict[str, Any]) -> str:
-    number = normalize_jersey_number(player.get("number")) or "?"
-    name = player.get("name") or "unknown"
-    return f"#{number} ({name})"
-
-
-# ---------------------------------------------------------------------------
-# Evidence helpers
-# ---------------------------------------------------------------------------
-
-def _running_scores(events: list[Any]) -> list[int] | None:
-    """Return the running scores when every step is a valid 1..3 point increase, else None."""
-    scores: list[int] = []
-    previous = 0
-    for event in events:
-        score = coerce_int(event.get("running_score")) if isinstance(event, dict) else None
-        if score is None or not 1 <= score - previous <= 3:
-            return None
-        scores.append(score)
-        previous = score
-    return scores
-
-
-def _quarter_boundaries(quarters: list[int]) -> list[int]:
-    boundaries: list[int] = []
-    cumulative = 0
-    for score in quarters:
-        cumulative += score
-        boundaries.append(cumulative)
-    return boundaries
-
-
-def _boundaries_marked(boundaries: list[int], running_scores: list[int]) -> bool:
-    """True when every quarter-end score appears as a running-score mark."""
-    marks = set(running_scores)
-    return all(boundary == 0 or boundary in marks for boundary in boundaries)
-
-
-def _players_sum(players: list[Any]) -> int:
-    return sum(player_table_points(p) for p in players if isinstance(p, dict))
-
-
-def _shot_points(counts: ShotCounts) -> int:
-    return counts[0] + 2 * counts[1] + 3 * counts[2]
-
-
-def _progressive_breakdown(events: list[Any]) -> tuple[dict[str, ShotCounts], int]:
-    """Shot counts per jersey number from running-score steps, plus points with no number."""
-    by_number: dict[str, list[int]] = {}
-    unattributed = 0
-    previous = 0
-    for event in events:
-        if not isinstance(event, dict):
-            continue
-        score = coerce_int(event.get("running_score"))
-        if score is None:
-            continue
-        points = score - previous
-        previous = score
-        if not 1 <= points <= 3:
-            continue
-        number = normalize_jersey_number(event.get("player_number"))
-        if number is None:
-            unattributed += points
-            continue
-        by_number.setdefault(number, [0, 0, 0])[points - 1] += 1
-    return {number: (c[0], c[1], c[2]) for number, c in by_number.items()}, unattributed
-
-
-def _progressive_matches_footer(data: dict[str, Any], team_key: str) -> bool:
-    """True when the progressive score agrees with the footer for one team.
-
-    Requires valid 1..3 steps, quarters that add up to the final score, a last
-    mark equal to the final score, and a mark at every quarter-end score.
-    """
-    footer = _footer(data)
-    running = _running_scores(_events(data, team_key))
-    quarters = extract_team_regulation_quarters(footer, team_key)
-    final = _final_score(footer, team_key)
-    if not running or quarters is None or final is None:
-        return False
-    if sum(quarters) + _extra_points(footer, team_key) != final:
-        return False
-    return running[-1] == final and _boundaries_marked(_quarter_boundaries(quarters), running)
-
-
-def _final_score_corroborated(data: dict[str, Any], team_key: str) -> bool:
-    """True when at least one other section agrees with the team's final score."""
-    footer = _footer(data)
-    final = _final_score(footer, team_key)
-    if final is None:
-        return False
-    quarters = extract_team_regulation_quarters(footer, team_key)
-    if quarters is not None and sum(quarters) + _extra_points(footer, team_key) == final:
-        return True
-    running = _running_scores(_events(data, team_key))
-    if running and running[-1] == final:
-        return True
-    return _players_sum(_players(data, team_key)) == final
-
-
-def _numbers_look_alike(a: str, b: str) -> bool:
-    """True when two jersey readings differ by one added, dropped, or changed digit."""
-    if a == b or abs(len(a) - len(b)) > 1:
-        return False
-    if len(a) == len(b):
-        return sum(x != y for x, y in zip(a, b)) == 1
-    shorter, longer = (a, b) if len(a) < len(b) else (b, a)
-    return any(longer[:i] + longer[i + 1:] == shorter for i in range(len(longer)))
-
-
-def _refers_to_team(text: str, team_key: str, team_name: Any) -> bool:
-    aliases = {team_key, team_key[-1]}
-    if isinstance(team_name, str) and team_name.strip():
-        aliases.add(team_name.strip().lower())
-    return text.strip().lower() in aliases
 
 
 def _unique_minimal_subset(
@@ -221,23 +84,23 @@ class FinalScoreConsensusRule(CorrectionRule):
 
     def apply(self, data: dict[str, Any]) -> list[Correction]:
         corrections: list[Correction] = []
-        footer = _footer(data)
+        footer = footer_section(data)
         final_obj = footer.get("final_score")
         if not isinstance(final_obj, dict):
             return corrections
 
         for team_key in TEAM_KEYS:
-            reading = _final_score(footer, team_key)
+            reading = final_score(footer, team_key)
             sources: dict[str, int] = {}
             if reading is not None:
                 sources["final_score"] = reading
             quarters = extract_team_regulation_quarters(footer, team_key)
             if quarters is not None:
-                sources["quarters_sum"] = sum(quarters) + _extra_points(footer, team_key)
-            running = _running_scores(_events(data, team_key))
+                sources["quarters_sum"] = sum(quarters) + extra_points(footer, team_key)
+            running = valid_running_scores(team_events(data, team_key))
             if running:
                 sources["progressive_last"] = running[-1]
-            players_sum = _players_sum(_players(data, team_key))
+            players_sum = sum_player_points(team_players(data, team_key))
             if players_sum > 0:
                 sources["players_sum"] = players_sum
 
@@ -281,7 +144,7 @@ class QuarterFromFinalScoreRule(CorrectionRule):
 
     def apply(self, data: dict[str, Any]) -> list[Correction]:
         corrections: list[Correction] = []
-        footer = _footer(data)
+        footer = footer_section(data)
         quarters_obj = footer.get("quarters")
         if not isinstance(quarters_obj, dict):
             return corrections
@@ -293,23 +156,23 @@ class QuarterFromFinalScoreRule(CorrectionRule):
                 value = coerce_int(quarter.get(team_key)) if isinstance(quarter, dict) else None
                 values[key] = value if value is not None and value >= 0 else None
             missing = [key for key, value in values.items() if value is None]
-            final = _final_score(footer, team_key)
+            final = final_score(footer, team_key)
             if len(missing) != 1 or final is None or not isinstance(quarters_obj.get(missing[0]), dict):
                 continue
 
             target = missing[0]
-            inferred = final - sum(v for v in values.values() if v is not None) - _extra_points(footer, team_key)
+            inferred = final - sum(v for v in values.values() if v is not None) - extra_points(footer, team_key)
             if inferred < 0:
                 continue
             filled = [inferred if value is None else value for value in values.values()]
 
-            running = _running_scores(_events(data, team_key))
+            running = valid_running_scores(team_events(data, team_key))
             if running:
                 source = "progressive_score"
-                confirmed = running[-1] == final and _boundaries_marked(_quarter_boundaries(filled), running)
+                confirmed = running[-1] == final and boundaries_marked(quarter_boundaries(filled), running)
             else:
                 source = "players_sum"
-                confirmed = _players_sum(_players(data, team_key)) == final
+                confirmed = sum_player_points(team_players(data, team_key)) == final
             if not confirmed:
                 continue
 
@@ -330,7 +193,7 @@ class QuarterFromFinalScoreRule(CorrectionRule):
                         "quarter": target,
                         "final_score": final,
                         "quarters": dict(zip(REGULATION_QUARTER_KEYS, filled)),
-                        "extra": _extra_points(footer, team_key),
+                        "extra": extra_points(footer, team_key),
                         "confirmed_by": source,
                     },
                 )
@@ -345,25 +208,25 @@ class WinnerFromFinalScoreRule(CorrectionRule):
     description = "Fill or fix the declared winner from confirmed final scores"
 
     def apply(self, data: dict[str, Any]) -> list[Correction]:
-        footer = _footer(data)
-        score_a = _final_score(footer, "team_a")
-        score_b = _final_score(footer, "team_b")
+        footer = footer_section(data)
+        score_a = final_score(footer, "team_a")
+        score_b = final_score(footer, "team_b")
         if score_a is None or score_b is None or score_a == score_b:
             return []
-        if not all(_final_score_corroborated(data, team_key) for team_key in TEAM_KEYS):
+        if not all(final_score_corroborated(data, team_key) for team_key in TEAM_KEYS):
             return []
 
         winner_key, loser_key = ("team_a", "team_b") if score_a > score_b else ("team_b", "team_a")
-        winner_name = _team(data, winner_key).get("name")
-        loser_name = _team(data, loser_key).get("name")
+        winner_name = team_section(data, winner_key).get("name")
+        loser_name = team_section(data, loser_key).get("name")
         if not isinstance(winner_name, str) or not winner_name.strip():
             return []
 
         current = footer.get("winner")
         if isinstance(current, str) and current.strip():
-            if _refers_to_team(current, winner_key, winner_name):
+            if refers_to_team(current, winner_key, winner_name):
                 return []
-            if not _refers_to_team(current, loser_key, loser_name):
+            if not refers_to_team(current, loser_key, loser_name):
                 return []  # unrecognized text (abbreviation, nickname): leave it
 
         footer["winner"] = winner_name
@@ -399,8 +262,8 @@ class RosterNumberFromProgressiveRule(CorrectionRule):
     def apply(self, data: dict[str, Any]) -> list[Correction]:
         corrections: list[Correction] = []
         for team_key in TEAM_KEYS:
-            players = _players(data, team_key)
-            events = _events(data, team_key)
+            players = team_players(data, team_key)
+            events = team_events(data, team_key)
             if not players or not events:
                 continue
 
@@ -414,11 +277,11 @@ class RosterNumberFromProgressiveRule(CorrectionRule):
                 for e in events
                 if isinstance(e, dict) and (number := normalize_jersey_number(e.get("player_number"))) is not None
             }
-            by_number, _ = _progressive_breakdown(events)
+            by_number, _ = progressive_breakdown(events)
             unknown_points = {
-                number: _shot_points(counts)
+                number: shot_points(counts)
                 for number, counts in by_number.items()
-                if number not in roster and _shot_points(counts) > 0
+                if number not in roster and shot_points(counts) > 0
             }
 
             matches: dict[str, list[int]] = {}
@@ -430,7 +293,7 @@ class RosterNumberFromProgressiveRule(CorrectionRule):
                     and player_table_points(p) == points
                     and (
                         (number := normalize_jersey_number(p.get("number"))) is None
-                        or (number not in marked and _numbers_look_alike(number, unknown))
+                        or (number not in marked and numbers_look_alike(number, unknown))
                     )
                 ]
             claimed = Counter(idx for idxs in matches.values() for idx in idxs)
@@ -457,7 +320,7 @@ class RosterNumberFromProgressiveRule(CorrectionRule):
 
                 if roster_number is None or len(event_indices) >= 2:
                     original = player.get("number")
-                    label = _player_label(player)
+                    label = player_label(player)
                     player["number"] = unknown
                     corrections.append(
                         Correction(
@@ -486,7 +349,7 @@ class RosterNumberFromProgressiveRule(CorrectionRule):
                             corrected=roster_number,
                             message=(
                                 f"Progressive-score mark {event_idx} of {team_key} reassigned from #{unknown} "
-                                f"to roster player {_player_label(player)}, whose "
+                                f"to roster player {player_label(player)}, whose "
                                 f"{unknown_points[unknown]} table points it matches."
                             ),
                             evidence=evidence,
@@ -509,14 +372,14 @@ class BoxScoreFromProgressiveRule(CorrectionRule):
 
     def apply(self, data: dict[str, Any]) -> list[Correction]:
         corrections: list[Correction] = []
-        footer = _footer(data)
+        footer = footer_section(data)
         for team_key in TEAM_KEYS:
-            players = _players(data, team_key)
-            events = _events(data, team_key)
-            if not players or not _progressive_matches_footer(data, team_key):
+            players = team_players(data, team_key)
+            events = team_events(data, team_key)
+            if not players or not progressive_matches_footer(data, team_key):
                 continue
 
-            by_number, unattributed = _progressive_breakdown(events)
+            by_number, unattributed = progressive_breakdown(events)
             roster_counts = Counter(
                 number
                 for p in players
@@ -529,8 +392,8 @@ class BoxScoreFromProgressiveRule(CorrectionRule):
             ):
                 continue
 
-            final = _final_score(footer, team_key)
-            players_sum = _players_sum(players)
+            final = final_score(footer, team_key)
+            players_sum = sum_player_points(players)
             if final is None or players_sum == final:
                 continue
             residual = players_sum - final
@@ -545,7 +408,7 @@ class BoxScoreFromProgressiveRule(CorrectionRule):
                 table = extract_player_shot_counts(player.get("points"))
                 progressive = by_number.get(number, (0, 0, 0))
                 if table != progressive:
-                    candidates[idx] = (_shot_points(table) - _shot_points(progressive), progressive)
+                    candidates[idx] = (shot_points(table) - shot_points(progressive), progressive)
             if not candidates or len(candidates) > _MAX_BOX_SCORE_CANDIDATES:
                 continue
 
@@ -556,9 +419,9 @@ class BoxScoreFromProgressiveRule(CorrectionRule):
             for idx in chosen:
                 player = players[idx]
                 table = extract_player_shot_counts(player.get("points"))
-                original = dict(zip(_SHOT_FIELDS, table))
-                corrected = dict(zip(_SHOT_FIELDS, candidates[idx][1]))
-                label = _player_label(player)
+                original = dict(zip(SHOT_FIELDS, table))
+                corrected = dict(zip(SHOT_FIELDS, candidates[idx][1]))
+                label = player_label(player)
                 player["points"] = corrected
                 corrections.append(
                     Correction(
@@ -568,7 +431,7 @@ class BoxScoreFromProgressiveRule(CorrectionRule):
                         corrected=corrected,
                         message=(
                             f"Shot counts of {team_key} player {label} rebuilt from the progressive score: "
-                            f"{_shot_points(table)} -> {_shot_points(candidates[idx][1])} points, so player "
+                            f"{shot_points(table)} -> {shot_points(candidates[idx][1])} points, so player "
                             f"points add up to the final score ({final})."
                         ),
                         evidence={
@@ -593,13 +456,13 @@ class EnteredFromActivityRule(CorrectionRule):
     def apply(self, data: dict[str, Any]) -> list[Correction]:
         corrections: list[Correction] = []
         for team_key in TEAM_KEYS:
-            players = _players(data, team_key)
+            players = team_players(data, team_key)
             roster_counts = Counter(
                 normalize_jersey_number(p.get("number")) for p in players if isinstance(p, dict)
             )
             marked = Counter(
                 normalize_jersey_number(e.get("player_number"))
-                for e in _events(data, team_key)
+                for e in team_events(data, team_key)
                 if isinstance(e, dict)
             )
 
@@ -627,7 +490,7 @@ class EnteredFromActivityRule(CorrectionRule):
                         original=original,
                         corrected=True,
                         message=(
-                            f"{team_key} player {_player_label(player)} marked as entered: "
+                            f"{team_key} player {player_label(player)} marked as entered: "
                             f"the sheet records {', '.join(reasons)}."
                         ),
                         evidence={"team": team_key, "player_index": idx, "activity": reasons},
