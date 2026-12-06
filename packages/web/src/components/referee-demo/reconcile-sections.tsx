@@ -1,3 +1,11 @@
+import {
+  buildGameFlowSummary,
+  playerTablePointsTotal,
+  resolveTeamQuarterBreakdown,
+  sumPlayerQuarterPoints,
+  type QuarterLeader,
+  type QuarterScoringSummary,
+} from "../../lib/quarter-breakdown";
 import type { SheetSectionId } from "./sections";
 import { sectionHasFieldIssue, teamForSection } from "./sections";
 import type { OcrResult, QuarterKey, ReconcileIssue, TeamKey } from "./types";
@@ -139,6 +147,8 @@ function FooterScoreSection({ result, issues, onChange }: SectionProps) {
           ))}
         </div>
       </div>
+
+      <GameFlowCard result={result} teamAName={teamAName} teamBName={teamBName} />
     </div>
   );
 }
@@ -184,7 +194,7 @@ function TeamPlayersSection({ team, result, issues, onChange }: SectionProps & {
               <div className="mt-3 grid grid-cols-4 gap-2">
                 <NumberField label="1P" value={player.points?.one_point ?? null} onChange={(value) => onChange(setPlayerPoint(result, team, index, "one_point", value))} />
                 <NumberField label="2P" value={player.points?.two_point ?? null} onChange={(value) => onChange(setPlayerPoint(result, team, index, "two_point", value))} />
-                <NumberField label="3P" value={player.points?.tree_point ?? player.points?.three_point ?? null} onChange={(value) => onChange(setPlayerPoint(result, team, index, "tree_point", value))} />
+                <NumberField label="3P" value={player.points?.three_point ?? player.points?.tree_point ?? null} onChange={(value) => onChange(setPlayerPoint(result, team, index, "three_point", value))} />
                 <TextField
                   label="Faltas"
                   value={(player.fouls || []).join(" ")}
@@ -218,6 +228,8 @@ function TeamPlayersSection({ team, result, issues, onChange }: SectionProps & {
           );
         })}
       </div>
+
+      <TeamQuarterBreakdownCard result={result} team={team} teamLabel={teamLabel} />
     </div>
   );
 }
@@ -375,4 +387,187 @@ function matchWinner(result: OcrResult, teamAName: string, teamBName: string): s
   if (winner === teamAName.toLowerCase() || winner === "team_a" || winner === "a") return teamAName;
   if (winner === teamBName.toLowerCase() || winner === "team_b" || winner === "b") return teamBName;
   return "";
+}
+
+function GameFlowCard({
+  result,
+  teamAName,
+  teamBName,
+}: {
+  result: OcrResult;
+  teamAName: string;
+  teamBName: string;
+}) {
+  const flow = buildGameFlowSummary(result);
+  const hasAnyScore = flow.quarters.some((q) => q.teamAPoints !== null || q.teamBPoints !== null);
+  if (!hasAnyScore) return null;
+
+  return (
+    <div className="rounded-card border border-border bg-elevated p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-sm font-semibold text-ink">Desarrollo del partido</p>
+          <p className="mt-0.5 text-xs text-muted">Parciales, acumulado al cierre de cada cuarto y líderes anotadores.</p>
+        </div>
+        {flow.leadChanges > 0 ? (
+          <span className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-primary-deep">
+            {flow.leadChanges} {flow.leadChanges === 1 ? "cambio de líder" : "cambios de líder"}
+          </span>
+        ) : null}
+      </div>
+
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        {flow.quarters.map((q) => (
+          <div key={q.key} className="rounded-card border border-border bg-surface p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-primary-deep">{q.label}</span>
+              <span className="text-xs font-semibold text-ink">
+                {q.teamAPoints ?? "—"} - {q.teamBPoints ?? "—"}
+                {q.teamACumulative !== null && q.teamBCumulative !== null ? (
+                  <span className="ml-1.5 font-normal text-muted">({q.teamACumulative}-{q.teamBCumulative})</span>
+                ) : null}
+              </span>
+            </div>
+            {q.leaderA.length > 0 || q.leaderB.length > 0 ? (
+              <div className="mt-2 space-y-1 text-[0.7rem] text-muted">
+                {q.leaderA.length > 0 ? (
+                  <p className="truncate">
+                    <span className="font-semibold text-ink">{teamAName}:</span> {formatLeaders(q.leaderA)}
+                  </p>
+                ) : null}
+                {q.leaderB.length > 0 ? (
+                  <p className="truncate">
+                    <span className="font-semibold text-ink">{teamBName}:</span> {formatLeaders(q.leaderB)}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TeamQuarterBreakdownCard({
+  result,
+  team,
+  teamLabel,
+}: {
+  result: OcrResult;
+  team: TeamKey;
+  teamLabel: string;
+}) {
+  const players = result[team]?.players || [];
+  if (players.length === 0) return null;
+
+  const { playersByIndex, summary } = resolveTeamQuarterBreakdown(result, team);
+  const showExtra =
+    playersByIndex.some((pbq) => (pbq?.extra.points || 0) > 0) ||
+    Boolean(summary.quarter_leaders?.extra?.leaders.length);
+  const columns = showExtra ? QUARTERS : QUARTERS.filter((q) => q.key !== "extra");
+  const statusChip = summaryBadge(summary);
+  const unassignedReasons = formatUnassignedReasons(summary);
+
+  return (
+    <div className="rounded-card border border-border bg-elevated p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="text-sm font-semibold text-ink">Puntos por cuarto · {teamLabel}</p>
+          <p className="mt-0.5 text-xs text-muted">
+            Derivado automáticamente de los eventos del marcador progresivo y los cuartos del cierre.
+          </p>
+        </div>
+        <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${statusChip.className}`}>
+          {statusChip.label}
+        </span>
+      </div>
+
+      {summary.status === "unavailable" ? (
+        <p className="mt-3 rounded-card bg-surface p-3 text-xs text-muted">
+          {summary.quarters_complete
+            ? "Faltan eventos en el marcador progresivo para atribuir puntos por cuarto."
+            : "Completa los 4 cuartos de este equipo en Marcador y cierre para calcular el desglose por cuarto."}
+        </p>
+      ) : (
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[26rem] text-left text-xs">
+            <thead>
+              <tr className="border-b border-border text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-faint">
+                <th className="py-2 pr-2">#</th>
+                <th className="py-2 pr-3">Jugador</th>
+                {columns.map((q) => (
+                  <th key={q.key} className="px-2 py-2 text-right">
+                    {q.label}
+                  </th>
+                ))}
+                <th className="px-2 py-2 text-right">Prog.</th>
+                <th className="py-2 pl-2 text-right">Tabla</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {players.map((player, idx) => {
+                const pbq = playersByIndex[idx];
+                const progTotal = pbq ? sumPlayerQuarterPoints(pbq) : null;
+                const tableTotal = playerTablePointsTotal(player);
+                const mismatch = progTotal !== null && progTotal !== tableTotal;
+                return (
+                  <tr key={`${player.number ?? "p"}-${idx}`} className={mismatch ? "bg-warning-soft/30" : ""}>
+                    <td className="py-2 pr-2 font-semibold text-ink">{player.number ?? "—"}</td>
+                    <td className="max-w-[10rem] truncate py-2 pr-3 text-muted">{player.name || "Sin nombre"}</td>
+                    {columns.map((q) => (
+                      <td key={q.key} className="px-2 py-2 text-right tabular-nums text-ink">
+                        {pbq ? pbq[q.key].points : "—"}
+                      </td>
+                    ))}
+                    <td className={`px-2 py-2 text-right font-semibold tabular-nums ${mismatch ? "text-warning" : "text-ink"}`}>
+                      {progTotal ?? "—"}
+                    </td>
+                    <td className="py-2 pl-2 text-right tabular-nums text-muted">{tableTotal}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {unassignedReasons.length > 0 ? (
+        <div className="mt-3 rounded-card bg-warning-soft px-3 py-2 text-xs text-warning">
+          {summary.unassigned_points > 0 ? `${summary.unassigned_points} pts sin asignar (` : "Observaciones ("}
+          {unassignedReasons.join(" · ")}
+          {summary.unassigned_points > 0 ? ")" : ")"}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function formatLeaders(leaders: QuarterLeader[]): string {
+  return leaders
+    .map((leader) => `#${leader.player_number ?? "?"}${leader.name ? ` ${leader.name}` : ""} (${leader.points})`)
+    .join(", ");
+}
+
+function summaryBadge(summary: QuarterScoringSummary): { label: string; className: string } {
+  if (summary.status === "complete") {
+    return { label: "Completo", className: "bg-success-soft text-success" };
+  }
+  if (summary.status === "partial") {
+    return { label: "Parcial", className: "bg-warning-soft text-warning" };
+  }
+  return { label: "No disponible", className: "bg-surface text-muted" };
+}
+
+function formatUnassignedReasons(summary: QuarterScoringSummary): string[] {
+  const parts: string[] = [];
+  const reasons = summary.unassigned_points_by_reason;
+  if (reasons.null_player > 0) parts.push(`${reasons.null_player} pts sin dorsal`);
+  if (reasons.ghost_player > 0) parts.push(`${reasons.ghost_player} pts dorsal fuera de roster`);
+  if (reasons.duplicate_jersey > 0) parts.push(`${reasons.duplicate_jersey} pts dorsal duplicado`);
+  if (reasons.unknown_period > 0) parts.push(`${reasons.unknown_period} pts sin periodo`);
+  if (summary.invalid_step_events > 0) {
+    parts.push(`${summary.invalid_step_events} ${summary.invalid_step_events === 1 ? "salto inválido" : "saltos inválidos"}`);
+  }
+  return parts;
 }

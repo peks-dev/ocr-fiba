@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { ALL_QUARTERS, QUARTER_SHORT_EN, REGULATION_QUARTERS } from "../../lib/quarter-breakdown";
 import { readSavedGames } from "./storage";
 import {
   computeSummary,
@@ -117,6 +118,21 @@ export function ProgressClient({ basePath = DEFAULT_BASE_PATH }: { basePath?: st
           ) : null}
         </Panel>
       </div>
+
+      {summary.quarterAverages ? (
+        <Panel className="p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-deep sm:text-sm">Quarter rhythm</p>
+              <h2 className="mt-2 text-xl font-semibold text-ink sm:text-2xl">Average points by quarter</h2>
+            </div>
+            <span className="rounded-full bg-elevated px-3 py-1 text-xs font-semibold text-muted">
+              {summary.quarterAverages.gamesWithQuarters} {summary.quarterAverages.gamesWithQuarters === 1 ? "game" : "games"} with quarter splits
+            </span>
+          </div>
+          <QuarterAveragesBars averages={summary.quarterAverages} />
+        </Panel>
+      ) : null}
     </div>
   );
 }
@@ -198,5 +214,32 @@ function LegendItem({ colorClass, label }: { colorClass: string; label: string }
       <span className={`size-2.5 rounded-full ${colorClass}`} />
       {label}
     </span>
+  );
+}
+
+function QuarterAveragesBars({
+  averages,
+}: {
+  averages: NonNullable<ReturnType<typeof computeSummary>["quarterAverages"]>;
+}) {
+  const keys = averages.extra > 0 ? ALL_QUARTERS : REGULATION_QUARTERS;
+  const maxAvg = Math.max(...keys.map((key) => averages[key]), 1);
+
+  return (
+    <div className="mt-5 space-y-3">
+      {keys.map((key) => {
+        const value = averages[key];
+        const widthPct = Math.max((value / maxAvg) * 100, value > 0 ? 6 : 0);
+        return (
+          <div key={key} className="grid grid-cols-[2.5rem_1fr_3.5rem] items-center gap-3 text-sm">
+            <span className="font-semibold text-ink">{QUARTER_SHORT_EN[key]}</span>
+            <div className="h-3 overflow-hidden rounded-full bg-elevated">
+              <div className="h-full rounded-full bg-primary" style={{ width: `${widthPct}%` }} />
+            </div>
+            <span className="text-right font-semibold tabular-nums text-muted">{value} ppg</span>
+          </div>
+        );
+      })}
+    </div>
   );
 }

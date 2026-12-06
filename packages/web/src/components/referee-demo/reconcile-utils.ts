@@ -1,6 +1,7 @@
 // Pure helpers to edit the working acta immutably, apply suggestions, and
 // build the structured league submission payload.
 
+import { recomputeResultQuarterScoring } from "../../lib/quarter-breakdown";
 import { computeReconciliation, finalScore, teamName } from "./validation";
 import type {
   LeagueSubmissionPayload,
@@ -62,30 +63,37 @@ export function setQuarter(result: OcrResult, quarter: QuarterKey, team: TeamKey
   const footer = result.footer || {};
   const quarters = footer.quarters || {};
   const current = quarters[quarter] || {};
-  return {
+  const updated: OcrResult = {
     ...result,
     footer: {
       ...footer,
       quarters: { ...quarters, [quarter]: { ...current, [team]: value } },
     },
   };
+  return recomputeResultQuarterScoring(updated, {
+    fillMissingPoints: true,
+    recomputePeriods: true,
+    teams: [team],
+  });
 }
 
 export function setPlayerTextField(result: OcrResult, team: TeamKey, index: number, field: "name" | "number", value: string): OcrResult {
-  return updatePlayer(result, team, index, (player) => ({ ...player, [field]: value }));
+  const updated = updatePlayer(result, team, index, (player) => ({ ...player, [field]: value }));
+  return recomputeResultQuarterScoring(updated, { fillMissingPoints: true, teams: [team] });
 }
 
 export function setPlayerPoint(result: OcrResult, team: TeamKey, index: number, field: keyof PlayerPoints, value: number | null): OcrResult {
-  return updatePlayer(result, team, index, (player) => {
+  const updated = updatePlayer(result, team, index, (player) => {
     const nextPoints: PlayerPoints = { ...(player.points || {}), [field]: value };
-    if (field === "tree_point") {
-      delete nextPoints.three_point;
-    } else if (field === "three_point") {
-      nextPoints.tree_point = value;
-      delete nextPoints.three_point;
+    if (field === "three_point") {
+      delete nextPoints.tree_point;
+    } else if (field === "tree_point") {
+      nextPoints.three_point = value;
+      delete nextPoints.tree_point;
     }
     return { ...player, points: nextPoints };
   });
+  return recomputeResultQuarterScoring(updated, { fillMissingPoints: true, teams: [team] });
 }
 
 export function setPlayerFlag(
@@ -127,7 +135,18 @@ export function setProgressiveEventField(
   const progressive = result.progressive_score || {};
   const events = progressive[team] || [];
   const next = events.map((event, idx) => (idx === index ? { ...event, [field]: value } : event));
-  return { ...result, progressive_score: { ...progressive, [team]: next } };
+  const updated: OcrResult = { ...result, progressive_score: { ...progressive, [team]: next } };
+  if (field === "running_score") {
+    return recomputeResultQuarterScoring(updated, {
+      recomputePoints: true,
+      recomputePeriods: true,
+      teams: [team],
+    });
+  }
+  return recomputeResultQuarterScoring(updated, {
+    fillMissingPoints: field !== "points",
+    teams: [team],
+  });
 }
 
 export function addProgressiveEvent(result: OcrResult, team: TeamKey): OcrResult {
@@ -140,13 +159,25 @@ export function addProgressiveEvent(result: OcrResult, team: TeamKey): OcrResult
     points: null,
     period: previous?.period ?? null,
   };
-  return { ...result, progressive_score: { ...progressive, [team]: [...events, nextEvent] } };
+  const updated: OcrResult = {
+    ...result,
+    progressive_score: { ...progressive, [team]: [...events, nextEvent] },
+  };
+  return recomputeResultQuarterScoring(updated, { teams: [team] });
 }
 
 export function removeProgressiveEvent(result: OcrResult, team: TeamKey, index: number): OcrResult {
   const progressive = result.progressive_score || {};
   const events = progressive[team] || [];
-  return { ...result, progressive_score: { ...progressive, [team]: events.filter((_, idx) => idx !== index) } };
+  const updated: OcrResult = {
+    ...result,
+    progressive_score: { ...progressive, [team]: events.filter((_, idx) => idx !== index) },
+  };
+  return recomputeResultQuarterScoring(updated, {
+    recomputePoints: true,
+    recomputePeriods: true,
+    teams: [team],
+  });
 }
 
 export function formatFinalScore(result: OcrResult): string {

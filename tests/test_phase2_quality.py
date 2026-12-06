@@ -254,19 +254,27 @@ class ExtractorDefaultsAndHelpersTest(unittest.TestCase):
                         {
                             "name": "Uno",
                             "number": "4",
-                            "points": {"one_point": "1", "two_point": None, "three_point": "2"},
+                            "points": {"one_point": "1", "two_point": None, "tree_point": "2"},
                             "fouls": [],
                             "entered": True,
                             "started": True,
-                        }
+                        },
+                        {
+                            "name": "Dos",
+                            "number": "7",
+                            "points": {"one_point": 0, "two_point": 1, "three_point": "3"},
+                            "fouls": [],
+                            "entered": True,
+                            "started": True,
+                        },
                     ],
                 }
             },
             processing_time_ms=10,
             model="test",
         )
-        pts = built["team_a"]["players"][0]["points"]
-        self.assertEqual(pts, {"one_point": 1, "two_point": 0, "tree_point": 2})
+        self.assertEqual(built["team_a"]["players"][0]["points"], {"one_point": 1, "two_point": 0, "three_point": 2})
+        self.assertEqual(built["team_a"]["players"][1]["points"], {"one_point": 0, "two_point": 1, "three_point": 3})
 
 
 if __name__ == "__main__":

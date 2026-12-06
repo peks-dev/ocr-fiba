@@ -21,7 +21,13 @@ ALL_SHEETS = [
     "sheet-006", "sheet-007", "sheet-008", "sheet-009", "sheet-010",
 ]
 
-POINT_FIELDS = ["one_point", "two_point", "tree_point"]
+POINT_FIELDS = ["one_point", "two_point", "three_point"]
+
+
+def _get_point_count(points: dict[str, Any], field: str) -> Any:
+    if field == "three_point" and field not in points:
+        return points.get("tree_point")
+    return points.get(field)
 
 
 def evaluate_sheet(sheet_id: str) -> dict[str, Any]:
@@ -44,15 +50,17 @@ def evaluate_sheet(sheet_id: str) -> dict[str, Any]:
             gt_points = gt_player.get("points") or {}
             result_points = result_player.get("points") or {}
             for field in POINT_FIELDS:
-                if gt_points.get(field) != result_points.get(field):
+                gt_value = _get_point_count(gt_points, field)
+                result_value = _get_point_count(result_points, field)
+                if gt_value != result_value:
                     mismatches.append({
                         "team": team_key,
                         "player_index": idx,
                         "player_number": gt_player.get("number"),
                         "player_name": gt_player.get("name"),
                         "field": field,
-                        "gt": gt_points.get(field),
-                        "result": result_points.get(field),
+                        "gt": gt_value,
+                        "result": result_value,
                     })
 
     return {

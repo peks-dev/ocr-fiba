@@ -9,6 +9,11 @@ from __future__ import annotations
 from typing import Any
 
 from ..base import ValidationPlugin, create_warning, CATEGORY_CORE
+from ...quarter_breakdown import (
+    extract_player_shot_counts,
+    normalize_jersey_number,
+    player_table_points,
+)
 
 
 class QuarterSumsPlugin(ValidationPlugin):
@@ -63,10 +68,9 @@ class DuplicateNumbersPlugin(ValidationPlugin):
 
             seen_numbers: dict[str, int] = {}
             for idx, player in enumerate(players):
-                number = player.get("number")
-                if number is None:
+                number_str = normalize_jersey_number(player.get("number"))
+                if number_str is None:
                     continue
-                number_str = str(number)
                 if number_str in seen_numbers:
                     warnings.append(
                         create_warning(
@@ -102,24 +106,22 @@ class GhostPlayersPlugin(ValidationPlugin):
             players = team.get("players", []) or []
             roster_numbers: set[str] = set()
             for p in players:
-                num = p.get("number")
-                if num is not None:
-                    roster_numbers.add(str(num))
+                num_str = normalize_jersey_number(p.get("number"))
+                if num_str is not None:
+                    roster_numbers.add(num_str)
 
             progressive = data.get("progressive_score", {}).get(team_key, []) or []
 
             # Count progressive points per player_number to identify orphan roster players
             prog_points_by_num: dict[str, int] = {}
             for event in progressive:
-                pn = event.get("player_number")
-                if pn is not None and str(pn).lower() != "null":
-                    pn_str = str(pn)
+                pn_str = normalize_jersey_number(event.get("player_number"))
+                if pn_str is not None:
                     prog_points_by_num[pn_str] = prog_points_by_num.get(pn_str, 0) + (event.get("points") or 0)
 
             orphan_roster_players: list[dict[str, Any]] = []
             for p_idx, p in enumerate(players):
-                p_num = p.get("number")
-                p_num_str = str(p_num) if p_num is not None else None
+                p_num_str = normalize_jersey_number(p.get("number"))
                 t_pts = _player_table_points(p)
                 if t_pts > 0 and (p_num_str is None or prog_points_by_num.get(p_num_str, 0) == 0):
                     orphan_roster_players.append({
@@ -133,10 +135,9 @@ class GhostPlayersPlugin(ValidationPlugin):
             # Skip None/null player_number — those are handled by ProgressiveSequencePlugin
             ghost_events: dict[str, list[dict[str, Any]]] = {}
             for idx, event in enumerate(progressive):
-                player_number = event.get("player_number")
-                if player_number is None or str(player_number).lower() == "null":
+                player_number_str = normalize_jersey_number(event.get("player_number"))
+                if player_number_str is None:
                     continue
-                player_number_str = str(player_number)
                 if player_number_str not in roster_numbers:
                     ghost_events.setdefault(player_number_str, []).append({
                         "index": idx,
@@ -222,23 +223,23 @@ class ProgressiveVsFinalPlugin(ValidationPlugin):
             if last_running_score is not None and last_running_score != final_score:
                 # Diagnose: count ghost and null-player events
                 team_data = data.get(team_key, {})
-                roster_numbers: set[str] = set()
-                for p in (team_data.get("players") or []):
-                    num = p.get("number")
-                    if num is not None:
-                        roster_numbers.add(str(num))
+                roster_numbers: set[str] = {
+                    num_str
+                    for p in (team_data.get("players") or [])
+                    if (num_str := normalize_jersey_number(p.get("number"))) is not None
+                }
 
                 ghost_count = 0
                 null_player_count = 0
                 ghost_points = 0
                 null_points = 0
                 for e in events:
-                    pn = e.get("player_number")
+                    pn_str = normalize_jersey_number(e.get("player_number"))
                     pts = e.get("points") or 0
-                    if pn is None or str(pn).lower() == "null":
+                    if pn_str is None:
                         null_player_count += 1
                         null_points += pts
-                    elif str(pn) not in roster_numbers:
+                    elif pn_str not in roster_numbers:
                         ghost_count += 1
                         ghost_points += pts
 
@@ -285,18 +286,11 @@ class ProgressiveVsFinalPlugin(ValidationPlugin):
 
 
 def _player_shot_counts(player: dict[str, Any]) -> tuple[int, int, int]:
-    points = player.get("points", {}) or {}
-    one = points.get("one_point") or 0
-    two = points.get("two_point") or 0
-    three = points.get("tree_point")
-    if three is None:
-        three = points.get("three_point") or 0
-    return int(one), int(two), int(three)
+    return extract_player_shot_counts(player.get("points"))
 
 
 def _player_table_points(player: dict[str, Any]) -> int:
-    one, two, three = _player_shot_counts(player)
-    return one + (two * 2) + (three * 3)
+    return player_table_points(player)
 
 
 class PlayerVsProgressivePlugin(ValidationPlugin):
@@ -319,9 +313,9 @@ class PlayerVsProgressivePlugin(ValidationPlugin):
                 continue
 
             roster_numbers = {
-                str(p.get("number"))
+                num_str
                 for p in players
-                if p.get("number") is not None
+                if (num_str := normalize_jersey_number(p.get("number"))) is not None
             }
 
             prog_points: dict[str, int] = {}
@@ -338,10 +332,9 @@ class PlayerVsProgressivePlugin(ValidationPlugin):
                 if isinstance(rs, int):
                     prev_rs = rs
 
-                pn = e.get("player_number")
-                if pn is None or str(pn).lower() == "null":
+                pn_str = normalize_jersey_number(e.get("player_number"))
+                if pn_str is None:
                     continue
-                pn_str = str(pn)
 
                 if isinstance(pts, int) and 1 <= pts <= 3:
                     prog_points[pn_str] = prog_points.get(pn_str, 0) + pts
@@ -353,8 +346,7 @@ class PlayerVsProgressivePlugin(ValidationPlugin):
                     prog_has_unknown_pts[pn_str] = True
 
             for idx, player in enumerate(players):
-                num = player.get("number")
-                num_str = str(num) if num is not None else None
+                num_str = normalize_jersey_number(player.get("number"))
                 name = player.get("name") or f"player_{idx}"
                 one, two, three = _player_shot_counts(player)
                 table_total = one + (two * 2) + (three * 3)
@@ -382,11 +374,11 @@ class PlayerVsProgressivePlugin(ValidationPlugin):
                         "table_points": table_total,
                         "progressive_points": prog_total,
                         "diff": table_total - prog_total,
-                        "table_breakdown": {"one_point": one, "two_point": two, "tree_point": three},
+                        "table_breakdown": {"one_point": one, "two_point": two, "three_point": three},
                         "progressive_breakdown": {
                             "one_point": shots[1],
                             "two_point": shots[2],
-                            "tree_point": shots[3],
+                            "three_point": shots[3],
                         },
                     }
                     if candidate_ghosts:
@@ -423,11 +415,11 @@ class PlayerVsProgressivePlugin(ValidationPlugin):
                                 "player_number": num_str,
                                 "player_name": name,
                                 "total_points": table_total,
-                                "table_breakdown": {"one_point": one, "two_point": two, "tree_point": three},
+                                "table_breakdown": {"one_point": one, "two_point": two, "three_point": three},
                                 "progressive_breakdown": {
                                     "one_point": shots[1],
                                     "two_point": shots[2],
-                                    "tree_point": shots[3],
+                                    "three_point": shots[3],
                                 },
                             },
                         )
@@ -462,10 +454,10 @@ class ProgressiveSequencePlugin(ValidationPlugin):
             for idx, event in enumerate(events):
                 rs = event.get("running_score")
                 pts = event.get("points")
-                pn = event.get("player_number")
+                pn_str = normalize_jersey_number(event.get("player_number"))
                 period = event.get("period")
 
-                if pn is None or str(pn).strip() == "" or str(pn).lower() == "null":
+                if pn_str is None:
                     null_players.append({"index": idx, "running_score": rs, "period": period})
 
                 if not isinstance(rs, int):
@@ -570,16 +562,14 @@ class EntryAndFoulsConsistencyPlugin(ValidationPlugin):
             events = progressive.get(team_key, []) or []
             prog_events_by_num: dict[str, int] = {}
             for e in events:
-                pn = e.get("player_number")
-                if pn is not None and str(pn).lower() != "null":
-                    pn_str = str(pn)
+                pn_str = normalize_jersey_number(e.get("player_number"))
+                if pn_str is not None:
                     prog_events_by_num[pn_str] = prog_events_by_num.get(pn_str, 0) + 1
 
             countable_player_fouls = 0
             for idx, player in enumerate(players):
                 name = player.get("name") or f"player_{idx}"
-                num = player.get("number")
-                num_str = str(num) if num is not None else None
+                num_str = normalize_jersey_number(player.get("number"))
                 entered = player.get("entered")
                 started = player.get("started")
                 fouls = player.get("fouls") or []

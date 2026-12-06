@@ -11,6 +11,13 @@ from __future__ import annotations
 import unicodedata
 from typing import Any
 
+from ocr_engine_core.quarter_breakdown import (
+    annotate_team_quarter_scoring,
+    coerce_int as _coerce_int,
+    extract_player_shot_counts,
+    extract_team_regulation_quarters,
+)
+
 
 def _strip_diacritics(text: str) -> str:
     """Remove diacritical marks (tildes, accents) from a string, preserving ñ/Ñ.
@@ -62,61 +69,40 @@ def _reassign_periods_from_footer(
 
     The OCR model does not assign periods — it always returns period: null.
     This function uses the quarter scores from the footer to programmatically
-    assign the correct period to each progressive score event.
-
-    Algorithm:
-    - Compute cumulative score boundaries from footer quarters.
-    - For each event, if running_score <= cumulative_boundary[i], assign period i+1.
-    - If footer data is incomplete, periods remain null.
+    assign the correct period to each progressive score event, evaluating each
+    team independently so an unreadable quarter on one team does not block the
+    other.
 
     Returns the progressive_score dict with updated period values.
     """
-    quarters = footer.get("quarters", {})
-
-    # Need at least 4 quarter scores to do reassignment
-    quarter_names = ["first", "second", "third", "fourth"]
-    quarter_scores_a = []
-    quarter_scores_b = []
-    for qn in quarter_names:
-        q = quarters.get(qn, {})
-        qa = _coerce_int(q.get("team_a")) if isinstance(q, dict) else None
-        qb = _coerce_int(q.get("team_b")) if isinstance(q, dict) else None
-        if qa is None or qb is None:
-            # Can't reassign without complete (numeric) quarter data — leave periods as-is
-            return progressive_score
-        quarter_scores_a.append(qa)
-        quarter_scores_b.append(qb)
-
     result = {"team_a": [], "team_b": []}
 
-    for team_key, quarter_scores in [("team_a", quarter_scores_a), ("team_b", quarter_scores_b)]:
+    for team_key in ("team_a", "team_b"):
         events = progressive_score.get(team_key) or []
+        quarter_scores = extract_team_regulation_quarters(footer, team_key)
 
-        if not events:
-            result[team_key] = events
+        if not events or quarter_scores is None:
+            result[team_key] = list(events)
             continue
 
-        # Compute cumulative boundaries
         cumul = 0
         boundaries = []
         for qs in quarter_scores:
             cumul += qs
             boundaries.append(cumul)
 
-        # Reassign periods
         reassigned = []
-        for e in events:
-            rs = _coerce_int(e.get("running_score"))
-            new_event = dict(e)
+        for event in events:
+            rs = _coerce_int(event.get("running_score"))
+            new_event = dict(event)
 
             if rs is not None:
                 assigned = None
-                for i, b in enumerate(boundaries):
-                    if rs <= b:
+                for i, boundary in enumerate(boundaries):
+                    if rs <= boundary:
                         assigned = i + 1
                         break
                 if assigned is None and rs > boundaries[-1]:
-                    # Beyond Q4 — extra period(s)
                     assigned = 5
                 new_event["period"] = assigned
 
@@ -165,26 +151,6 @@ def _compute_points_from_running_score(
         result[team_key] = computed
 
     return result
-
-
-def _coerce_int(value: Any) -> int | None:
-    """Coerce a score-like value to int, tolerating strings ('21') and floats.
-
-    OCR providers occasionally return numeric fields as strings. Returns None
-    when the value cannot be interpreted as a whole number, so callers can skip
-    arithmetic instead of crashing the whole run.
-    """
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float):
-        return int(value) if value.is_integer() else None
-    if isinstance(value, str):
-        text = value.strip()
-        if text.lstrip("-").isdigit():
-            return int(text)
-    return None
 
 
 def _normalize_strings_in_obj(obj: Any) -> Any:
@@ -253,17 +219,27 @@ def build_final_output(
     )
 
     illegible_marks: list[dict[str, Any]] = []
-    team_a_normalized = _normalize_team(
-        team_a,
-        fouls_override=team_a_fouls,
-        team_key="team_a",
-        illegible_marks=illegible_marks,
+    team_a_normalized = annotate_team_quarter_scoring(
+        _normalize_team(
+            team_a,
+            fouls_override=team_a_fouls,
+            team_key="team_a",
+            illegible_marks=illegible_marks,
+        ),
+        progressive_score_final.get("team_a") or [],
+        footer_normalized,
+        "team_a",
     )
-    team_b_normalized = _normalize_team(
-        team_b,
-        fouls_override=team_b_fouls,
-        team_key="team_b",
-        illegible_marks=illegible_marks,
+    team_b_normalized = annotate_team_quarter_scoring(
+        _normalize_team(
+            team_b,
+            fouls_override=team_b_fouls,
+            team_key="team_b",
+            illegible_marks=illegible_marks,
+        ),
+        progressive_score_final.get("team_b") or [],
+        footer_normalized,
+        "team_b",
     )
 
     meta: dict[str, Any] = {
@@ -389,16 +365,12 @@ def _normalize_players(
 
 
 def _normalize_player_points(points: Any) -> dict[str, int]:
-    """Normalize player points dict to integer one_point/two_point/tree_point counts."""
-    if not isinstance(points, dict):
-        return {"one_point": 0, "two_point": 0, "tree_point": 0}
-    raw_three = points.get("tree_point")
-    if raw_three is None:
-        raw_three = points.get("three_point")
+    """Normalize player points dict to integer one_point/two_point/three_point counts."""
+    one, two, three = extract_player_shot_counts(points)
     return {
-        "one_point": _coerce_int(points.get("one_point")) or 0,
-        "two_point": _coerce_int(points.get("two_point")) or 0,
-        "tree_point": _coerce_int(raw_three) or 0,
+        "one_point": one,
+        "two_point": two,
+        "three_point": three,
     }
 
 

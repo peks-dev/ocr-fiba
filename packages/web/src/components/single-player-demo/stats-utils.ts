@@ -1,3 +1,4 @@
+import type { QuarterKey } from "../../lib/quarter-breakdown";
 import type { SavedSinglePlayerGame } from "./types";
 
 export type GamesPeriod = "5" | "10" | "all";
@@ -16,6 +17,7 @@ export type PeriodSummary = {
   wins: number;
   losses: number;
   pointsShare: { one: number; two: number; three: number } | null;
+  quarterAverages: (Record<QuarterKey, number> & { gamesWithQuarters: number }) | null;
 };
 
 export type TrendDelta = {
@@ -39,7 +41,16 @@ export function selectPeriodGames(games: SavedSinglePlayerGame[], period: GamesP
 
 export function computeSummary(games: SavedSinglePlayerGame[]): PeriodSummary {
   if (games.length === 0) {
-    return { games: 0, pointsPerGame: 0, foulsPerGame: 0, threesPerGame: 0, wins: 0, losses: 0, pointsShare: null };
+    return {
+      games: 0,
+      pointsPerGame: 0,
+      foulsPerGame: 0,
+      threesPerGame: 0,
+      wins: 0,
+      losses: 0,
+      pointsShare: null,
+      quarterAverages: null,
+    };
   }
 
   let points = 0;
@@ -50,6 +61,14 @@ export function computeSummary(games: SavedSinglePlayerGame[]): PeriodSummary {
   let pointsFromOne = 0;
   let pointsFromTwo = 0;
   let pointsFromThree = 0;
+  let gamesWithQuarters = 0;
+  const quarterTotals: Record<QuarterKey, number> = {
+    first: 0,
+    second: 0,
+    third: 0,
+    fourth: 0,
+    extra: 0,
+  };
 
   for (const game of games) {
     points += game.player.totalPoints;
@@ -60,6 +79,14 @@ export function computeSummary(games: SavedSinglePlayerGame[]): PeriodSummary {
     pointsFromThree += game.player.threePoint * 3;
     if (game.resultLabel === "Win") wins += 1;
     if (game.resultLabel === "Loss") losses += 1;
+    if (game.player.pointsByQuarter) {
+      gamesWithQuarters += 1;
+      quarterTotals.first += game.player.pointsByQuarter.first?.points || 0;
+      quarterTotals.second += game.player.pointsByQuarter.second?.points || 0;
+      quarterTotals.third += game.player.pointsByQuarter.third?.points || 0;
+      quarterTotals.fourth += game.player.pointsByQuarter.fourth?.points || 0;
+      quarterTotals.extra += game.player.pointsByQuarter.extra?.points || 0;
+    }
   }
 
   return {
@@ -75,6 +102,17 @@ export function computeSummary(games: SavedSinglePlayerGame[]): PeriodSummary {
             one: Math.round((pointsFromOne / points) * 100),
             two: Math.round((pointsFromTwo / points) * 100),
             three: Math.round((pointsFromThree / points) * 100),
+          }
+        : null,
+    quarterAverages:
+      gamesWithQuarters > 0
+        ? {
+            first: roundOneDecimal(quarterTotals.first / gamesWithQuarters),
+            second: roundOneDecimal(quarterTotals.second / gamesWithQuarters),
+            third: roundOneDecimal(quarterTotals.third / gamesWithQuarters),
+            fourth: roundOneDecimal(quarterTotals.fourth / gamesWithQuarters),
+            extra: roundOneDecimal(quarterTotals.extra / gamesWithQuarters),
+            gamesWithQuarters,
           }
         : null,
   };

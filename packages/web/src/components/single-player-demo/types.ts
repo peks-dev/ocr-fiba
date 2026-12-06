@@ -1,3 +1,9 @@
+import type {
+  PointsByQuarter,
+  QuarterScoringSummary,
+  SharedProgressiveEvent,
+} from "../../lib/quarter-breakdown";
+
 export type RunStatus = "queued" | "pending" | "running" | "completed" | "failed" | "cancelled" | "skipped" | string;
 
 export type OcrRun = {
@@ -20,6 +26,7 @@ export type OcrPlayer = {
   name?: string | null;
   number?: string | number | null;
   points?: PlayerPoints | null;
+  points_by_quarter?: PointsByQuarter | null;
   fouls?: unknown[] | null;
   entered?: boolean | null;
   started?: boolean | null;
@@ -29,6 +36,7 @@ export type OcrTeam = {
   name?: string | null;
   captain?: string | null;
   players?: OcrPlayer[] | null;
+  quarter_scoring_summary?: QuarterScoringSummary | null;
 };
 
 export type OcrResult = {
@@ -42,6 +50,10 @@ export type OcrResult = {
   } | null;
   team_a?: OcrTeam | null;
   team_b?: OcrTeam | null;
+  progressive_score?: {
+    team_a?: SharedProgressiveEvent[] | null;
+    team_b?: SharedProgressiveEvent[] | null;
+  } | null;
   footer?: {
     final_score?: { team_a?: number | null; team_b?: number | null } | null;
     winner?: string | null;
@@ -63,6 +75,7 @@ export type DemoPlayer = {
   foulsCount: number;
   started: boolean;
   entered: boolean;
+  pointsByQuarter?: PointsByQuarter | null;
 };
 
 export type SavedSinglePlayerGame = {

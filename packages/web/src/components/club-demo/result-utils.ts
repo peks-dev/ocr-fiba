@@ -1,6 +1,23 @@
+import {
+  ALL_QUARTERS,
+  readPlayerShotCounts,
+  resolveTeamQuarterBreakdown,
+  toFiniteInt,
+  type PointsByQuarter,
+  type QuarterKey,
+} from "../../lib/quarter-breakdown";
 import { findBestRosterNameMatch } from "./name-match";
 
-import type { ClubGame, ClubGamePlayerStat, ClubPlayer, OcrPlayer, OcrResult, OcrTeam, TeamKey } from "./types";
+import type {
+  ClubGame,
+  ClubGamePlayerStat,
+  ClubGameQuarterScore,
+  ClubPlayer,
+  OcrPlayer,
+  OcrResult,
+  OcrTeam,
+  TeamKey,
+} from "./types";
 
 export function teamName(result: OcrResult | null, team: TeamKey): string {
   return normalizeText(result?.[team]?.name) || (team === "team_a" ? "Team A" : "Team B");
@@ -14,6 +31,7 @@ export function createGameFromResult(result: OcrResult, runId: string, clubTeam:
   const clubTeamName = teamName(result, clubTeam);
   const opponent = teamName(result, opponentTeam);
   const winner = normalizeText(result.footer?.winner);
+  const quarterBreakdown = resolveTeamQuarterBreakdown(result, clubTeam).playersByIndex;
 
   return {
     id: `${runId}:${clubTeam}:${Date.now()}`,
@@ -25,13 +43,18 @@ export function createGameFromResult(result: OcrResult, runId: string, clubTeam:
     opponent,
     finalScore: typeof ownScore === "number" && typeof otherScore === "number" ? `${ownScore}-${otherScore}` : "Score pending",
     resultLabel: winner ? (winner.toLowerCase() === clubTeamName.toLowerCase() ? "Win" : "Loss") : "Result pending",
-    stats: extractTeamStats(result[clubTeam], roster),
+    stats: extractTeamStats(result[clubTeam], roster, quarterBreakdown),
+    quarterScores: extractClubQuarterScores(result, clubTeam, opponentTeam),
   };
 }
 
-export function extractTeamStats(team: OcrTeam | null | undefined, roster: ClubPlayer[]): ClubGamePlayerStat[] {
+export function extractTeamStats(
+  team: OcrTeam | null | undefined,
+  roster: ClubPlayer[],
+  quarterBreakdown: (PointsByQuarter | null)[] = [],
+): ClubGamePlayerStat[] {
   return (team?.players || [])
-    .map((player, index) => toClubStat(player, roster, index))
+    .map((player, index) => toClubStat(player, roster, index, quarterBreakdown[index] ?? player.points_by_quarter ?? null))
     .sort((a, b) => b.totalPoints - a.totalPoints || Number(a.number) - Number(b.number) || a.playerName.localeCompare(b.playerName));
 }
 
@@ -73,11 +96,71 @@ export function formatDateLabel(value: string) {
   return value.length > 10 ? value.slice(0, 10) : value;
 }
 
-function toClubStat(player: OcrPlayer, roster: ClubPlayer[], index: number): ClubGamePlayerStat {
-  const points = player.points || {};
-  const onePoint = toNumber(points.one_point);
-  const twoPoint = toNumber(points.two_point);
-  const threePoint = toNumber(points.tree_point ?? points.three_point);
+export function clubQuarterFlow(games: ClubGame[]): {
+  quarters: { key: QuarterKey; clubAvg: number; opponentAvg: number; gamesCount: number }[];
+} | null {
+  const counts: Record<QuarterKey, { club: number; opponent: number; games: number }> = {
+    first: { club: 0, opponent: 0, games: 0 },
+    second: { club: 0, opponent: 0, games: 0 },
+    third: { club: 0, opponent: 0, games: 0 },
+    fourth: { club: 0, opponent: 0, games: 0 },
+    extra: { club: 0, opponent: 0, games: 0 },
+  };
+
+  for (const game of games) {
+    if (!game.quarterScores) continue;
+    for (const key of ALL_QUARTERS) {
+      const entry = game.quarterScores[key];
+      if (entry && entry.club !== null && entry.opponent !== null) {
+        counts[key].club += entry.club;
+        counts[key].opponent += entry.opponent;
+        counts[key].games += 1;
+      }
+    }
+  }
+
+  const hasRegulation = counts.first.games > 0 || counts.second.games > 0 || counts.third.games > 0 || counts.fourth.games > 0;
+  if (!hasRegulation) return null;
+
+  const keys: QuarterKey[] = counts.extra.games > 0 ? ALL_QUARTERS : ["first", "second", "third", "fourth"];
+  return {
+    quarters: keys.map((key) => ({
+      key,
+      clubAvg: counts[key].games > 0 ? round(counts[key].club / counts[key].games) : 0,
+      opponentAvg: counts[key].games > 0 ? round(counts[key].opponent / counts[key].games) : 0,
+      gamesCount: counts[key].games,
+    })),
+  };
+}
+
+function extractClubQuarterScores(
+  result: OcrResult,
+  clubTeam: TeamKey,
+  opponentTeam: TeamKey,
+): Partial<Record<QuarterKey, ClubGameQuarterScore>> | undefined {
+  const quarters = result.footer?.quarters;
+  if (!quarters) return undefined;
+  const output: Partial<Record<QuarterKey, ClubGameQuarterScore>> = {};
+  let hasAny = false;
+  for (const key of ALL_QUARTERS) {
+    const q = quarters[key];
+    const club = toFiniteInt(q?.[clubTeam]);
+    const opponent = toFiniteInt(q?.[opponentTeam]);
+    if (club !== null || opponent !== null) {
+      output[key] = { club, opponent };
+      hasAny = true;
+    }
+  }
+  return hasAny ? output : undefined;
+}
+
+function toClubStat(
+  player: OcrPlayer,
+  roster: ClubPlayer[],
+  index: number,
+  pointsByQuarter: PointsByQuarter | null,
+): ClubGamePlayerStat {
+  const { one: onePoint, two: twoPoint, three: threePoint } = readPlayerShotCounts(player.points);
   const number = normalizeNumber(player.number) || `?${index + 1}`;
   const detectedName = normalizeText(player.name) || `Player #${number}`;
   const matched = findBestRosterNameMatch(detectedName, roster)?.player;
@@ -94,6 +177,7 @@ function toClubStat(player: OcrPlayer, roster: ClubPlayer[], index: number): Clu
     started: Boolean(player.started),
     entered: Boolean(player.entered),
     matchedRoster: Boolean(matched),
+    pointsByQuarter,
   };
 }
 
@@ -119,10 +203,6 @@ function average(values: number[]) {
 
 function round(value: number) {
   return Math.round(value * 10) / 10;
-}
-
-function toNumber(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
 function normalizeText(value: unknown) {

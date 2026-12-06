@@ -30,7 +30,7 @@ Guide for modifying the FIBA OCR pipeline, artifact layout, or configuration plu
 3. crop_team_fouls    -> Cropper.detect_and_crop_team_fouls (fouls_boxes.json + 2 foul PNGs; per-team ProviderError fallback)
 4. enhance_sections   -> enhancer.enhance_sections (gamma + CLAHE + optional grid removal)
 5. extract_sections   -> Extractor.extract_all_sections (7 TARGETS via ModelProviders; per-section ProviderError fallback with schema adaptation)
-6. build_final_output -> output_builder.build_final_output (normalization + meta)
+6. build_final_output -> output_builder.build_final_output (normalization, quarter_breakdown + meta)
 7. validate_result    -> ValidationEngine.validate (plugins + match_status + confidence)
 ```
 
@@ -84,4 +84,4 @@ runs/<run_id>/
 - [ ] No imports from `ocr_engine_api`, `ocr_engine_cli`, or `ocr_engine_mcp` added to `packages/core-engine`.
 - [ ] `RunContext.create_run` directory structure (`input/`, `artifacts/`, `raw/`, `trace.json`, `result.json`) preserved.
 - [ ] Step appears in `RunTracer` output (`trace.json`) and `_PIPELINE_STEPS` if part of the full run.
-- [ ] Core tests pass: `uv run pytest tests/test_core_contracts.py tests/test_toolbox.py tests/test_validation_confidence.py`.
+- [ ] Core tests pass: `uv run pytest tests/test_core_contracts.py tests/test_toolbox.py tests/test_validation_confidence.py tests/test_quarter_breakdown.py`.

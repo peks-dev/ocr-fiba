@@ -10,7 +10,7 @@ Pure-Python OCR domain library (`>= 3.12`, `opencv-python-headless`, `numpy`, `P
 ## Local Verification
 
 ```bash
-uv run pytest tests/test_core_contracts.py tests/test_toolbox.py tests/test_validation_confidence.py tests/test_provider_http_base.py tests/test_grid_removal.py
+uv run pytest tests/test_core_contracts.py tests/test_toolbox.py tests/test_validation_confidence.py tests/test_quarter_breakdown.py tests/test_provider_http_base.py tests/test_grid_removal.py
 ```
 
 ## Non-Negotiable Rules (`NEVER`)

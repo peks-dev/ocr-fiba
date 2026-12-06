@@ -1,11 +1,17 @@
 // Shared types for the Arbitros Helper demo (DEMO 2).
 // The OcrResult shape mirrors the engine output (see core-engine output_builder).
 
+import type {
+  PointsByQuarter,
+  QuarterKey as SharedQuarterKey,
+  QuarterScoringSummary,
+} from "../../lib/quarter-breakdown";
+
 export type RunStatus = "queued" | "pending" | "running" | "completed" | "failed" | "cancelled" | "skipped" | string;
 
 export type TeamKey = "team_a" | "team_b";
 
-export type QuarterKey = "first" | "second" | "third" | "fourth" | "extra";
+export type QuarterKey = SharedQuarterKey;
 
 export type IssueSeverity = "critical" | "high" | "medium" | "low";
 
@@ -29,6 +35,7 @@ export type OcrPlayer = {
   name?: string | null;
   number?: string | number | null;
   points?: PlayerPoints | null;
+  points_by_quarter?: PointsByQuarter | null;
   fouls?: unknown[] | null;
   entered?: boolean | null;
   started?: boolean | null;
@@ -39,6 +46,7 @@ export type OcrTeam = {
   captain?: string | null;
   team_fouls_quarters?: (number | null)[] | null;
   players?: OcrPlayer[] | null;
+  quarter_scoring_summary?: QuarterScoringSummary | null;
 };
 
 export type ProgressiveEvent = {

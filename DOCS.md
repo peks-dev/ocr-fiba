@@ -150,7 +150,7 @@ Resolved in priority order per provider:
   3. `crop_team_fouls` — sub-crops `team_a_fouls` and `team_b_fouls` with independent per-team `ProviderError` fallback
   4. `enhance_sections` — gamma (`0.7`) + CLAHE + optional `grid_removal` (`False` | `"inpaint"` | `"handwriting"`)
   5. `extract_sections` — parallel extraction (`extractor_max_workers=7`) across 7 `TARGETS` (`header`, `team_a`, `team_b`, `team_a_fouls`, `team_b_fouls`, `progressive_score`, `footer`), honoring `SectionOverride`, per-section `ProviderError` fallback (`providers/fallback.py`) with schema re-adaptation, and bumping `max_tokens >= 16000` when `reasoning` is active
-  6. `build_final_output` — normalization, foul/entry derivations, running-score points, `meta` (including actual providers/models used and `provider_fallbacks` when fallback triggered)
+  6. `build_final_output` — normalization (including canonical `three_point` with legacy `tree_point` alias fallback), foul/entry derivations, running-score points, per-team footer period assignment, per-player `points_by_quarter` and team `quarter_scoring_summary` (`quarter_breakdown.py`), `meta` (including actual providers/models used and `provider_fallbacks` when fallback triggered)
   7. `validate_result` — plugin validation + `match_status` + `confidence`
 - **Validation plugins (13 total, `validation/plugins/`):**
   - `CATEGORY_CORE` (**11 run by default** when `validation_plugins=None`): `core_quarter_sums`, `core_duplicate_numbers`, `core_ghost_players`, `core_progressive_vs_final`, `core_player_vs_progressive`, `core_progressive_sequence`, `core_entry_and_fouls_consistency`, `core_illegible_marks`, `core_preprocess_fallback`, `referee_player_points_sum`, `referee_winner_consistency`.
