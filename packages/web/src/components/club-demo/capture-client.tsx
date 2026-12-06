@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { QUARTER_SHORT_EN, REGULATION_QUARTERS } from "../../lib/quarter-breakdown";
 import { UploadIcon, formatFileSize } from "@/components/ocr-capture-ui";
 import { useOcrRunCapture } from "@/lib/use-ocr-run-capture";
 
@@ -168,16 +169,27 @@ export function CaptureClient() {
                 </div>
                 <div className="mt-4 max-h-80 space-y-2 overflow-y-auto pr-1">
                   {previewGame.stats.map((stat) => (
-                    <div key={`${stat.number}:${stat.playerName}`} className="flex items-center justify-between gap-3 rounded-card bg-surface p-3 text-sm">
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-ink">
-                          #{stat.number} {stat.playerName}
-                        </p>
-                        <p className="text-xs text-muted">
-                          {stat.matchedRoster ? "Name matched" : "Will be added as new player"} · OCR # {stat.number} · {stat.foulsCount} fouls
-                        </p>
+                    <div key={`${stat.number}:${stat.playerName}`} className="rounded-card bg-surface p-3 text-sm">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-ink">
+                            #{stat.number} {stat.playerName}
+                          </p>
+                          <p className="text-xs text-muted">
+                            {stat.matchedRoster ? "Name matched" : "Will be added as new player"} · OCR # {stat.number} · {stat.foulsCount} fouls
+                          </p>
+                        </div>
+                        <span className="text-lg font-black text-ink">{stat.totalPoints}</span>
                       </div>
-                      <span className="text-lg font-black text-ink">{stat.totalPoints}</span>
+                      {stat.pointsByQuarter ? (
+                        <div className="mt-2 flex flex-wrap gap-1.5 text-[0.65rem] text-muted">
+                          {REGULATION_QUARTERS.map((key) => (
+                            <span key={key} className="rounded-full bg-elevated px-2 py-0.5 tabular-nums">
+                              {QUARTER_SHORT_EN[key]} {stat.pointsByQuarter![key].points}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
                   ))}
                 </div>

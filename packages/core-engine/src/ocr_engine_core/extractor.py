@@ -362,7 +362,7 @@ def _convert_interfaze_team_json(data: dict[str, Any]) -> dict[str, Any]:
             "points": {
                 "one_point": j.get("puntos_1", 0) or 0,
                 "two_point": j.get("puntos_2", 0) or 0,
-                "tree_point": j.get("puntos_3", 0) or 0,
+                "three_point": j.get("puntos_3", 0) or 0,
             },
             "fouls": fouls,
             "entered": entered,

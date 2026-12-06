@@ -8,6 +8,7 @@
 // numbers, progressive mismatch, team fouls) are passed through as informational
 // context — our UI does not auto-fix those.
 
+import { readPlayerShotCounts } from "../../lib/quarter-breakdown";
 import type {
   IssueSeverity,
   OcrResult,
@@ -53,10 +54,7 @@ export function quartersSum(result: OcrResult, team: TeamKey): number | null {
 export function playerPointsSum(result: OcrResult, team: TeamKey): number {
   const players = result[team]?.players || [];
   return players.reduce((acc, player) => {
-    const points = player.points || {};
-    const one = toNum(points.one_point) || 0;
-    const two = toNum(points.two_point) || 0;
-    const three = toNum(points.tree_point ?? points.three_point) || 0;
+    const { one, two, three } = readPlayerShotCounts(player.points);
     return acc + one + two * 2 + three * 3;
   }, 0);
 }

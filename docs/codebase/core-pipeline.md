@@ -50,8 +50,10 @@
                           or per-section SectionOverride providers; tracks TokenUsage.
 
 6. build_final_output  -> output_builder.build_final_output()
-                          Normalizes strings/diacritics, judge names, foul/entry flags, points from
-                          running score, and attaches meta (cropper, extractor, total_tokens, fallback).
+                          Normalizes strings/diacritics, judge names, foul/entry flags, canonical
+                          three_point counts, running-score points, independent per-team periods,
+                          per-player points_by_quarter & quarter_scoring_summary (quarter_breakdown.py),
+                          and attaches meta (cropper, extractor, total_tokens, fallback).
 
 7. validate_result     -> ValidationEngine.validate()
                           Runs selected plugins, attaches plugin-tagged validation_warnings,
@@ -211,7 +213,7 @@ Every domain failure extends `OcrEngineError` and serializes cleanly via `.to_di
 - [ ] Pure-Python boundary preserved (`ocr_engine_core` imports zero adapter packages).
 - [ ] New pipeline phases exposed on `OcrToolbox` and wrapped in `RunTracer.step(...)`.
 - [ ] New `PipelineConfig` options documented in field comments and `.env.example`.
-- [ ] Relevant core tests pass: `uv run pytest tests/test_core_contracts.py tests/test_toolbox.py tests/test_validation_confidence.py tests/test_provider_http_base.py`.
+- [ ] Relevant core tests pass: `uv run pytest tests/test_core_contracts.py tests/test_toolbox.py tests/test_validation_confidence.py tests/test_quarter_breakdown.py tests/test_provider_http_base.py`.
 
 ---
 

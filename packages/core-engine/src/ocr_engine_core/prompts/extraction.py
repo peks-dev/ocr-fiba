@@ -70,7 +70,7 @@ Instrucciones generales:
   - Lee las tres celdas de puntos de esa misma fila, de izquierda a derecha.
   - `one_point`: columna de tiros de 1 punto.
   - `two_point`: columna de canastas de 2 puntos.
-  - `tree_point`: columna de triples / 3 puntos.
+  - `three_point`: columna de triples / 3 puntos.
   - Una celda vacía se registra como 0.
   - Una celda con número visible se registra con ese número exacto.
   - Mantén estos valores vinculados a la misma línea horizontal del jugador.

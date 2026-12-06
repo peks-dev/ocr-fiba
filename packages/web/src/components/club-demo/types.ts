@@ -1,3 +1,10 @@
+import type {
+  PointsByQuarter,
+  QuarterKey,
+  QuarterScoringSummary,
+  SharedProgressiveEvent,
+} from "../../lib/quarter-breakdown";
+
 export type TeamKey = "team_a" | "team_b";
 export type RunStatus = "queued" | "pending" | "running" | "completed" | "failed" | "cancelled" | "skipped" | string;
 
@@ -12,6 +19,7 @@ export type OcrPlayer = {
   name?: string | null;
   number?: string | number | null;
   points?: PlayerPoints | null;
+  points_by_quarter?: PointsByQuarter | null;
   fouls?: unknown[] | null;
   entered?: boolean | null;
   started?: boolean | null;
@@ -21,6 +29,7 @@ export type OcrTeam = {
   name?: string | null;
   captain?: string | null;
   players?: OcrPlayer[] | null;
+  quarter_scoring_summary?: QuarterScoringSummary | null;
 };
 
 export type OcrResult = {
@@ -32,9 +41,14 @@ export type OcrResult = {
   } | null;
   team_a?: OcrTeam | null;
   team_b?: OcrTeam | null;
+  progressive_score?: {
+    team_a?: SharedProgressiveEvent[] | null;
+    team_b?: SharedProgressiveEvent[] | null;
+  } | null;
   footer?: {
     final_score?: { team_a?: number | null; team_b?: number | null } | null;
     winner?: string | null;
+    quarters?: Partial<Record<QuarterKey, { team_a?: number | null; team_b?: number | null } | null>> | null;
   } | null;
   validation_warnings?: unknown[] | null;
 };
@@ -59,6 +73,12 @@ export type ClubGamePlayerStat = {
   started: boolean;
   entered: boolean;
   matchedRoster: boolean;
+  pointsByQuarter?: PointsByQuarter | null;
+};
+
+export type ClubGameQuarterScore = {
+  club: number | null;
+  opponent: number | null;
 };
 
 export type ClubGame = {
@@ -72,6 +92,7 @@ export type ClubGame = {
   finalScore: string;
   resultLabel: "Win" | "Loss" | "Result pending";
   stats: ClubGamePlayerStat[];
+  quarterScores?: Partial<Record<QuarterKey, ClubGameQuarterScore>>;
 };
 
 export type ClubStore = {
