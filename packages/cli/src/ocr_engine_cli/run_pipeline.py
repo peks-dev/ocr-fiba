@@ -152,6 +152,13 @@ def main():
              "'inpaint': morphological + cv2.inpaint. "
              "'handwriting': grid removal + restore handwritten marks.",
     )
+    parser.add_argument(
+        "--correction-mode",
+        choices=["off", "suggest", "apply"],
+        default=None,
+        help="Corrección por inferencia entre secciones (default: apply u OCR_CORRECTION_MODE). "
+             "'suggest' solo lista las correcciones sin cambiar los datos.",
+    )
 
     args = parser.parse_args()
 
@@ -230,6 +237,7 @@ def main():
         section_overrides=section_overrides,
         validation_plugins=validation_plugins,
         grid_removal=args.grid_removal or False,
+        **({"correction_mode": args.correction_mode} if args.correction_mode else {}),
     )
 
     # Run pipeline

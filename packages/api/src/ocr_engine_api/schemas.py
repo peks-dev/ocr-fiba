@@ -34,6 +34,8 @@ class PipelineOptions(BaseModel):
     validation_plugins: list[str] | Literal["all"] | None = None
     grid_removal: Literal[False, "inpaint", "handwriting"] = False
     gamma: float | None = 0.7
+    # None keeps the engine default (OCR_CORRECTION_MODE, else "apply").
+    correction_mode: Literal["off", "suggest", "apply"] | None = None
 
 
 class CreateRunRequest(BaseModel):

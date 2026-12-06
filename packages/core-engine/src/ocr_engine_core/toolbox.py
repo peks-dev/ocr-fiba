@@ -11,11 +11,13 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from functools import cached_property
 from pathlib import Path
 from typing import Any
 
 from ocr_engine_core.config.pipeline_config import PipelineConfig
 from ocr_engine_core.artifacts import ArtifactStore
+from ocr_engine_core.correction import CorrectionEngine
 from ocr_engine_core.cropper import Cropper
 from ocr_engine_core.enhancer import enhance_sections as enhance_section_images
 from ocr_engine_core.exceptions import CroppingError, ErrorCode
@@ -49,6 +51,10 @@ class OcrToolbox:
         )
         self.extractor = self._build_extractor(config)
         self.validation_engine = ValidationEngine(plugins=config.validation_plugins)
+
+    @cached_property
+    def correction_engine(self) -> CorrectionEngine:
+        return CorrectionEngine(mode=self.config.correction_mode)
 
     def create_context(
         self,
@@ -517,6 +523,35 @@ class OcrToolbox:
                 data={"result": result, **output},
             )
 
+    def correct_result(
+        self,
+        context: RunContext,
+        result: dict[str, Any],
+        *,
+        tracer: RunTracer | None = None,
+    ) -> ToolResult:
+        engine = self.correction_engine
+        with self._step(
+            context,
+            tracer,
+            "correct_result",
+            input={"mode": engine.mode, "rules": engine.active_rules},
+        ) as (trace, active_tracer):
+            outcome = engine.correct(result)
+            output = {
+                "mode": outcome.mode,
+                "corrections": len(outcome.corrections),
+                "applied": outcome.applied_count,
+            }
+            trace.complete(output=output, warnings=outcome.rule_errors)
+            return self._success(
+                context,
+                active_tracer,
+                trace,
+                data={"result": outcome.result, **output},
+                warnings=outcome.rule_errors,
+            )
+
     def validate_result(
         self,
         context: RunContext,
@@ -630,8 +665,11 @@ class OcrToolbox:
                 if provider_fallbacks:
                     meta["provider_fallbacks"] = provider_fallbacks
         _emit(progress_callback, "step_complete", step="build_final_output", result=built)
+        _emit(progress_callback, "step_start", step="correct_result", context=context)
+        corrected = self.correct_result(context, result_payload, tracer=tracer)
+        _emit(progress_callback, "step_complete", step="correct_result", result=corrected)
         _emit(progress_callback, "step_start", step="validate_result", context=context)
-        validated = self.validate_result(context, result_payload, tracer=tracer)
+        validated = self.validate_result(context, corrected.data["result"], tracer=tracer)
         _emit(progress_callback, "step_complete", step="validate_result", result=validated)
         result_artifact = artifact_store.write_result(validated.data["result"]) if artifact_store else None
         if result_artifact:

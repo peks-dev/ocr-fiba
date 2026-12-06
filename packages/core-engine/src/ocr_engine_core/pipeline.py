@@ -8,7 +8,8 @@ This module orchestrates the full FIBA scoresheet OCR pipeline:
 3. Image enhancement (Enhancer)
 4. Data extraction per section (Extractor)
 5. Output normalization (OutputBuilder)
-6. Validation (validation module)
+6. Cross-section correction (correction module)
+7. Validation (validation module)
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ _PIPELINE_STEPS: tuple[tuple[str, str], ...] = (
     ("enhance_sections", "Mejorando imágenes"),
     ("extract_sections", "Extrayendo datos..."),
     ("build_final_output", "Construyendo resultado final..."),
+    ("correct_result", "Corrigiendo datos con información de otras secciones..."),
     ("validate_result", "Ejecutando validación..."),
 )
 _STEP_INDEX = {name: index for index, (name, _) in enumerate(_PIPELINE_STEPS)}
@@ -147,6 +149,8 @@ class FibaOcrPipeline:
 
         print(f"[{index}/{_STEP_TOTAL}] {label}", file=sys.stderr)
 
+        if step == "correct_result":
+            print(f"  Modo de corrección: {self.config.correction_mode}", file=sys.stderr)
         if step == "validate_result":
             print(f"  Plugins activos: {self.validation_engine.active_plugins}", file=sys.stderr)
 
@@ -164,3 +168,7 @@ class FibaOcrPipeline:
         elif step == "enhance_sections":
             for name in result.data["enhanced"]:
                 print(f"  - {name}", file=sys.stderr)
+        elif step == "correct_result":
+            for item in result.data["result"].get("corrections", []):
+                state = "aplicada" if item.get("applied") else "sugerida"
+                print(f"  - [{state}] {item.get('field')}: {item.get('original')} -> {item.get('corrected')}", file=sys.stderr)

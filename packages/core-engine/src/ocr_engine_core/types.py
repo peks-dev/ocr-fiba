@@ -20,6 +20,7 @@ OrientationMode = Literal["on_demand", "always", "off"]
 OrientationProvider = Literal["openrouter", "gemini", "cropper"]
 OrientationAngle = Literal[0, 90, 180, 270]
 OrientationSource = Literal["gemini_decision", "jev", "llm_fallback", "none"]
+CorrectionMode = Literal["off", "suggest", "apply"]
 
 
 def new_run_id() -> str:

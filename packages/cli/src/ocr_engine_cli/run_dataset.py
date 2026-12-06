@@ -100,6 +100,12 @@ def main():
              "Default: 0.7 (enabled). Use --gamma 1.0 to disable.",
     )
     parser.add_argument(
+        "--correction-mode",
+        choices=["off", "suggest", "apply"],
+        default=None,
+        help="Corrección por inferencia entre secciones (default: apply u OCR_CORRECTION_MODE).",
+    )
+    parser.add_argument(
         "--cropper",
         choices=["interfaze", "gemini", "glm", "docstrange", "qubrid", "openrouter"],
         default=None,
@@ -165,6 +171,7 @@ def main():
         validation_plugins="all",
         grid_removal=args.grid_removal or False,
         gamma=args.gamma if args.gamma is not None else 0.7,
+        **({"correction_mode": args.correction_mode} if args.correction_mode else {}),
     )
 
     pipeline = FibaOcrPipeline(config)

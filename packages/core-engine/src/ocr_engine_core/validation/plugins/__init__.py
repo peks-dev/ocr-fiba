@@ -17,6 +17,7 @@ from .core import (
     EntryAndFoulsConsistencyPlugin,
     IllegibleMarksPlugin,
     PreprocessFallbackPlugin,
+    AppliedCorrectionsPlugin,
 )
 
 register(QuarterSumsPlugin())
@@ -28,6 +29,7 @@ register(ProgressiveSequencePlugin())
 register(EntryAndFoulsConsistencyPlugin())
 register(IllegibleMarksPlugin())
 register(PreprocessFallbackPlugin())
+register(AppliedCorrectionsPlugin())
 
 # FIBA sport rules
 from .fiba_rules import PlayerFoulsPlugin, TeamFoulsPlugin

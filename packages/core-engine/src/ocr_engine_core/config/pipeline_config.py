@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 
 from ocr_engine_core.providers import ProviderType
-from ocr_engine_core.types import OrientationMode, OrientationProvider
+from ocr_engine_core.types import CorrectionMode, OrientationMode, OrientationProvider
 from ocr_engine_core.utils.image_utils import resolve_provider_api_key
 
 DEFAULT_CROPPER_PROVIDER: ProviderType = "openrouter"
@@ -26,12 +26,14 @@ DEFAULT_ORIENTATION_PROVIDER: OrientationProvider = "openrouter"
 DEFAULT_ORIENTATION_GEMINI_MODEL = "gemini-decision-1"
 DEFAULT_ORIENTATION_MODEL = "typesafe/jev-1.13"
 DEFAULT_ORIENTATION_CONFIDENCE_THRESHOLD = 0.80
+DEFAULT_CORRECTION_MODE: CorrectionMode = "apply"
 
 _REASONING_EFFORTS = frozenset({"max", "xhigh", "high", "medium", "low", "minimal", "none"})
 _REASONING_DISABLED_VALUES = frozenset({"off", "false", "disabled"})
 _NONE_VALUES = frozenset({"none", "off", "false", "disabled"})
 _PROVIDER_TYPES = frozenset({"interfaze", "gemini", "glm", "docstrange", "qubrid", "openrouter"})
 _ORIENTATION_MODES = frozenset({"on_demand", "always", "off"})
+_CORRECTION_MODES = frozenset({"off", "suggest", "apply"})
 _ORIENTATION_PROVIDERS = frozenset({"openrouter", "gemini", "cropper"})
 _ORIENTATION_DECISION_PROVIDERS = frozenset({"openrouter", "gemini"})
 _TRUE_BOOL_VALUES = frozenset({"1", "true", "yes", "on"})
@@ -190,6 +192,17 @@ def resolve_orientation_mode(env_value: str | None = None) -> OrientationMode:
     if lowered in _ORIENTATION_MODES:
         return cast(OrientationMode, lowered)
     raise ValueError("OCR_ORIENTATION_MODE must be one of: on_demand, always, off")
+
+
+def resolve_correction_mode(env_value: str | None = None) -> CorrectionMode:
+    """Resolve ``OCR_CORRECTION_MODE`` (default: ``apply``)."""
+    raw = env_value if env_value is not None else os.environ.get("OCR_CORRECTION_MODE")
+    if raw is None or not raw.strip():
+        return DEFAULT_CORRECTION_MODE
+    lowered = raw.strip().lower()
+    if lowered in _CORRECTION_MODES:
+        return cast(CorrectionMode, lowered)
+    raise ValueError("OCR_CORRECTION_MODE must be one of: off, suggest, apply")
 
 
 def resolve_orientation_provider(env_value: str | None = None) -> OrientationProvider:
@@ -436,6 +449,14 @@ class PipelineConfig:
     # Examples: ["core_quarter_sums", "fiba_player_fouls", "referee_player_points_sum"]
     validation_plugins: list[str] | str | None = None
 
+    # === Correction Phase ===
+    # Cross-section inference of missing/misread fields (correction/ package):
+    #   "apply"   — apply high-certainty corrections, keeping originals in result.corrections (default)
+    #   "suggest" — only list proposed corrections; extracted data is left untouched
+    #   "off"     — skip the correction phase
+    # Default honors OCR_CORRECTION_MODE.
+    correction_mode: CorrectionMode = field(default_factory=resolve_correction_mode)
+
     # === API Keys (optional, auto-loaded from env) ===
     interfaze_api_key: str | None = None
     gemini_api_key: str | None = None
@@ -457,6 +478,11 @@ class PipelineConfig:
             raise ValueError(
                 f"orientation_mode inválido: {self.orientation_mode!r}. "
                 "Valores permitidos: on_demand, always, off"
+            )
+        if self.correction_mode not in _CORRECTION_MODES:
+            raise ValueError(
+                f"correction_mode inválido: {self.correction_mode!r}. "
+                "Valores permitidos: off, suggest, apply"
             )
         if self.orientation_provider not in _ORIENTATION_PROVIDERS:
             raise ValueError(
