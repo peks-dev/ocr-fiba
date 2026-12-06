@@ -50,8 +50,10 @@
                           or per-section SectionOverride providers; tracks TokenUsage.
 
 6. build_final_output  -> output_builder.build_final_output()
-                          Normalizes strings/diacritics, judge names, foul/entry flags, points from
-                          running score, and attaches meta (cropper, extractor, total_tokens, fallback).
+                          Normalizes strings/diacritics, judge names, foul/entry flags, canonical
+                          three_point counts, running-score points, independent per-team periods,
+                          per-player points_by_quarter & quarter_scoring_summary (quarter_breakdown.py),
+                          and attaches meta (cropper, extractor, total_tokens, fallback).
 
 7. validate_result     -> ValidationEngine.validate()
                           Runs selected plugins, attaches plugin-tagged validation_warnings,
