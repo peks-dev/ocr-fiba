@@ -1,10 +1,19 @@
+import {
+  ALL_QUARTERS,
+  QUARTER_SHORT_EN,
+  readPlayerShotCounts,
+  resolveTeamQuarterBreakdown,
+  type PointsByQuarter,
+} from "../../lib/quarter-breakdown";
 import type { DemoPlayer, OcrPlayer, OcrResult, OcrTeam, SavedSinglePlayerGame } from "./types";
 
 export function extractPlayers(result: OcrResult | null): DemoPlayer[] {
   if (!result) return [];
+  const breakdownA = resolveTeamQuarterBreakdown(result, "team_a").playersByIndex;
+  const breakdownB = resolveTeamQuarterBreakdown(result, "team_b").playersByIndex;
   return [
-    ...extractTeamPlayers(result.team_a, "team_a"),
-    ...extractTeamPlayers(result.team_b, "team_b"),
+    ...extractTeamPlayers(result.team_a, "team_a", breakdownA),
+    ...extractTeamPlayers(result.team_b, "team_b", breakdownB),
   ].sort((a, b) => b.totalPoints - a.totalPoints || a.name.localeCompare(b.name));
 }
 
@@ -45,6 +54,24 @@ export function formatFinalScore(result: OcrResult | null) {
 }
 
 export function getPlayerInsight(player: DemoPlayer) {
+  if (player.pointsByQuarter && player.totalPoints > 0) {
+    const q4 = player.pointsByQuarter.fourth.points;
+    if (q4 >= 6 && q4 >= player.totalPoints * 0.45) {
+      return `Clutch closer: scored ${q4} of ${player.totalPoints} pts in Q4.`;
+    }
+    let bestKey = ALL_QUARTERS[0];
+    let bestPts = 0;
+    for (const key of ALL_QUARTERS) {
+      const pts = player.pointsByQuarter[key]?.points || 0;
+      if (pts > bestPts) {
+        bestPts = pts;
+        bestKey = key;
+      }
+    }
+    if (bestPts > 0) {
+      return `Peak scoring came in ${QUARTER_SHORT_EN[bestKey]} (${bestPts} of ${player.totalPoints} pts).`;
+    }
+  }
   if (player.totalPoints >= 20) return "High-impact scoring game. Great candidate for tracking shot profile and usage.";
   if (player.totalPoints >= 10) return "Solid offensive contribution. Track consistency across the next games.";
   if (player.foulsCount >= 4) return "Watch foul control: staying available could improve minutes and rhythm.";
@@ -52,16 +79,25 @@ export function getPlayerInsight(player: DemoPlayer) {
   return "Save this game and add more sheets to build a useful trend line.";
 }
 
-function extractTeamPlayers(team: OcrTeam | null | undefined, teamKey: "team_a" | "team_b") {
+function extractTeamPlayers(
+  team: OcrTeam | null | undefined,
+  teamKey: "team_a" | "team_b",
+  pointsByQuarterList: (PointsByQuarter | null)[],
+) {
   const teamName = normalizeText(team?.name) || (teamKey === "team_a" ? "Team A" : "Team B");
-  return (team?.players || []).map((player, index) => toDemoPlayer(player, teamKey, teamName, index));
+  return (team?.players || []).map((player, index) =>
+    toDemoPlayer(player, teamKey, teamName, index, pointsByQuarterList[index] ?? null),
+  );
 }
 
-function toDemoPlayer(player: OcrPlayer, teamKey: "team_a" | "team_b", teamName: string, index: number): DemoPlayer {
-  const points = player.points || {};
-  const onePoint = toNumber(points.one_point);
-  const twoPoint = toNumber(points.two_point);
-  const threePoint = toNumber(points.tree_point ?? points.three_point);
+function toDemoPlayer(
+  player: OcrPlayer,
+  teamKey: "team_a" | "team_b",
+  teamName: string,
+  index: number,
+  pointsByQuarter: PointsByQuarter | null,
+): DemoPlayer {
+  const { one: onePoint, two: twoPoint, three: threePoint } = readPlayerShotCounts(player.points);
   const number = normalizeText(player.number) || "?";
   const name = normalizeText(player.name) || `Player #${number}`;
 
@@ -78,11 +114,8 @@ function toDemoPlayer(player: OcrPlayer, teamKey: "team_a" | "team_b", teamName:
     foulsCount: Array.isArray(player.fouls) ? player.fouls.length : 0,
     started: Boolean(player.started),
     entered: Boolean(player.entered),
+    pointsByQuarter,
   };
-}
-
-function toNumber(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
 function normalizeText(value: unknown) {

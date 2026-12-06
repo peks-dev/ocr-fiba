@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { ALL_QUARTERS, QUARTER_SHORT_EN, REGULATION_QUARTERS } from "../../lib/quarter-breakdown";
 import { formatDateLabel, playerSeries } from "./result-utils";
 import { readClubStore } from "./storage";
 import type { ClubStore } from "./types";
@@ -93,6 +94,20 @@ export function PlayersClient({ basePath = DEFAULT_BASE_PATH }: { basePath?: str
                   </div>
                 </div>
 
+                {totals.quarterAverages ? (
+                  <div className="rounded-card border border-border bg-elevated p-4 sm:p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-ink">Average scoring by quarter</p>
+                      <span className="text-xs text-muted">{totals.quarterAverages.gamesCount} games</span>
+                    </div>
+                    <div className="mt-3 grid grid-cols-4 gap-2">
+                      {REGULATION_QUARTERS.map((key) => (
+                        <MiniStat key={key} label={QUARTER_SHORT_EN[key]} value={totals.quarterAverages![key]} />
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
                 <div className="space-y-3">
                   {series.slice().reverse().map(({ game, stat }) => (
                     <div key={`${game.id}:${stat.number}`} className="rounded-card border border-border bg-elevated p-4">
@@ -108,6 +123,13 @@ export function PlayersClient({ basePath = DEFAULT_BASE_PATH }: { basePath?: str
                         <span className="rounded-full bg-surface px-3 py-1">2PT {stat.twoPoint}</span>
                         <span className="rounded-full bg-surface px-3 py-1">3PT {stat.threePoint}</span>
                         <span className="rounded-full bg-surface px-3 py-1">Fouls {stat.foulsCount}</span>
+                        {stat.pointsByQuarter
+                          ? ((stat.pointsByQuarter.extra?.points || 0) > 0 ? ALL_QUARTERS : REGULATION_QUARTERS).map((key) => (
+                              <span key={key} className="rounded-full bg-primary/15 px-3 py-1 font-semibold text-primary-deep tabular-nums">
+                                {QUARTER_SHORT_EN[key]} {stat.pointsByQuarter![key].points}
+                              </span>
+                            ))
+                          : null}
                       </div>
                     </div>
                   ))}
@@ -125,10 +147,24 @@ function computePlayerTotals(series: ReturnType<typeof playerSeries>) {
   const points = series.map((item) => item.stat.totalPoints);
   const fouls = series.map((item) => item.stat.foulsCount);
   const games = Math.max(series.length, 1);
+
+  const quarterGames = series.filter((item) => Boolean(item.stat.pointsByQuarter));
+  const quarterAverages =
+    quarterGames.length > 0
+      ? {
+          first: round(quarterGames.reduce((sum, item) => sum + (item.stat.pointsByQuarter?.first.points || 0), 0) / quarterGames.length),
+          second: round(quarterGames.reduce((sum, item) => sum + (item.stat.pointsByQuarter?.second.points || 0), 0) / quarterGames.length),
+          third: round(quarterGames.reduce((sum, item) => sum + (item.stat.pointsByQuarter?.third.points || 0), 0) / quarterGames.length),
+          fourth: round(quarterGames.reduce((sum, item) => sum + (item.stat.pointsByQuarter?.fourth.points || 0), 0) / quarterGames.length),
+          gamesCount: quarterGames.length,
+        }
+      : null;
+
   return {
     ppg: round(points.reduce((sum, value) => sum + value, 0) / games),
     fpg: round(fouls.reduce((sum, value) => sum + value, 0) / games),
     best: Math.max(...points, 0),
+    quarterAverages,
   };
 }
 
