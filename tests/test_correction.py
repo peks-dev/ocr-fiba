@@ -145,7 +145,18 @@ class BoxScoreFromProgressiveTest(unittest.TestCase):
 
         result, corrections = _run(raw)
 
-        self.assertEqual([c.field for c in corrections], ["team_a.players[1].points"])
+        self.assertEqual([c.field for c in corrections if c.applied], ["team_a.players[1].points"])
+        # Ana's two free throws are the candidates for Cris' missing one: listed, not applied.
+        suggestions = [c for c in corrections if not c.applied]
+        self.assertEqual({c.rule for c in suggestions}, {"progressive_player_from_box_score"})
+        self.assertEqual(
+            [(c.field, c.corrected, c.confidence) for c in suggestions],
+            [
+                ("progressive_score.team_a[2].player_number", "10", "low"),
+                ("progressive_score.team_a[8].player_number", "10", "low"),
+            ],
+        )
+        self.assertEqual(result["progressive_score"]["team_a"][2]["player_number"], "4")
         self.assertEqual(result["team_a"]["players"][0]["points"]["one_point"], 1)  # Ana untouched
         self.assertEqual(result["team_a"]["players"][2]["points"]["one_point"], 2)  # Cris untouched
         self.assertEqual(_warning_types(result).count("player_progressive_mismatch"), 2)
@@ -331,6 +342,159 @@ class FooterRulesTest(unittest.TestCase):
         self.assertIsNone(result["footer"]["winner"])
 
 
+def _applied(corrections: list[Correction]) -> list[Correction]:
+    return [c for c in corrections if c.applied]
+
+
+def _suggested(corrections: list[Correction]) -> list[Correction]:
+    return [c for c in corrections if not c.applied]
+
+
+class ProgressiveRunningScoreTest(unittest.TestCase):
+    def test_misread_mark_fixed_when_box_score_confirms_the_only_fit(self) -> None:
+        cases = {
+            "quarter_end": (4, 16, 10),  # 8 -> 16 -> 12 breaks two steps; 10 is the Q2 end mark
+            "last_mark": (8, 61, 16),    # last mark must equal the final score
+            "mid_quarter": (7, 51, 15),  # 14 or 15 fit the steps; only 15 matches Bea's box score
+        }
+        for label, (index, misread, expected) in cases.items():
+            with self.subTest(label):
+                raw = _raw_game()
+                raw["progressive_score"]["team_a"][index]["running_score"] = misread
+
+                result, corrections = _run(raw)
+
+                self.assertEqual([c.rule for c in _applied(corrections)], ["progressive_running_score_from_neighbors"])
+                self.assertEqual(corrections[0].field, f"progressive_score.team_a[{index}].running_score")
+                self.assertEqual((corrections[0].original, corrections[0].corrected), (misread, expected))
+                self.assertEqual(corrections[0].confidence, "high")
+                self.assertEqual(result["progressive_score"]["team_a"][index]["running_score"], expected)
+                self.assertEqual(result["team_a"]["quarter_scoring_summary"]["status"], "complete")
+                self.assertEqual(result["match_status"], "success")
+
+    def test_unconfirmed_single_fit_is_only_suggested(self) -> None:
+        raw = _raw_game()
+        raw["progressive_score"]["team_a"][4]["running_score"] = 16
+        raw["team_a"]["players"][1]["points"]["two_point"] = 5  # box score no longer adds up
+
+        result, corrections = _run(raw)
+
+        progressive = [c for c in corrections if c.rule == "progressive_running_score_from_neighbors"]
+        self.assertEqual([(c.corrected, c.confidence, c.applied) for c in progressive], [(10, "medium", False)])
+        self.assertEqual(result["progressive_score"]["team_a"][4]["running_score"], 16)
+        self.assertNotIn("auto_correction", _warning_types(result))
+        self.assertEqual(result["match_status"], "needs_review")
+
+    def test_several_fits_without_box_score_are_low_alternatives(self) -> None:
+        raw = _raw_game()
+        raw["progressive_score"]["team_a"][7]["running_score"] = 51
+        raw["team_a"]["players"][1]["points"]["two_point"] = 5
+
+        result, corrections = _run(raw)
+
+        progressive = [c for c in corrections if c.rule == "progressive_running_score_from_neighbors"]
+        self.assertEqual([(c.corrected, c.confidence) for c in progressive], [(14, "low"), (15, "low")])
+        self.assertEqual([c.evidence["option"] for c in progressive], [1, 2])
+        self.assertEqual(result["progressive_score"]["team_a"][7]["running_score"], 51)
+
+
+class ProgressivePlayerTest(unittest.TestCase):
+    def test_unreadable_number_goes_to_the_only_player_missing_that_shot(self) -> None:
+        raw = _raw_game()
+        raw["progressive_score"]["team_a"][1]["player_number"] = None  # Bea's first 2-pointer
+
+        result, corrections = _run(raw)
+
+        self.assertEqual([c.rule for c in _applied(corrections)], ["progressive_player_from_box_score"])
+        self.assertEqual(corrections[0].field, "progressive_score.team_a[1].player_number")
+        self.assertEqual((corrections[0].original, corrections[0].corrected), (None, "7"))
+        self.assertEqual(result["progressive_score"]["team_a"][1]["player_number"], "7")
+        self.assertEqual(result["match_status"], "success")
+
+    def test_mark_credited_to_a_player_without_that_shot_is_moved(self) -> None:
+        raw = _raw_game()
+        raw["progressive_score"]["team_a"][2]["player_number"] = "7"  # Cris' free throw read as Bea's
+
+        result, corrections = _run(raw)
+
+        self.assertEqual([(c.field, c.original, c.corrected) for c in _applied(corrections)],
+                         [("progressive_score.team_a[2].player_number", "7", "10")])
+        self.assertEqual(result["match_status"], "success")
+
+    def test_two_players_missing_the_same_shot_give_low_alternatives(self) -> None:
+        raw = _raw_game()
+        raw["progressive_score"]["team_a"][2]["player_number"] = None  # Cris' free throw
+        raw["progressive_score"]["team_a"][8]["player_number"] = None  # Ana's free throw
+
+        result, corrections = _run(raw)
+
+        self.assertEqual(_applied(corrections), [])
+        self.assertEqual(
+            [(c.field, c.corrected, c.confidence) for c in corrections],
+            [
+                ("progressive_score.team_a[2].player_number", "4", "low"),
+                ("progressive_score.team_a[2].player_number", "10", "low"),
+                ("progressive_score.team_a[8].player_number", "4", "low"),
+                ("progressive_score.team_a[8].player_number", "10", "low"),
+            ],
+        )
+        self.assertIsNone(result["progressive_score"]["team_a"][2]["player_number"])
+
+
+class ProgressiveMissingMarkTest(unittest.TestCase):
+    def test_single_fitting_insertion_is_a_medium_suggestion(self) -> None:
+        raw = _raw_game()
+        del raw["progressive_score"]["team_a"][6]  # Cris' free throw at 13: Bea's 15 now reads as a triple
+
+        result, corrections = _run(raw)
+
+        self.assertEqual(len(corrections), 1)
+        suggestion = corrections[0]
+        self.assertEqual(suggestion.rule, "progressive_missing_mark_from_box_score")
+        self.assertEqual((suggestion.field, suggestion.confidence, suggestion.applied),
+                         ("progressive_score.team_a[6]", "medium", False))
+        self.assertEqual(suggestion.corrected, {"player_number": "10", "running_score": 13})
+        self.assertEqual(suggestion.evidence["following_mark"]["points_after"], 2)
+        self.assertEqual(len(result["progressive_score"]["team_a"]), 8)
+        self.assertEqual(result["match_status"], "needs_review")
+
+    def test_several_fitting_positions_are_low_alternatives(self) -> None:
+        raw = _raw_game()
+        raw["team_b"]["players"] = [
+            _player("Eva", "5", two=1, three=1),  # 5 pts
+            _player("Flor", "8", one=2),          # 2 pts
+        ]
+        # Real marks: #8 1, #5 4, #8 5, #5 7. Flor's free throw at 5 was not read,
+        # so Eva's last basket reads as a triple and either Eva triple could hide it.
+        raw["progressive_score"]["team_b"] = [
+            {"player_number": "8", "running_score": 1},
+            {"player_number": "5", "running_score": 4},
+            {"player_number": "5", "running_score": 7},
+        ]
+        raw["footer"]["final_score"]["team_b"] = 7
+        raw["footer"]["quarters"] = _quarters((5, 5, 3, 3), (4, 3, 0, 0))
+
+        _, corrections = _run(raw)
+
+        self.assertEqual(
+            [(c.corrected, c.confidence) for c in corrections],
+            [
+                ({"player_number": "8", "running_score": 2}, "low"),
+                ({"player_number": "8", "running_score": 5}, "low"),
+            ],
+        )
+
+
+class _MisbehavingSuggestionRule(CorrectionRule):
+    name = "misbehaving"
+    description = "Writes data but only reports a low-confidence suggestion"
+
+    def apply(self, data: dict[str, Any]) -> list[Correction]:
+        data["team_a"]["name"] = "overwritten"
+        return [Correction(rule=self.name, field="team_a.name", original="panteras",
+                           corrected="overwritten", message="test", confidence="low")]
+
+
 class _ExplodingRule(CorrectionRule):
     name = "exploding"
     description = "Mutates data, then fails"
@@ -378,6 +542,13 @@ class CorrectionEngineModesTest(unittest.TestCase):
         self.assertEqual([e["rule"] for e in outcome.rule_errors], ["exploding"])
         self.assertEqual(outcome.result["team_a"]["name"], "panteras")
         self.assertEqual(outcome.applied_count, 1)
+
+    def test_suggestion_only_rule_cannot_change_data(self) -> None:
+        engine = CorrectionEngine(mode="apply", rules=[_MisbehavingSuggestionRule(), *default_rules()])
+        outcome = engine.correct(_built(self._misread()))
+
+        self.assertEqual(outcome.result["team_a"]["name"], "panteras")
+        self.assertEqual([c.applied for c in outcome.corrections], [False, True])
 
     def test_invalid_mode_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
