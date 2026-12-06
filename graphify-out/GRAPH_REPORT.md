@@ -1,16 +1,16 @@
 # Graph Report - ocr-engine  (2026-12-05)
 
 ## Corpus Check
-- 262 files · ~119,617 words
+- 263 files · ~123,974 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2311 nodes · 5573 edges · 121 communities (112 shown, 9 thin omitted)
-- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 481 edges (avg confidence: 0.52)
+- 2359 nodes · 5725 edges · 121 communities (112 shown, 9 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 481 edges (avg confidence: 0.52)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3f032dfa`
+- Built from commit: `be7cb466`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -163,16 +163,16 @@
 ## Communities (121 total, 9 thin omitted)
 
 ### Community 0 - "Result-Utils"
-Cohesion: 0.05
-Nodes (61): CaptureClient(), INITIAL_STORE, hasRosterNameMatch(), initials(), levenshtein(), NameMatch, nameSimilarity(), partialTokenScore() (+53 more)
+Cohesion: 0.06
+Nodes (64): CaptureClient(), INITIAL_STORE, findBestRosterNameMatch(), hasRosterNameMatch(), initials(), levenshtein(), NameMatch, nameSimilarity() (+56 more)
 
 ### Community 1 - "Extractor"
 Cohesion: 0.12
 Nodes (28): FooterMarkdownParseError, _is_separator(), _is_table_header(), _map_period(), parse_footer_markdown(), _parse_int_or_null(), _parse_text_or_null(), ValueError (+20 more)
 
 ### Community 2 - "Stats-Utils"
-Cohesion: 0.07
-Nodes (40): CaptureClient(), StepState, HistoryClient(), ProgressClient(), createSavedGame(), extractPlayers(), extractTeamPlayers(), formatFinalScore() (+32 more)
+Cohesion: 0.17
+Nodes (12): ProgressClient(), average(), computeSummary(), computeTrend(), GamesPeriod, PERIOD_OPTIONS, PeriodSummary, roundOneDecimal() (+4 more)
 
 ### Community 3 - "Output Builder"
 Cohesion: 0.13
@@ -183,12 +183,12 @@ Cohesion: 0.07
 Nodes (22): Seven-Phase FIBA OCR Pipeline Flow, Future, run_links(), Any, Path, Execute OCR runs and update filesystem-backed status., Submit a local/preview run without holding the HTTP response open., RunExecutor (+14 more)
 
 ### Community 5 - "Rate Limit"
-Cohesion: 0.08
-Nodes (17): create_app(), _load_project_env(), Load .env from cwd or the repository root without overriding env vars., client_key(), JSONResponse, rate_limit_unavailable_response(), rate_limited_response(), Sliding-window limiter for run creation, keyed per token. A limit of 0 disables (+9 more)
+Cohesion: 0.09
+Nodes (14): create_app(), _load_project_env(), Load .env from cwd or the repository root without overriding env vars., client_key(), is_run_creation(), Sliding-window limiter for run creation, keyed per token. A limit of 0 disables, Bucket key per bearer token (hashed, never stored in clear); falls back to clien, Prefer a per-account bucket so a session JWT and that account's ocr_live_ keys s (+6 more)
 
 ### Community 6 - "Api"
-Cohesion: 0.10
-Nodes (34): AccountKeysPanel(), KeyStatusChip(), NewApiKeyBanner(), ApiKeysPanel(), AccountRecord, ApiEnvelope, apiFetch(), ApiKeyRecord (+26 more)
+Cohesion: 0.14
+Nodes (22): ApiEnvelope, apiFetch(), buildHeaders(), canRetryRequest(), createAccountApiKey(), deleteAccountApiKey(), deleteApiKey(), extractApiError() (+14 more)
 
 ### Community 7 - "Package"
 Cohesion: 0.05
@@ -200,47 +200,47 @@ Nodes (27): FastAPI, forbidden_response(), is_auth_exempt(), JSONResponse, extra
 
 ### Community 9 - "FastAPI App & Auth Docs"
 Cohesion: 0.07
-Nodes (22): create_rate_limit_store(), is_run_creation(), MemoryRateLimitStore, parse_consume_rate_limit_payload(), Any, Exception, Path, RateLimitBackendError (+14 more)
+Nodes (25): create_rate_limit_store(), MemoryRateLimitStore, parse_consume_rate_limit_payload(), Any, Exception, JSONResponse, Path, rate_limit_unavailable_response() (+17 more)
 
 ### Community 10 - "Test Provider Http Base"
-Cohesion: 0.08
-Nodes (43): OrientationAngle, OrientationSource, _build_gemini_decision_payload(), _build_jev_payload(), _call_gemini_decisions(), _call_jev_decisions(), _call_llm_fallback(), detect_and_fix_orientation() (+35 more)
+Cohesion: 0.11
+Nodes (31): OrientationSource, _build_gemini_decision_payload(), _build_jev_payload(), _call_gemini_decisions(), _call_jev_decisions(), _evaluate_decision(), _orientation_questions(), OrientationDecision (+23 more)
 
 ### Community 11 - "Interfaze"
-Cohesion: 0.11
-Nodes (25): PipelineError, ProviderAuthError, ProviderConnectionError, ProviderError, ProviderRateLimitError, ProviderServerError, ProviderTimeoutError, Excepción base y jerarquía para el OCR Engine.  Toda excepción del engine hereda (+17 more)
+Cohesion: 0.12
+Nodes (21): ProviderAuthError, ProviderConnectionError, ProviderError, ProviderRateLimitError, ProviderServerError, ProviderTimeoutError, Excepción base y jerarquía para el OCR Engine.  Toda excepción del engine hereda, Error originado en un provider de IA externo. (+13 more)
 
 ### Community 12 - "Http Base"
-Cohesion: 0.10
-Nodes (15): HttpJsonProvider, Any, Path, Sleep ``BACKOFF_BASE * 2**(attempt-1)`` (capped) plus jitter., Encode an image as raw base64 (no data URI prefix)., Strip markdown code fences (```json ... ```) wrapped around JSON., Parse content as JSON, tolerating code fences; fall back to raw_text., Extract usage from an OpenAI-compatible ``usage`` object. (+7 more)
+Cohesion: 0.09
+Nodes (17): HttpJsonProvider, Any, Path, Sleep ``BACKOFF_BASE * 2**(attempt-1)`` (capped) plus jitter., Encode an image as a base64 ``data:`` URI., Encode an image as raw base64 (no data URI prefix)., Strip markdown code fences (```json ... ```) wrapped around JSON., Parse content as JSON, tolerating code fences; fall back to raw_text. (+9 more)
 
 ### Community 13 - "Plugins Core"
 Cohesion: 0.12
 Nodes (20): normalize_jersey_number(), Normalize a player jersey number to a trimmed string, or None when absent., DuplicateNumbersPlugin, EntryAndFoulsConsistencyPlugin, GhostPlayersPlugin, _player_shot_counts(), _player_table_points(), PlayerVsProgressivePlugin (+12 more)
 
 ### Community 14 - "Core Pipeline Docs"
-Cohesion: 0.24
-Nodes (8): _is_red_rgb(), _make_marked_upright_rgb(), _mock_jev_http_response(), ndarray, Path, Unit and integration tests for automatic EXIF + 0/90/180/270 orientation support, Create a white portrait RGB image with a bright red square in the top-left corne, ToolboxOrientationIntegrationTest
+Cohesion: 0.19
+Nodes (8): normalize_exif_orientation(), Materialize EXIF orientation into real pixels and save without EXIF tags.      A, _is_red_rgb(), _make_marked_upright_rgb(), ndarray, Path, Create a white portrait RGB image with a bright red square in the top-left corne, ToolboxOrientationIntegrationTest
 
 ### Community 15 - "Test Api"
 Cohesion: 0.09
-Nodes (19): FileResponse, ge, le, is_authorized(), delete_run(), get_run(), get_run_artifact(), get_run_result() (+11 more)
+Nodes (18): FileResponse, ge, le, is_authorized(), delete_run(), get_run(), get_run_artifact(), get_run_result() (+10 more)
 
 ### Community 16 - "Reconcile-Utils"
-Cohesion: 0.17
-Nodes (26): collectSuspiciousProgressiveIndices(), FooterScoreSection(), HeaderSection(), matchWinner(), ProgressiveScoreSection(), QUARTERS, SectionProps, TeamFoulsSection() (+18 more)
+Cohesion: 0.13
+Nodes (35): collectSuspiciousProgressiveIndices(), FooterScoreSection(), formatLeaders(), formatUnassignedReasons(), GameFlowCard(), HeaderSection(), matchWinner(), ProgressiveScoreSection() (+27 more)
 
 ### Community 17 - "Test Api"
-Cohesion: 0.17
-Nodes (7): PipelineConfig, Configuration object that defines which model/provider to use     for each phase, detect_orientation(), Detect the clockwise rotation (0/90/180/270) needed to make a sheet upright., _FakeProvider, GeminiDecisionOrientationTest, OrientationDetectorClientTest
+Cohesion: 0.29
+Nodes (6): detect_orientation(), Detect the clockwise rotation (0/90/180/270) needed to make a sheet upright., _FakeProvider, GeminiDecisionOrientationTest, _mock_jev_http_response(), OrientationDetectorClientTest
 
 ### Community 18 - "Tsconfig"
 Cohesion: 0.07
 Nodes (28): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+20 more)
 
 ### Community 19 - "Exceptions"
-Cohesion: 0.13
-Nodes (11): ConfigurationError, InputError, OcrEngineError, Any, Exception, Serializar al formato de respuesta de error estandarizado., Error en la configuración del pipeline (.env, providers, API keys)., Error con la imagen de entrada (no existe, corrupta, formato inválido). (+3 more)
+Cohesion: 0.11
+Nodes (13): ConfigurationError, InputError, OcrEngineError, PipelineError, Any, Exception, Serializar al formato de respuesta de error estandarizado., Error en la configuración del pipeline (.env, providers, API keys). (+5 more)
 
 ### Community 20 - "Runs"
 Cohesion: 0.39
@@ -252,19 +252,19 @@ Nodes (6): OcrApiClient, Any, Response, Session, HTTP client used by the remote 
 
 ### Community 22 - "Test Hardening"
 Cohesion: 0.12
-Nodes (28): BaseModel, File, Form, engine_error_response(), error_response(), Any, HTTPException, apply_server_defaults() (+20 more)
+Nodes (27): BaseModel, File, Form, engine_error_response(), error_response(), Any, HTTPException, apply_server_defaults() (+19 more)
 
 ### Community 23 - "Docstrange"
-Cohesion: 0.09
-Nodes (19): Any, Path, Perform a completion on an image.          If schema is provided, uses structure, Detect bounding boxes in an image (used for section cropping).          Args:, Represents token usage from a model call., Build TokenUsage from another TokenUsage, ProviderUsage, dict, or None., TokenUsage, DocstrangeProvider (+11 more)
+Cohesion: 0.13
+Nodes (14): Represents token usage from a model call., TokenUsage, DocstrangeProvider, Any, Path, Extract token usage from DocStrange response., Parse the DocStrange API response into a structured dict., Perform a completion on an image.          If schema is provided, uses JSON outp (+6 more)
 
 ### Community 24 - "MCP Auth Verifier"
 Cohesion: 0.14
 Nodes (6): AccessToken, McpTokenVerifier, Accept the static MCP_AUTH_TOKEN or a validated ``ocr_live_`` API key.      ``oc, McpTokenVerifierTest, McpHardeningPhase3Test, TokenVerifier
 
 ### Community 25 - "Cropper"
-Cohesion: 0.09
-Nodes (31): Cropper, Any, Path, Sub-crop team fouls from already-cropped team sections.          For each team (, Detect team-fouls bounding box for one team with automatic fallback., Detect the team-fouls bounding box for one team (network-bound)., Validate and normalize a list of detected bounding boxes., Validate a single team fouls bounding box. (+23 more)
+Cohesion: 0.06
+Nodes (52): Cropper, Any, Path, Core Cropper — Model-agnostic section detection, validation, and cropping.  This, Sub-crop team fouls from already-cropped team sections.          For each team (, Detect team-fouls bounding box for one team with automatic fallback., Detect the team-fouls bounding box for one team (network-bound)., Validate and normalize a list of detected bounding boxes. (+44 more)
 
 ### Community 26 - "Test Mcp Auth"
 Cohesion: 0.14
@@ -279,20 +279,20 @@ Cohesion: 0.15
 Nodes (18): Validation Engine — orchestrates plugin execution and determines match status., Args:             plugins: List of plugin names, "all" for every registered plug, Validation plugin system for FIBA scoresheet OCR.  Architecture: - base: Validat, get(), get_all(), get_by_category(), get_core_names(), get_names() (+10 more)
 
 ### Community 29 - "Toolbox"
-Cohesion: 0.24
-Nodes (13): _emit(), OcrToolbox, Any, Composable OCR operations with structured results and tracing., Collects step traces and persists them as JSON., RunTracer, Execution context shared by tool-layer operations., Structured response returned by each engine tool operation. (+5 more)
+Cohesion: 0.21
+Nodes (15): _emit(), OcrToolbox, Any, Path, Composable OCR operations with structured results and tracing., Collects step traces and persists them as JSON., RunTracer, Execution context shared by tool-layer operations. (+7 more)
 
 ### Community 30 - "Sections"
-Cohesion: 0.16
-Nodes (17): readDraft(), pluginsFromWarnings(), ReconcileClient(), ReconcileSectionEditor(), buildSheetSections(), firstActionableSection(), nextSectionId(), SECTION_ORDER (+9 more)
+Cohesion: 0.11
+Nodes (25): writeDraft(), DEFAULT_REFEREE_PLUGIN_IDS, pluginLabel(), REFEREE_PLUGINS, RefereePlugin, pluginsFromWarnings(), ReconcileClient(), ReconcileSectionEditor() (+17 more)
 
 ### Community 31 - "Ui"
 Cohesion: 0.16
-Nodes (13): buildSubmissionPayload(), formatFinalScore(), gameTitle(), text(), buildPreview(), SubmitClient(), IssueSeverity, EmptyState() (+5 more)
+Nodes (13): readDraft(), buildSubmissionPayload(), formatFinalScore(), gameTitle(), text(), buildPreview(), SubmitClient(), IssueSeverity (+5 more)
 
 ### Community 32 - "Tsconfig.Test"
 Cohesion: 0.09
-Nodes (21): compilerOptions, incremental, isolatedModules, module, moduleResolution, noEmit, outDir, target (+13 more)
+Nodes (22): compilerOptions, incremental, isolatedModules, module, moduleResolution, noEmit, outDir, target (+14 more)
 
 ### Community 33 - "Server"
 Cohesion: 0.13
@@ -307,16 +307,16 @@ Cohesion: 0.16
 Nodes (10): ArtifactStore, _guess_image_mime_type(), Any, Path, Small filesystem-backed artifact registry for one run., Copy the source image into the run input directory., Write the final engine result to the run result path., Artifact (+2 more)
 
 ### Community 36 - "Account"
-Cohesion: 0.14
-Nodes (21): POST(), getSafeNextPath(), LoginPayload, POST(), QuickstartPage(), Home(), TestLayout(), Account (+13 more)
+Cohesion: 0.18
+Nodes (17): POST(), getSafeNextPath(), LoginPayload, POST(), Home(), Account, AccountLookupResult, AccountRole (+9 more)
 
 ### Community 37 - "Test Mcp Client"
 Cohesion: 0.20
 Nodes (4): FakeResponse, FakeSession, OcrApiClientTest, Any
 
 ### Community 38 - "Enhancer"
-Cohesion: 0.16
-Nodes (13): findBestRosterNameMatch(), normalizePlayerName(), formatFileSize(), buttonLabel(), CaptureClient(), writeDraft(), DEFAULT_REFEREE_PLUGIN_IDS, pluginLabel() (+5 more)
+Cohesion: 0.14
+Nodes (13): ACCEPTED_IMAGE_TYPES, CheckIcon(), extractRunError(), formatFileSize(), RunStatusBadge(), UploadIcon(), buttonLabel(), CaptureClient() (+5 more)
 
 ### Community 39 - "Fiba Rules"
 Cohesion: 0.18
@@ -347,12 +347,12 @@ Cohesion: 0.36
 Nodes (7): destinationForMiddlewareAccount(), getAccountForUser(), matchesPrefix(), MiddlewareAccount, updateSession(), config, middleware()
 
 ### Community 46 - "Ocr Engine Core Types"
-Cohesion: 0.17
-Nodes (6): Get the API key for the cropper provider., Get the API key for the extractor provider., Resolve the API key for a given provider., Get the API key for a section override provider., Return ``(provider, model, api_key)`` for cropper fallback when usable., Return ``(provider, model, api_key, reasoning)`` for extractor fallback.
+Cohesion: 0.09
+Nodes (13): PipelineConfig, Override the default extractor for a specific section., Configuration object that defines which model/provider to use     for each phase, Get the API key for the cropper provider., Get the API key for the extractor provider., Resolve the API key for a given provider., Get the override for a section, if any., Get the API key for a section override provider. (+5 more)
 
 ### Community 47 - "Referee Demo Types"
-Cohesion: 0.13
-Nodes (14): ConfidenceLevel, ConfidenceSectionKey, ConfidenceSummary, OcrFooter, OcrPlayer, OcrTeam, PlayerPoints, ProgressiveEvent (+6 more)
+Cohesion: 0.11
+Nodes (23): AirtableConfig, AirtableRecord, airtableUrl(), GET(), notConfigured(), POST(), readConfig(), LeagueValidationResult (+15 more)
 
 ### Community 48 - "Test Grid Removal"
 Cohesion: 0.21
@@ -371,8 +371,8 @@ Cohesion: 0.13
 Nodes (9): GeminiProvider, Any, Path, Extract non-thought text content from a Gemini response., Attempt to repair truncated JSON by removing incomplete values and closing struc, Provider for Google Gemini models (via Google AI Studio)., Map model family + reasoning effort to Gemini ``thinkingConfig``., Apply a safe output token floor when thinking tokens share ``maxOutputTokens``. (+1 more)
 
 ### Community 52 - "Nav"
-Cohesion: 0.25
-Nodes (6): AdminLayout(), AccountRole, adminLinks, AssignedDemo, Nav(), testerLinks
+Cohesion: 0.22
+Nodes (9): AdminLayout(), TestLayout(), AccountRole, adminLinks, AssignedDemo, Nav(), testerLinks, requireAdminAccount() (+1 more)
 
 ### Community 53 - "Club Layout"
 Cohesion: 0.17
@@ -383,24 +383,24 @@ Cohesion: 0.21
 Nodes (14): cell_has_ink(), create_ink_masks(), detect_row_positions(), evaluate(), extract_progressive_score(), main(), ndarray, Path (+6 more)
 
 ### Community 55 - "Tracing"
-Cohesion: 0.15
-Nodes (8): _is_path_within(), Path, Return True if ``path`` resolves inside ``parent``., new_run_id(), Path, Create a compact, sortable-enough run identifier for local executions., FakeToolbox, CoreContractsTest
+Cohesion: 0.13
+Nodes (10): _sum_usage(), new_run_id(), ProviderUsage, Path, Create a compact, sortable-enough run identifier for local executions., Usage reported by a model/provider call., Aggregate multiple ``ProviderUsage`` records, joining distinct providers/models., FakeToolbox (+2 more)
 
 ### Community 56 - "Plugins"
 Cohesion: 0.25
 Nodes (12): DocsLinksTest, extract_heading_anchors(), extract_relative_targets(), github_slug(), iter_markdown_files(), Path, Return tracked/source Markdown files outside ignored/generated directories., Return lines outside fenced code blocks. (+4 more)
 
 ### Community 57 - "Validation"
-Cohesion: 0.28
-Nodes (14): computeReconciliation(), ENGINE_WARNING_TITLES, engineTitle(), finalScore(), normalize(), normalizeSeverity(), playerPointsSum(), quarterLabel() (+6 more)
+Cohesion: 0.25
+Nodes (15): computeReconciliation(), ENGINE_WARNING_TITLES, engineTitle(), finalScore(), normalize(), normalizeSeverity(), playerPointsSum(), quarterLabel() (+7 more)
 
 ### Community 58 - "Tracing"
-Cohesion: 0.43
-Nodes (3): Any, Convert engine values to plain JSON-compatible structures., to_jsonable()
+Cohesion: 0.11
+Nodes (26): ALL_QUARTERS, computeTeamQuarterBreakdown(), createEmptyPointsByQuarter(), emptyBucket(), emptyUnassignedByQuarter(), emptyUnassignedReasons(), expectedTeamTotal(), extractTeamRegulationQuarters() (+18 more)
 
 ### Community 59 - "FibaOcrPipeline Orchestrator"
 Cohesion: 0.17
-Nodes (9): packages/core-engine/AGENTS.md (Core Guardrails Stub), FibaOcrPipeline, Any, Path, Save the result JSON to a file., Pipeline completo para procesar hojas de anotación FIBA.     Usa la arquitectura, Run the full pipeline on a FIBA scoresheet image.          Args:             ima, Canonical runs/<run_id>/ Layout & RunTracer.step Contract (+1 more)
+Nodes (7): FibaOcrPipeline, Any, Path, Save the result JSON to a file., Pipeline completo para procesar hojas de anotación FIBA.     Usa la arquitectura, Run the full pipeline on a FIBA scoresheet image.          Args:             ima, Build TokenUsage from another TokenUsage, ProviderUsage, dict, or None.
 
 ### Community 60 - "Invite-Setup-Card"
 Cohesion: 0.19
@@ -423,28 +423,28 @@ Cohesion: 0.13
 Nodes (8): Internal singleton-style registry for validation plugins., Register a validation plugin. Overwrites if name already exists., Get a plugin by name, or None if not found., Get all registered plugins., Get all plugins in a given category., Get all registered plugin names., Get names of all core plugins (useful as default)., _Registry
 
 ### Community 66 - "load_schema"
-Cohesion: 0.33
-Nodes (3): _exception_to_dict(), Any, _timestamp_iso()
+Cohesion: 0.15
+Nodes (9): _exception_to_dict(), Any, _timestamp_iso(), _duration_ms(), Any, Audit record for one engine step., Convert engine values to plain JSON-compatible structures., StepTrace (+1 more)
 
 ### Community 67 - "League-Store"
 Cohesion: 0.26
 Nodes (8): LeagueClient(), createSubmission(), errorText(), LeagueStoreError, listSubmissions(), safeJson(), LeagueRecord, Panel()
 
 ### Community 68 - "Pipeline Config"
-Cohesion: 0.14
-Nodes (13): Helpers for recording OCR run artifacts., FibaOcrPipeline — Complete pipeline orchestrator (model-agnostic).  This module, Agent-ready tool layer for the FIBA OCR engine.  The toolbox exposes atomic oper, Trace recording for OCR engine runs., _sum_usage(), _duration_ms(), ProviderUsage, Shared contracts for the OCR engine tool layer.  These types are intentionally l (+5 more)
+Cohesion: 0.15
+Nodes (11): Helpers for recording OCR run artifacts., detect_and_fix_orientation(), Detect orientation and deterministically rotate ``image_path`` if needed., FibaOcrPipeline — Complete pipeline orchestrator (model-agnostic).  This module, _is_path_within(), Agent-ready tool layer for the FIBA OCR engine.  The toolbox exposes atomic oper, Return True if ``path`` resolves inside ``parent``., Trace recording for OCR engine runs. (+3 more)
 
 ### Community 69 - "GlmProvider"
-Cohesion: 0.09
-Nodes (20): ProviderInvalidResponseError, El provider devolvió una respuesta que no se puede interpretar., GlmProvider, Any, Path, GLM (Z.AI) provider implementation via Chat Completion API.  Uses the OpenAI-com, Provider for Z.AI VLM models (GLM-5V-Turbo, GLM-4.6V, etc.)     via the OpenAI-c, Extract ``choices[0].message.content`` from an OpenAI-style response.          R (+12 more)
+Cohesion: 0.07
+Nodes (29): ProviderInvalidResponseError, El provider devolvió una respuesta que no se puede interpretar., Core Extractor — Model-agnostic structured extraction from FIBA sections.  This, Prompts detallados para extracción de secciones de hojas FIBA. Migrados desde ex, Base abstraction for AI model providers.  This module defines the common interfa, Gemini provider implementation via Google Generative AI., GlmProvider, Any (+21 more)
 
 ### Community 70 - "resolve_default_extractor_reasoning"
-Cohesion: 0.19
-Nodes (12): map_model_for_provider(), normalize_provider_name(), ProviderType, Resolve the default extractor provider/model from overrides or env vars.      Re, Resolve an optional provider env var (normalizing ``google`` -> ``gemini``)., Map a primary model name onto an equivalent model slug for ``target_provider``., Normalize and resolve provider/model/reasoning fallback settings., Normalize provider aliases (e.g. ``'google'`` -> ``'gemini'``) to canonical name (+4 more)
+Cohesion: 0.10
+Nodes (19): ModelProvider, ABC, Any, Path, Perform a completion on an image.          If schema is provided, uses structure, Detect bounding boxes in an image (used for section cropping).          Args:, Abstract base class for all model providers.      Each provider (Interfaze, Gemi, build_dual_provider_error() (+11 more)
 
 ### Community 71 - "GeminiDefaultsAndWiringTest"
-Cohesion: 0.22
-Nodes (4): Override the default extractor for a specific section., Get the override for a section, if any., SectionOverride, GeminiDefaultsAndWiringTest
+Cohesion: 0.32
+Nodes (7): OrientationAngle, _call_llm_fallback(), _parse_llm_rotation(), _parse_rotation_angle(), Parse a clockwise rotation angle (0, 90, 180, or 270) from int or string., Extract a valid clockwise rotation angle from a structured completion payload., Classify orientation via the fallback vision ``ModelProvider``.
 
 ### Community 72 - "Image Utils"
 Cohesion: 0.22
@@ -452,43 +452,43 @@ Nodes (8): env_names_for_provider(), get_api_key(), Candidate env var names for 
 
 ### Community 73 - "normalize_provider_name"
 Cohesion: 0.36
-Nodes (4): assertBrowserEnv(), siteConfig, createClient(), useSupabaseSession()
+Nodes (4): QuickstartPage(), assertBrowserEnv(), siteConfig, createClient()
 
 ### Community 74 - "Base"
-Cohesion: 0.16
-Nodes (16): build_reasoning_config(), default_extractor_reasoning(), _derive_fallback_extractor_reasoning(), parse_reasoning_config(), Any, Pipeline configuration for model selection per phase., Resolve reasoning config for the given extractor provider/model.      Honors OCR, Resolve reasoning config from an optional CLI effort override or defaults. (+8 more)
+Cohesion: 0.08
+Nodes (37): build_reasoning_config(), default_extractor_reasoning(), default_orientation_model_for_provider(), _derive_fallback_extractor_reasoning(), map_model_for_provider(), normalize_provider_name(), parse_reasoning_config(), Any (+29 more)
 
 ### Community 75 - "Submissions Route"
-Cohesion: 0.28
-Nodes (11): AirtableConfig, AirtableRecord, airtableUrl(), GET(), notConfigured(), POST(), readConfig(), LeagueValidationResult (+3 more)
+Cohesion: 0.17
+Nodes (13): HistoryClient(), getPlayerInsight(), sortMostRecentFirst(), isSavedGame(), readSavedGames(), writeSavedGames(), SavedSinglePlayerGame, formatShotTags() (+5 more)
 
 ### Community 76 - "main"
-Cohesion: 0.06
-Nodes (49): Core Cropper — Model-agnostic section detection, validation, and cropping.  This, ErrorCode, ExtractionError, Error durante la fase de extracción de datos., Catálogo de códigos de error machine-readable., _convert_interfaze_team_json(), ExtractionTarget, Extractor (+41 more)
+Cohesion: 0.11
+Nodes (19): ProviderType, Factory method to create a Cropper from configuration., ExtractionError, Error durante la fase de extracción de datos., _convert_interfaze_team_json(), ExtractionTarget, Extractor, Any (+11 more)
 
 ### Community 77 - "Test Auth"
 Cohesion: 0.18
 Nodes (8): AccountPayload, AccountRole, AssignedDemo, demoHomePaths, demoLabels, destinationForAccount(), InviteSetupCard(), InviteStatus
 
 ### Community 78 - "detect_and_fix_orientation"
-Cohesion: 0.23
-Nodes (9): CropperFallbackTest, ExtractorFallbackTest, Any, Path, Unit and integration tests for automatic per-call provider fallback., Configurable stub provider recording schema/max_tokens per call., _StubProvider, _valid_section_boxes() (+1 more)
+Cohesion: 0.18
+Nodes (17): CaptureClient(), createSavedGame(), extractPlayers(), extractTeamPlayers(), formatFinalScore(), formatGameTitle(), normalizeText(), toDemoPlayer() (+9 more)
 
 ### Community 79 - "resolve_orientation_model"
-Cohesion: 0.20
-Nodes (10): default_orientation_model_for_provider(), OrientationProvider, Resolve ``OCR_ORIENTATION_PROVIDER`` (default: ``openrouter``).      Accepts ``", Return the default decision model for an orientation provider., Resolve ``OCR_ORIENTATION_MODEL`` based on orientation provider defaults., Resolve ``OCR_ORIENTATION_FALLBACK_PROVIDER`` into ``(is_set, provider)``., Return ``(provider, model, api_key)`` for orientation decision fallback., resolve_optional_orientation_provider() (+2 more)
+Cohesion: 0.26
+Nodes (10): AccountKeysPanel(), KeyStatusChip(), NewApiKeyBanner(), ApiKeysPanel(), AccountRecord, ApiKeyRecord, bootstrapApiKey(), createApiKey() (+2 more)
 
 ### Community 80 - "Origin"
-Cohesion: 0.22
-Nodes (15): AdminPage(), demoLabels, inviteTester(), redirectWithMessage(), DEMOS, requireAdminAccount(), cleanHost(), firstHeaderValue() (+7 more)
+Cohesion: 0.39
+Nodes (8): cleanHost(), firstHeaderValue(), HeaderReader, isLocalHost(), OriginEnv, parseHttpOrigin(), resolveAppOrigin(), withHttpsScheme()
 
 ### Community 81 - "run_with_provider_fallback"
-Cohesion: 0.16
-Nodes (12): Graphify & Engram Agent Workflow, AGENTS.md (Agent Guardrails & Skill Index), CLAUDE.md (@AGENTS.md Pointer), Maintainer Warning Signs & Hard Questions, docs/EVALUATION.md (Dataset Ground-Truth Evaluation), docs/graphify.md (Pinned Graphify 0.9.26 Workflow), Canonical Env, API, MCP, CLI & Supabase Contracts, Documentation Authority Matrix (+4 more)
+Cohesion: 0.22
+Nodes (7): Maintainer Warning Signs & Hard Questions, docs/EVALUATION.md (Dataset Ground-Truth Evaluation), Canonical Env, API, MCP, CLI & Supabase Contracts, Documentation Authority Matrix, Documentation Surface Catalog, DOCS.md (Canonical Technical Reference), README.md (Project Landing & Quickstart)
 
 ### Community 82 - "OpenrouterProvider"
 Cohesion: 0.19
-Nodes (7): OpenrouterProvider, Any, Path, OpenRouter provider implementation via Chat Completion API.  Uses OpenRouter's O, Provider for OpenRouter-hosted models such as google/gemini-4-carbon., AgenticCapabilityTest, P3 — capability detection is cached per provider class.
+Nodes (8): Whether a provider's structured_completion accepts agentic_mode.      Cached per, _supports_agentic_mode(), OpenrouterProvider, Any, Path, Provider for OpenRouter-hosted models such as google/gemini-4-carbon., AgenticCapabilityTest, P3 — capability detection is cached per provider class.
 
 ### Community 83 - "name-match.ts"
 Cohesion: 0.16
@@ -503,20 +503,20 @@ Cohesion: 0.16
 Nodes (8): create_warning(), Create a standardized validation warning., IllegibleMarksPlugin, PreprocessFallbackPlugin, Surface illegible foul/entry cell classifications captured during output normali, Surface preprocess sheet-isolation fallbacks in validation warnings., Any, Any
 
 ### Community 86 - "ApiSettings"
-Cohesion: 0.17
-Nodes (10): Hard Inward Dependency Direction, Hybrid Skill Authoring Standard, Trunk-Based Git Workflow (--ff-only), Codebase Compass & Runtime Split, Golden Placement Rule & Package Ownership, Skill: architecture-guardrails, skills/catalog.md (Centralized Skills Catalog), Skill: commit-hygiene (+2 more)
+Cohesion: 0.12
+Nodes (17): Graphify & Engram Agent Workflow, Hard Inward Dependency Direction, AGENTS.md (Agent Guardrails & Skill Index), CLAUDE.md (@AGENTS.md Pointer), Hybrid Skill Authoring Standard, Trunk-Based Git Workflow (--ff-only), Codebase Compass & Runtime Split, Golden Placement Rule & Package Ownership (+9 more)
 
 ### Community 87 - "sanitize_for_public_response"
-Cohesion: 0.10
-Nodes (12): Any, Remove local filesystem paths from API responses in production., _sanitize(), sanitize_for_public_response(), ApiSettings, _env_bool(), get_api_settings(), parse_cors_origins() (+4 more)
+Cohesion: 0.09
+Nodes (14): Any, Remove local filesystem paths from API responses in production., _sanitize(), sanitize_for_public_response(), ApiSettings, _env_bool(), get_api_settings(), parse_cors_origins() (+6 more)
 
 ### Community 88 - "App Layout"
 Cohesion: 0.33
 Nodes (4): bodyFont, headingFont, metadata, AppToaster()
 
 ### Community 89 - "ErrorCode"
-Cohesion: 0.22
-Nodes (7): ProviderType, Factory method to create a Cropper from configuration., ProviderType, Factory method to create an Extractor from configuration., create_provider(), ProviderType, Create a ModelProvider instance from configuration.      Extra kwargs are passed
+Cohesion: 0.33
+Nodes (8): AdminPage(), demoLabels, inviteTester(), redirectWithMessage(), AssignedDemo, DEMOS, isAssignedDemo(), createAdminClient()
 
 ### Community 90 - "smoke_async_mcp.py"
 Cohesion: 0.33
@@ -579,19 +579,19 @@ Cohesion: 0.67
 Nodes (3): OrientationMode, Resolve ``OCR_ORIENTATION_MODE`` (default: ``on_demand``)., resolve_orientation_mode()
 
 ## Knowledge Gaps
-- **140 isolated node(s):** `ocr-engine-mcp`, `__filename`, `__dirname`, `compat`, `eslintConfig` (+135 more)
+- **154 isolated node(s):** `ocr-engine-mcp`, `__filename`, `__dirname`, `compat`, `eslintConfig` (+149 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `main()` connect `main` to `Auth Api Key`, `resolve_default_extractor_reasoning`, `GeminiDefaultsAndWiringTest`, `Base`, `Test Api`, `Exceptions`, `FibaOcrPipeline Orchestrator`?**
-  _High betweenness centrality (0.169) - this node is a cross-community bridge._
-- **Why does `authorizeDemoApiAccess()` connect `Submissions Route` to `Account`, `main`?**
-  _High betweenness centrality (0.162) - this node is a cross-community bridge._
-- **Why does `PipelineConfig` connect `Test Api` to `Async Run Execution & Repo`, `Test Provider Http Base`, `Interfaze`, `Core Pipeline Docs`, `Test Hardening`, `Cropper`, `Toolbox`, `Test Phase2 Quality`, `Ocr Engine Core Types`, `Gemini`, `FibaOcrPipeline Orchestrator`, `Invite-Setup-Card`, `Pipeline Config`, `resolve_default_extractor_reasoning`, `GeminiDefaultsAndWiringTest`, `Base`, `main`, `detect_and_fix_orientation`, `resolve_orientation_model`, `ErrorCode`, `main`, `_JevDecisionError`?**
-  _High betweenness centrality (0.154) - this node is a cross-community bridge._
+- **Why does `authorizeDemoApiAccess()` connect `Account` to `main`, `Referee Demo Types`?**
+  _High betweenness centrality (0.210) - this node is a cross-community bridge._
+- **Why does `main()` connect `main` to `Auth Api Key`, `Base`, `Ocr Engine Core Types`, `Exceptions`, `FibaOcrPipeline Orchestrator`?**
+  _High betweenness centrality (0.185) - this node is a cross-community bridge._
+- **Why does `PipelineConfig` connect `Ocr Engine Core Types` to `Async Run Execution & Repo`, `main`, `Pipeline Config`, `Test Phase2 Quality`, `Base`, `Test Provider Http Base`, `main`, `Core Pipeline Docs`, `Test Api`, `Gemini`, `Tracing`, `Test Hardening`, `_JevDecisionError`, `Cropper`, `FibaOcrPipeline Orchestrator`, `Invite-Setup-Card`, `Toolbox`?**
+  _High betweenness centrality (0.167) - this node is a cross-community bridge._
 - **Are the 40 inferred relationships involving `TokenUsage` (e.g. with `Cropper` and `ExtractionTarget`) actually correct?**
   _`TokenUsage` has 40 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 25 inferred relationships involving `PipelineConfig` (e.g. with `RunExecutor` and `_JevDecisionError`) actually correct?**
