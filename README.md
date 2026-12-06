@@ -22,8 +22,8 @@ Monorepo for extracting structured, validated basketball game data from FIBA sco
                            └──────────────────┬──────────────────────┘
                                               ▼
                                Core Engine (packages/core-engine)
-                                 7-phase pipeline · ModelProviders
-                                 13 validation plugins · Confidence
+                                 8-phase pipeline · ModelProviders
+                                 Correction · 14 plugins · Confidence
                                               │
                                               ▼
                                runs/<run_id>/ (canonical run layout)
@@ -37,7 +37,7 @@ Monorepo for extracting structured, validated basketball game data from FIBA sco
 
 | Package / Area | Purpose | Docs |
 |---|---|---|
-| `packages/core-engine` | 7-phase OCR pipeline, `OcrToolbox`, 6 model providers, 13 validation plugins, `confidence`, `RunTracer`, `ArtifactStore` | [Core Pipeline](docs/codebase/core-pipeline.md) |
+| `packages/core-engine` | 8-phase OCR pipeline, `OcrToolbox`, 6 model providers, cross-section correction, 14 validation plugins, `confidence`, `RunTracer`, `ArtifactStore` | [Core Pipeline](docs/codebase/core-pipeline.md) |
 | `packages/api` | FastAPI service (`/v1/runs/*`, `/v1/me/*`, `/v1/admin/*`), layered auth, rate limiting, `RunRepository` | [API & Auth](docs/codebase/api-and-auth.md) |
 | `packages/cli` | Local console scripts (`ocr-run`, `ocr-dataset`, `ocr-binarize`, `ocr-progressive-score`) | [Adapters & Web](docs/codebase/adapters-and-web.md#1-cli-packagescli-ocr_engine_cli) |
 | `packages/mcp` | `FastMCP` server (stdio / Streamable HTTP) wrapping `ocr-engine-api` with 10 tools, 4 resources, and 3 prompts | [MCP Server](packages/mcp/docs/mcp-server.md) |
@@ -124,7 +124,7 @@ python scripts/smoke_async_mcp.py --image path/to/scoresheet.jpg
 | Where to go | What you'll find |
 |---|---|
 | **[Technical Reference (`DOCS.md`)](DOCS.md)** | Canonical contracts: env vars, HTTP API, MCP surface, CLI flags, plugins, run layout, Supabase schema, and Documentation Authority Matrix |
-| **[Architecture](docs/ARCHITECTURE.md)** | End-to-end async flow, 7-phase pipeline, run lifecycle, stale-run recovery, auth layers, and validation model |
+| **[Architecture](docs/ARCHITECTURE.md)** | End-to-end async flow, 8-phase pipeline, run lifecycle, stale-run recovery, auth layers, and validation model |
 | **[Codebase Guide](docs/CODEBASE-GUIDE.md)** | 90-second mental model, reading path, [Repository Map](docs/codebase/repository-map.md), [Maintainer Playbook](docs/codebase/maintainer-playbook.md), and [Reference Map](docs/codebase/reference-map.md) |
 | **[Deployment & Ops](docs/DEPLOYMENT.md)** | `scripts/serve.sh`, Cloud Run + GCS + Cloud Build (`cloudbuild.yaml`), Vercel + CORS, and Supabase ops scripts |
 | **[Dataset Evaluation](docs/EVALUATION.md)** | Ground-truth comparison scripts and section evaluators (`evaluation/`) |

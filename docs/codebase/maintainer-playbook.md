@@ -8,9 +8,9 @@
 
 | Capability | What it does | Where it lives |
 |---|---|---|
-| Scoresheet pipeline | 7-phase isolation, cropping, enhancement, extraction, normalization, validation | `packages/core-engine/` (`OcrToolbox`, `FibaOcrPipeline`) |
+| Scoresheet pipeline | 8-phase isolation, cropping, enhancement, extraction, normalization, correction, validation | `packages/core-engine/` (`OcrToolbox`, `FibaOcrPipeline`) |
 | Multi-provider extraction | Uniform `ModelProvider` + `HttpJsonProvider` retry/backoff across 6 providers | `packages/core-engine/.../providers/` |
-| Validation & confidence | 13 plugins (11 default core, 2 opt-in FIBA rules) + weighted section confidence | `packages/core-engine/.../validation/` |
+| Correction, validation & confidence | Cross-section correction rules (`correction/`) + 14 plugins (12 default core, 2 opt-in FIBA rules) + weighted section confidence | `packages/core-engine/.../correction/`, `.../validation/` |
 | Run auditability | Canonical `runs/<run_id>/` layout (`input/`, `artifacts/`, `raw/`, `trace.json`, `result.json`) | `packages/core-engine/` (`types.py`, `artifacts.py`, `tracing.py`) |
 | HTTP run API | Async execution (`ThreadPoolExecutor`), `RunRepository`, stale-run recovery, sanitization | `packages/api/` (`routes/runs.py`, `services/`) |
 | Layered auth & quotas | Static bearer fallback, `ocr_live_` SHA-256 keys, Supabase JWTs, advisory-locked RPC limits | `packages/api/` (`auth*.py`, `rate_limit.py`), `supabase/migrations/` |

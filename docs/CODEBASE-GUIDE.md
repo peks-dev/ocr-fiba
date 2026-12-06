@@ -46,7 +46,7 @@ The rule that organizes the whole monorepo:
 |---|---|---|
 | 1 | [Mental Model](codebase/mental-model.md) | You need the product shape, runtime split, and design compass before opening code. |
 | 2 | [Repository Map](codebase/repository-map.md) | You need to decide which package owns a change before writing code. |
-| 3 | [Architecture](ARCHITECTURE.md) | You need end-to-end flows: 7-phase pipeline, async run lifecycle, auth layers, and validation/confidence. |
+| 3 | [Architecture](ARCHITECTURE.md) | You need end-to-end flows: 8-phase pipeline, async run lifecycle, auth layers, and validation/confidence. |
 | 4 | [Graphify Guide](graphify.md) | You are mapping dependencies or updating the repository knowledge graph after code/doc changes. |
 | 5 | [Core Pipeline](codebase/core-pipeline.md) | You are touching `FibaOcrPipeline`, `OcrToolbox`, providers, `PipelineConfig`, validation plugins, or artifacts. |
 | 6 | [Dataset Evaluation](EVALUATION.md) | You are running or modifying ground-truth accuracy benchmarks under `evaluation/`. |

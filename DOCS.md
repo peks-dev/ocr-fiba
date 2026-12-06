@@ -15,7 +15,7 @@ For product overview and quickstart, see [README.md](README.md). For package own
 | [Documentation Authority](#documentation-authority) | Which doc surface owns each contract and what must change together |
 | [Documentation Surface Catalog](#documentation-surface-catalog) | Audience, authority, and status of tracked Markdown files |
 | [Environment Variables](#environment-variables) | Core, API, MCP, Web, and deployment variables with defaults |
-| [Core Pipeline & Validation](#core-pipeline--validation) | Phases, `PipelineConfig`, providers, 13 validation plugins, `confidence`, and errors |
+| [Core Pipeline & Validation](#core-pipeline--validation) | Phases, `PipelineConfig`, providers, correction rules, 14 validation plugins, `confidence`, and errors |
 | [Canonical Run Layout](#canonical-run-layout) | Directory and file contract under `runs/<run_id>/` |
 | [HTTP API Endpoints](#http-api-endpoints) | All FastAPI routes, status codes, auth surfaces, quotas, and error envelopes |
 | [MCP Surface](#mcp-surface) | Transports, auth verifier, 10 tools, 4 resources, and 3 prompts |
@@ -95,6 +95,7 @@ Resolved in priority order per provider:
 | `OCR_ORIENTATION_MODEL` | `typesafe/jev-1.13` (`gemini-decision-1` when `gemini`) | Decisions API model used for orientation classification. |
 | `OCR_ORIENTATION_FALLBACK_PROVIDER` / `OCR_ORIENTATION_FALLBACK_MODEL` | Inherits `OCR_FALLBACK_PROVIDER` when decision provider differs | Optional secondary Decisions API backend (`openrouter` / `gemini` / `none`) tried before escalating to `cropper.provider`. |
 | `OCR_ORIENTATION_CONFIDENCE_THRESHOLD` | `0.80` | Minimum decision confidence in `[0.0, 1.0]` before escalating down the orientation fallback chain. |
+| `OCR_CORRECTION_MODE` | `apply` | Cross-section correction phase: `apply` (write inferred values, keep originals in `corrections`), `suggest` (list corrections only), or `off`. Overridden per run by `options.correction_mode` / `--correction-mode`. |
 
 ### HTTP API (`packages/api/src/ocr_engine_api/settings.py`, `main.py`)
 
@@ -144,16 +145,25 @@ Resolved in priority order per provider:
 
 ## Core Pipeline & Validation
 
-- **Seven ordered steps (`OcrToolbox.run_full_pipeline` / `FibaOcrPipeline`):**
+- **Eight ordered steps (`OcrToolbox.run_full_pipeline` / `FibaOcrPipeline`):**
   1. `preprocess_sheet` — EXIF pixel normalization (`ImageOps.exif_transpose`), orientation-agnostic sheet isolation & perspective warp (accepting portrait `1.32` and landscape `1/1.32`; falls back to EXIF-normalized image with `meta.preprocess_fallback = True` on `ValueError`), and on-demand orientation fix (`orientation.py`: `gemini-decision-1` / OpenRouter Jev Decisions API cascade with fallback to `cropper.provider` + `providers/fallback.py` + deterministic `cv2.rotate`) when `width > height` or `orientation_mode="always"`
   2. `detect_sections` — 5 main sections (`header`, `team_a`, `team_b`, `progressive_score`, `footer`) via cropper (`openrouter` / `google/gemini-3-flash-preview` by default, with automatic `ProviderError` fallback via `providers/fallback.py` when configured); in `on_demand` mode, retries once after running orientation detection if `CROP_LAYOUT_INVALID` occurs and orientation was not yet checked (180° upside-down recovery)
   3. `crop_team_fouls` — sub-crops `team_a_fouls` and `team_b_fouls` with independent per-team `ProviderError` fallback
   4. `enhance_sections` — gamma (`0.7`) + CLAHE + optional `grid_removal` (`False` | `"inpaint"` | `"handwriting"`)
   5. `extract_sections` — parallel extraction (`extractor_max_workers=7`) across 7 `TARGETS` (`header`, `team_a`, `team_b`, `team_a_fouls`, `team_b_fouls`, `progressive_score`, `footer`), honoring `SectionOverride`, per-section `ProviderError` fallback (`providers/fallback.py`) with schema re-adaptation, and bumping `max_tokens >= 16000` when `reasoning` is active
   6. `build_final_output` — normalization (including canonical `three_point` with legacy `tree_point` alias fallback), foul/entry derivations, running-score points, per-team footer period assignment, per-player `points_by_quarter` and team `quarter_scoring_summary` (`quarter_breakdown.py`), `meta` (including actual providers/models used and `provider_fallbacks` when fallback triggered)
-  7. `validate_result` — plugin validation + `match_status` + `confidence`
-- **Validation plugins (13 total, `validation/plugins/`):**
-  - `CATEGORY_CORE` (**11 run by default** when `validation_plugins=None`): `core_quarter_sums`, `core_duplicate_numbers`, `core_ghost_players`, `core_progressive_vs_final`, `core_player_vs_progressive`, `core_progressive_sequence`, `core_entry_and_fouls_consistency`, `core_illegible_marks`, `core_preprocess_fallback`, `referee_player_points_sum`, `referee_winner_consistency`.
+  7. `correct_result` — cross-section correction (`correction/`, `CorrectionEngine`) per `PipelineConfig.correction_mode`; in `apply` mode recomputes progressive periods and quarter scoring (`output_builder.refresh_derived_scoring`); sets `corrections` and `meta.correction_mode`
+  8. `validate_result` — plugin validation + `match_status` + `confidence` on the corrected result
+- **Correction rules (6, `correction/rules.py`, run in this order):** a value is written only when sections that agree with each other point to exactly one answer; ambiguous cases stay as validation warnings.
+  - `final_score_consensus` — sets `footer.final_score.<team>` when it is missing or outvoted; sources are the reading, quarter sum, last progressive mark, and player-points sum (needs ≥ 2 sources and a strict majority).
+  - `quarter_from_final_score` — fills one missing regulation quarter as final minus the other periods, confirmed by the progressive score (last mark = final and a mark at every quarter-end score) or, without valid progressive steps, by the player-points sum.
+  - `winner_from_final_score` — sets `footer.winner` to the higher-scoring team's name when it is missing or names the losing team (`team_a`/`a`/name aliases); final scores must be confirmed by another section.
+  - `roster_number_from_progressive` — links a progressive number missing from the roster to the unique roster player with no progressive marks, equal table points, and a null or one-digit-different number; ≥ 2 marks fix `players[i].number`, a single mark fixes that event's `player_number`.
+  - `box_score_from_progressive` — when player points do not sum to the final score and the progressive score matches the footer with every point attributed to a unique roster number, replaces `points` for the smallest unique set of mismatched players that closes the gap (also fills an empty points table).
+  - `entered_from_activity` — sets `entered=True` for players with table points, progressive marks (unique number), or personal (`P*`) fouls.
+- **Correction record (`result.corrections[]`):** `{ rule, field, original, corrected, applied, confidence, message, evidence }`. `build_final_output` emits `corrections: []`; `applied` is `true` only in `apply` mode. Rule exceptions are isolated (no partial writes) and reported as `correction_result` trace warnings (`correction_rule_error`).
+- **Validation plugins (14 total, `validation/plugins/`):**
+  - `CATEGORY_CORE` (**12 run by default** when `validation_plugins=None`): `core_quarter_sums`, `core_duplicate_numbers`, `core_ghost_players`, `core_progressive_vs_final`, `core_player_vs_progressive`, `core_progressive_sequence`, `core_entry_and_fouls_consistency`, `core_illegible_marks`, `core_preprocess_fallback`, `core_applied_corrections` (one `low` `auto_correction` warning per applied correction, so a sheet reconciled by corrections can end `success`), `referee_player_points_sum`, `referee_winner_consistency`.
   - `CATEGORY_SPORT_RULES` (**2 opt-in**, enabled by name or `"all"`): `fiba_player_fouls`, `fiba_team_fouls`.
 - **Confidence object (`validation/base.py`):** `{ score, level, sections: { header: 0.10w, team_a: 0.25w, team_b: 0.25w, progressive_score: 0.25w, footer: 0.15w }, warning_counts: { critical, high, medium, low } }`. Caps global score at `0.49` (`error`) and `0.89` (`needs_review`).
 - **Typed exceptions (`exceptions.py`):** `OcrEngineError` → `ConfigurationError`, `InputError`, `PipelineError` (`CroppingError`, `ExtractionError`), `ProviderError` (`ProviderAuthError`, `ProviderRateLimitError`, `ProviderTimeoutError`, `ProviderServerError`, `ProviderConnectionError`, `ProviderInvalidResponseError`), `ValidationEngineError`.
@@ -240,8 +250,8 @@ Console scripts in `packages/cli/pyproject.toml`:
 
 | Script | Signature & key flags |
 |---|---|
-| `ocr-run` | `ocr-run <image> [--output-dir DIR \| --run-layout --runs-dir DIR --run-id ID] [--cropper ...] [--cropper-model ...] [--extractor ...] [--extractor-model ...] [--extractor-reasoning-effort ...] [--extractor-max-workers N] [--validation all\|NAMES...] [--override-section SECTION:PROVIDER:MODEL] [--override-reasoning-effort ...] [--grid-removal inpaint\|handwriting] [--json]` |
-| `ocr-dataset` | `ocr-dataset [--only SHEETS...] [--skip SHEETS...] [--output-dir DIR \| --run-layout --runs-dir DIR] [--grid-removal ...] [--gamma FLOAT] [--cropper ...] [--cropper-model ...] [--extractor ...] [--extractor-model ...] [--extractor-reasoning-effort ...]` |
+| `ocr-run` | `ocr-run <image> [--output-dir DIR \| --run-layout --runs-dir DIR --run-id ID] [--cropper ...] [--cropper-model ...] [--extractor ...] [--extractor-model ...] [--extractor-reasoning-effort ...] [--extractor-max-workers N] [--validation all\|NAMES...] [--override-section SECTION:PROVIDER:MODEL] [--override-reasoning-effort ...] [--grid-removal inpaint\|handwriting] [--correction-mode off\|suggest\|apply] [--json]` |
+| `ocr-dataset` | `ocr-dataset [--only SHEETS...] [--skip SHEETS...] [--output-dir DIR \| --run-layout --runs-dir DIR] [--grid-removal ...] [--gamma FLOAT] [--cropper ...] [--cropper-model ...] [--extractor ...] [--extractor-model ...] [--extractor-reasoning-effort ...] [--correction-mode off\|suggest\|apply]` |
 | `ocr-binarize` | `ocr-binarize <input> [output] [--method adaptive\|otsu\|both] [--block-size 15] [--c 10]` |
 | `ocr-progressive-score` | `ocr-progressive-score <image> [--gt GROUND_TRUTH_JSON]` |
 

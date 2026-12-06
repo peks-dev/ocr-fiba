@@ -22,7 +22,7 @@ Guide for modifying the FIBA OCR pipeline, artifact layout, or configuration plu
 
 ## Canonical Phases
 
-`OcrToolbox.run_full_pipeline` (`packages/core-engine/src/ocr_engine_core/toolbox.py`) runs seven phases in order, mirrored in `pipeline.py` (`_PIPELINE_STEPS`):
+`OcrToolbox.run_full_pipeline` (`packages/core-engine/src/ocr_engine_core/toolbox.py`) runs eight phases in order, mirrored in `pipeline.py` (`_PIPELINE_STEPS`):
 
 ```text
 1. preprocess_sheet   -> EXIF normalization + orientation-agnostic preprocessor.preprocess_sheet + on-demand orientation cascade (gemini-decision-1 / OpenRouter Jev -> cropper LLM fallback; sets meta.preprocess_fallback on fallback)
@@ -31,7 +31,8 @@ Guide for modifying the FIBA OCR pipeline, artifact layout, or configuration plu
 4. enhance_sections   -> enhancer.enhance_sections (gamma + CLAHE + optional grid removal)
 5. extract_sections   -> Extractor.extract_all_sections (7 TARGETS via ModelProviders; per-section ProviderError fallback with schema adaptation)
 6. build_final_output -> output_builder.build_final_output (normalization, quarter_breakdown + meta)
-7. validate_result    -> ValidationEngine.validate (plugins + match_status + confidence)
+7. correct_result     -> CorrectionEngine.correct (cross-section correction per correction_mode; result.corrections + refresh_derived_scoring in apply mode)
+8. validate_result    -> ValidationEngine.validate (plugins + match_status + confidence on the corrected result)
 ```
 
 ---
