@@ -2,7 +2,7 @@
 
 # Mental Model
 
-**FIBA OCR Engine turns raw scoresheet photos into validated, confidence-scored JSON through an isolated seven-phase pipeline, exposed uniformly across CLI, HTTP API, MCP, and Web.**
+**FIBA OCR Engine turns raw scoresheet photos into validated, confidence-scored JSON through an isolated eight-phase pipeline, exposed uniformly across CLI, HTTP API, MCP, and Web.**
 
 ## What FIBA OCR Engine is
 

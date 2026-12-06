@@ -721,3 +721,36 @@ class PreprocessFallbackPlugin(ValidationPlugin):
                 details={"fallback": "original_image"},
             )
         ]
+
+
+class AppliedCorrectionsPlugin(ValidationPlugin):
+    """Surface fields changed by the correction phase as low-severity warnings."""
+
+    name = "core_applied_corrections"
+    description = "Report fields inferred from other sections by the correction phase"
+    category = CATEGORY_CORE
+
+    def validate(self, data: dict[str, Any]) -> list[dict[str, Any]]:
+        corrections = data.get("corrections")
+        if not isinstance(corrections, list):
+            return []
+        warnings: list[dict[str, Any]] = []
+        for item in corrections:
+            if not isinstance(item, dict) or item.get("applied") is not True:
+                continue
+            rule = item.get("rule")
+            warnings.append(
+                create_warning(
+                    warning_type="auto_correction",
+                    severity="low",
+                    message=str(item.get("message") or f"Field corrected by rule '{rule}'."),
+                    field=item.get("field"),
+                    details={
+                        "rule": rule,
+                        "original": item.get("original"),
+                        "corrected": item.get("corrected"),
+                        "confidence": item.get("confidence"),
+                    },
+                )
+            )
+        return warnings

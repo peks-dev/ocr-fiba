@@ -61,6 +61,12 @@ export const REFEREE_PLUGINS: RefereePlugin[] = [
     category: "Extracción",
   },
   {
+    id: "core_applied_corrections",
+    label: "Correcciones automáticas",
+    description: "Informa los campos que el motor corrigió cruzando datos de otras secciones.",
+    category: "Extracción",
+  },
+  {
     id: "referee_player_points_sum",
     label: "Puntos por jugador",
     description: "Compara suma individual de jugadores contra marcador.",

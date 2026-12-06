@@ -10,7 +10,7 @@ Four console scripts declared in `packages/cli/pyproject.toml` using stdlib `arg
 
 | Command | Entry point | Purpose |
 |---|---|---|
-| `ocr-run` | `ocr_engine_cli.run_pipeline:main` | Run the full 7-phase pipeline on one scoresheet image (`image` positional arg). |
+| `ocr-run` | `ocr_engine_cli.run_pipeline:main` | Run the full 8-phase pipeline on one scoresheet image (`image` positional arg). |
 | `ocr-dataset` | `ocr_engine_cli.run_dataset:main` | Batch-run the pipeline across `ALL_SHEETS` (`sheet-001`..`sheet-010`) under `dataset/`. |
 | `ocr-binarize` | `ocr_engine_cli.binarize_image:main` | Standalone adaptive/Otsu binarization helper (`--method`, `--block-size`, `--c`). |
 | `ocr-progressive-score` | `ocr_engine_cli.cv_progressive_score:main` | Experimental CV-only progressive score extractor with optional `--gt` check. |
