@@ -12,6 +12,7 @@
   "include": [
     "tests/**/*.ts",
     "src/lib/auth/origin.ts",
+    "src/lib/quarter-breakdown.ts",
     "src/components/referee-demo/league-validation.ts",
     "src/components/referee-demo/plugins.ts",
     "src/components/referee-demo/reconcile-utils.ts",

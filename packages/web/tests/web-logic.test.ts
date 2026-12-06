@@ -1,11 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { buildGameFlowSummary, resolveTeamQuarterBreakdown } from "../src/lib/quarter-breakdown";
 import { findBestRosterNameMatch, normalizePlayerName } from "../src/components/club-demo/name-match";
 import type { ClubPlayer } from "../src/components/club-demo/types";
 import { validateLeagueSubmissionPayload } from "../src/components/referee-demo/league-validation";
 import { DEFAULT_REFEREE_PLUGIN_IDS, REFEREE_PLUGINS } from "../src/components/referee-demo/plugins";
-import { applySuggestion, setPlayerFlag, setPlayerPoint } from "../src/components/referee-demo/reconcile-utils";
+import {
+  applySuggestion,
+  setPlayerFlag,
+  setPlayerPoint,
+  setProgressiveEventField,
+  setQuarter,
+} from "../src/components/referee-demo/reconcile-utils";
 import { buildSheetSections, firstActionableSection } from "../src/components/referee-demo/sections";
 import type { OcrResult } from "../src/components/referee-demo/types";
 import { computeReconciliation } from "../src/components/referee-demo/validation";
@@ -140,10 +147,72 @@ test("computeReconciliation surfaces new engine warnings, preserves warning deta
   updated = setPlayerPoint(updated, "team_a", 0, "tree_point", null);
   updated = setPlayerFlag(updated, "team_a", 0, "started", true);
 
-  assert.equal(updated.team_a?.players?.[0]?.points?.tree_point, null);
-  assert.equal("three_point" in (updated.team_a?.players?.[0]?.points || {}), false);
+  assert.equal(updated.team_a?.players?.[0]?.points?.three_point, null);
+  assert.equal("tree_point" in (updated.team_a?.players?.[0]?.points || {}), false);
   assert.equal(updated.team_a?.players?.[0]?.entered, true);
   assert.equal(computeReconciliation(updated).blockingCount, 0);
+});
+
+test("quarter-breakdown recomputes player quarter splits and game flow live on referee edits", () => {
+  const raw: OcrResult = {
+    team_a: {
+      name: "Panteras",
+      players: [
+        { name: "Alfonso", number: "4", points: { one_point: 0, two_point: 2, three_point: 0 } },
+        { name: "Eduardo", number: "04", points: { one_point: 0, two_point: 0, three_point: 1 } },
+      ],
+    },
+    team_b: {
+      name: "Mambas",
+      players: [{ name: "Carlos", number: "10", points: { one_point: 0, two_point: 2, three_point: 0 } }],
+    },
+    progressive_score: {
+      team_a: [
+        { player_number: "4", running_score: 2 },
+        { player_number: "04", running_score: 5 },
+        { player_number: "4", running_score: 7 },
+      ],
+      team_b: [
+        { player_number: "10", running_score: 2 },
+        { player_number: "10", running_score: 4 },
+      ],
+    },
+    footer: {
+      final_score: { team_a: 7, team_b: 4 },
+      quarters: {
+        first: { team_a: 5, team_b: 2 },
+        second: { team_a: 2, team_b: 2 },
+        third: { team_a: 0, team_b: 0 },
+        fourth: { team_a: 0, team_b: 0 },
+      },
+    },
+  };
+
+  // Fallback derivation when loading an un-annotated result.
+  const initial = resolveTeamQuarterBreakdown(raw, "team_a");
+  assert.equal(initial.summary.status, "complete");
+  assert.equal(initial.playersByIndex[0]?.first.points, 2);
+  assert.equal(initial.playersByIndex[0]?.second.points, 2);
+  assert.equal(initial.playersByIndex[1]?.first.points, 3);
+
+  // Editing quarter boundary live moves event #2 (running_score=5) into Q2.
+  const editedQuarter = setQuarter(raw, "first", "team_a", 2);
+  const afterQuarterEdit = setQuarter(editedQuarter, "second", "team_a", 5);
+  assert.equal(afterQuarterEdit.progressive_score?.team_a?.[1]?.period, 2);
+  assert.equal(afterQuarterEdit.team_a?.players?.[1]?.points_by_quarter?.second.points, 3);
+  assert.equal(afterQuarterEdit.team_a?.players?.[1]?.points_by_quarter?.first.points, 0);
+
+  // Editing progressive event player_number reassigns points cleanly.
+  const reassigned = setProgressiveEventField(afterQuarterEdit, "team_a", 2, "player_number", null);
+  assert.equal(reassigned.team_a?.quarter_scoring_summary?.status, "partial");
+  assert.equal(reassigned.team_a?.quarter_scoring_summary?.unassigned_points_by_reason.null_player, 2);
+
+  // Game flow tracks cumulative quarter totals and lead changes.
+  const flow = buildGameFlowSummary(afterQuarterEdit);
+  assert.equal(flow.quarters[0]?.teamACumulative, 2);
+  assert.equal(flow.quarters[0]?.teamBCumulative, 2);
+  assert.equal(flow.quarters[1]?.teamACumulative, 7);
+  assert.equal(flow.quarters[1]?.teamBCumulative, 4);
 });
 
 test("name-match normalizes diacritics and matches roster names across accent/tilde variants", () => {
