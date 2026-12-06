@@ -3,12 +3,28 @@ from __future__ import annotations
 
 import copy
 import os
+import tempfile
 import unittest
+from pathlib import Path
 from typing import Any
 from unittest import mock
 
 from ocr_engine_core.config.pipeline_config import PipelineConfig
-from ocr_engine_core.correction import Correction, CorrectionEngine, CorrectionRule, default_rules
+from ocr_engine_core.correction import (
+    CellQuery,
+    CellReading,
+    CellReadResult,
+    Correction,
+    CorrectionEngine,
+    CorrectionRule,
+    default_rules,
+    parse_cell_readings,
+)
+from ocr_engine_core.extractor import PROGRESSIVE_CELLS_MAX_TOKENS, Extractor
+from ocr_engine_core.providers import FallbackCallResult
+from ocr_engine_core.providers.base import ModelProvider, TokenUsage
+from ocr_engine_core.resources.schemas import load_schema
+from ocr_engine_core.toolbox import OcrToolbox
 from ocr_engine_core.output_builder import build_final_output
 from ocr_engine_core.validation import ValidationEngine
 
@@ -75,6 +91,25 @@ def _raw_game() -> dict[str, Any]:
             "quarters": _quarters((5, 5, 3, 3), (3, 2, 0, 0)),
         },
     }
+
+
+def _missing_free_throw_game() -> dict[str, Any]:
+    """Mambas' progressive misses one free throw that fits in two positions."""
+    raw = _raw_game()
+    raw["team_b"]["players"] = [
+        _player("Eva", "5", two=1, three=1),  # 5 pts
+        _player("Flor", "8", one=2),          # 2 pts
+    ]
+    # Real marks: #8 1, #5 4, #8 5, #5 7. Flor's free throw at 5 was not read,
+    # so Eva's last basket reads as a triple and either Eva triple could hide it.
+    raw["progressive_score"]["team_b"] = [
+        {"player_number": "8", "running_score": 1},
+        {"player_number": "5", "running_score": 4},
+        {"player_number": "5", "running_score": 7},
+    ]
+    raw["footer"]["final_score"]["team_b"] = 7
+    raw["footer"]["quarters"] = _quarters((5, 5, 3, 3), (4, 3, 0, 0))
+    return raw
 
 
 def _built(raw: dict[str, Any]) -> dict[str, Any]:
@@ -459,22 +494,7 @@ class ProgressiveMissingMarkTest(unittest.TestCase):
         self.assertEqual(result["match_status"], "needs_review")
 
     def test_several_fitting_positions_are_low_alternatives(self) -> None:
-        raw = _raw_game()
-        raw["team_b"]["players"] = [
-            _player("Eva", "5", two=1, three=1),  # 5 pts
-            _player("Flor", "8", one=2),          # 2 pts
-        ]
-        # Real marks: #8 1, #5 4, #8 5, #5 7. Flor's free throw at 5 was not read,
-        # so Eva's last basket reads as a triple and either Eva triple could hide it.
-        raw["progressive_score"]["team_b"] = [
-            {"player_number": "8", "running_score": 1},
-            {"player_number": "5", "running_score": 4},
-            {"player_number": "5", "running_score": 7},
-        ]
-        raw["footer"]["final_score"]["team_b"] = 7
-        raw["footer"]["quarters"] = _quarters((5, 5, 3, 3), (4, 3, 0, 0))
-
-        _, corrections = _run(raw)
+        _, corrections = _run(_missing_free_throw_game())
 
         self.assertEqual(
             [(c.corrected, c.confidence) for c in corrections],
@@ -483,6 +503,237 @@ class ProgressiveMissingMarkTest(unittest.TestCase):
                 ({"player_number": "8", "running_score": 5}, "low"),
             ],
         )
+
+
+class _FakeReader:
+    """Answers cell re-reads from a fixed table: (team_key, score) -> (marked, number)."""
+
+    def __init__(self, cells: dict[tuple[str, int], tuple[bool, str | None]], *, fail: bool = False) -> None:
+        self.cells = cells
+        self.fail = fail
+        self.queries: list[list[CellQuery]] = []
+
+    def __call__(self, cells: list[CellQuery]) -> CellReadResult:
+        self.queries.append(list(cells))
+        if self.fail:
+            raise RuntimeError("provider unavailable")
+        readings = [
+            CellReading(team_key, score, marked, number)
+            for (team_key, score), (marked, number) in self.cells.items()
+        ]
+        return CellReadResult(readings, TokenUsage(30, 20, 50), provider="fake", model="reader")
+
+
+def _reread(raw: dict[str, Any], reader: _FakeReader, mode: str = "apply"):
+    outcome = CorrectionEngine(mode=mode).correct(_built(raw), cell_reader=reader)
+    return ValidationEngine().validate(outcome.result), outcome
+
+
+class ProgressiveCellRereadTest(unittest.TestCase):
+    def test_reread_picks_the_only_position_that_matches(self) -> None:
+        reader = _FakeReader({("team_b", 2): (False, None), ("team_b", 5): (True, "8")})
+
+        result, outcome = _reread(_missing_free_throw_game(), reader)
+
+        self.assertEqual(reader.queries, [[CellQuery("team_b", 2), CellQuery("team_b", 5)]])
+        self.assertEqual(len(outcome.corrections), 1)
+        chosen = outcome.corrections[0]
+        self.assertEqual((chosen.field, chosen.confidence, chosen.applied), ("progressive_score.team_b[2]", "high", True))
+        self.assertEqual(chosen.evidence["verification"]["previous_confidence"], "low")
+        self.assertEqual(
+            chosen.evidence["verification"]["rejected"],
+            [{"rule": "progressive_missing_mark_from_box_score", "field": "progressive_score.team_b[1]",
+              "corrected": {"player_number": "8", "running_score": 2}}],
+        )
+        self.assertNotIn("option", chosen.message.split("Confirmed")[0])
+        self.assertIn("5 marked by #8", chosen.message)
+        self.assertEqual(
+            [(e["player_number"], e["running_score"]) for e in result["progressive_score"]["team_b"]],
+            [("8", 1), ("5", 4), ("8", 5), ("5", 7)],
+        )
+        self.assertEqual(result["meta"]["correction_verification"],
+                         {"cells": 2, "resolved": 1, "provider": "fake", "model": "reader"})
+        self.assertIn("auto_correction", _warning_types(result))
+        self.assertEqual(result["match_status"], "success")
+
+    def test_readings_that_do_not_single_out_one_option_change_nothing(self) -> None:
+        cases = {
+            "both_marked": {("team_b", 2): (True, "8"), ("team_b", 5): (True, "8")},
+            "other_player": {("team_b", 2): (False, None), ("team_b", 5): (True, "5")},
+            "cell_missing": {("team_b", 5): (True, "8")},
+            "number_unreadable": {("team_b", 2): (False, None), ("team_b", 5): (True, None)},
+        }
+        for label, cells in cases.items():
+            with self.subTest(label):
+                result, outcome = _reread(_missing_free_throw_game(), _FakeReader(cells))
+
+                self.assertEqual([(c.confidence, c.applied) for c in outcome.corrections],
+                                 [("low", False), ("low", False)])
+                self.assertEqual(len(result["progressive_score"]["team_b"]), 3)
+                self.assertEqual(result["meta"]["correction_verification"]["resolved"], 0)
+                self.assertEqual(result["match_status"], "needs_review")
+
+    def test_failed_reread_is_reported_and_keeps_suggestions(self) -> None:
+        result, outcome = _reread(_missing_free_throw_game(), _FakeReader({}, fail=True))
+
+        self.assertEqual([c.confidence for c in outcome.corrections], ["low", "low"])
+        self.assertEqual([e["type"] for e in outcome.rule_errors], ["correction_verification_error"])
+        self.assertIn("provider unavailable", result["meta"]["correction_verification"]["error"])
+
+    def test_suggest_mode_upgrades_but_does_not_write(self) -> None:
+        reader = _FakeReader({("team_b", 2): (False, None), ("team_b", 5): (True, "8")})
+
+        result, outcome = _reread(_missing_free_throw_game(), reader, mode="suggest")
+
+        self.assertEqual([(c.confidence, c.applied) for c in outcome.corrections], [("high", False)])
+        self.assertEqual(len(result["progressive_score"]["team_b"]), 3)
+
+    def test_reread_settles_a_misread_running_score(self) -> None:
+        raw = _raw_game()
+        raw["progressive_score"]["team_a"][7]["running_score"] = 51
+        raw["team_a"]["players"][1]["points"]["two_point"] = 5  # box score cannot decide 14 vs 15
+        reader = _FakeReader({("team_a", 14): (False, None), ("team_a", 15): (True, "7")})
+
+        result, outcome = _reread(raw, reader)
+
+        fixed = [c for c in outcome.corrections if c.rule == "progressive_running_score_from_neighbors"]
+        self.assertEqual([(c.corrected, c.confidence, c.applied) for c in fixed], [(15, "high", True)])
+        self.assertEqual(result["progressive_score"]["team_a"][7]["running_score"], 15)
+
+    def test_reread_settles_which_mark_belongs_to_another_player(self) -> None:
+        raw = _raw_game()
+        raw["progressive_score"]["team_a"][8]["player_number"] = "10"  # Ana's free throw read as Cris'
+        # Cris now has three 1-point marks for two in the box score: any of them could be Ana's.
+        reader = _FakeReader({
+            ("team_a", 5): (True, "10"),
+            ("team_a", 13): (True, "10"),
+            ("team_a", 16): (True, "4"),
+        })
+
+        result, outcome = _reread(raw, reader)
+
+        self.assertEqual(reader.queries, [[CellQuery("team_a", 5), CellQuery("team_a", 13), CellQuery("team_a", 16)]])
+        self.assertEqual([(c.field, c.corrected, c.applied) for c in outcome.corrections],
+                         [("progressive_score.team_a[8].player_number", "4", True)])
+        self.assertEqual(result["match_status"], "success")
+
+    def test_reader_is_not_called_without_reconciling_alternatives(self) -> None:
+        consistent = _FakeReader({})
+        _reread(_raw_game(), consistent)
+
+        raw = _raw_game()
+        raw["progressive_score"]["team_a"][2]["player_number"] = None
+        raw["progressive_score"]["team_a"][8]["player_number"] = None  # needs two moves, not one
+        independent = _FakeReader({})
+        result, outcome = _reread(raw, independent)
+
+        self.assertEqual((consistent.queries, independent.queries), ([], []))
+        self.assertNotIn("correction_verification", result["meta"])
+        self.assertIsNone(outcome.verification.summary())
+
+    def test_parse_cell_readings_maps_labels_and_skips_malformed_items(self) -> None:
+        payload = {"cells": [
+            {"team": "a", "running_score": 22, "marked": True, "player_number": " 12 "},
+            {"team": "B", "running_score": "7", "marked": False, "player_number": "9"},
+            {"team": "C", "running_score": 3, "marked": True, "player_number": None},
+            {"team": "A", "running_score": 4, "marked": "yes", "player_number": None},
+            "noise",
+        ]}
+
+        self.assertEqual(
+            parse_cell_readings(payload),
+            [CellReading("team_a", 22, True, "12"), CellReading("team_b", 7, False, None)],
+        )
+        self.assertEqual(parse_cell_readings({"cells": None}), [])
+
+
+class _RecordingProvider(ModelProvider):
+    def __init__(self, name: str) -> None:
+        super().__init__(model_name=f"{name}-model", api_key="test-key")
+        self.name = name
+        self.calls: list[dict[str, Any]] = []
+
+    def structured_completion(self, image_path, prompt, schema=None, max_tokens=4000):
+        self.calls.append({"image": image_path.name, "prompt": prompt, "schema": schema, "max_tokens": max_tokens})
+        return {"cells": []}, TokenUsage(10, 5, 15)
+
+    def detect_bounding_boxes(self, image_path, prompt, schema, max_tokens=2000):
+        return [], TokenUsage()
+
+
+class _FakeCellExtractor:
+    def __init__(self, value: dict[str, Any]) -> None:
+        self.value = value
+        self.calls: list[tuple[str, dict[str, list[int]]]] = []
+
+    def read_progressive_cells(self, image_path: Path, cells_by_team: dict[str, list[int]]):
+        self.calls.append((image_path.name, cells_by_team))
+        return FallbackCallResult(value=self.value, usage=TokenUsage(30, 20, 50), provider="fake", model="reader")
+
+
+class CorrectionRereadWiringTest(unittest.TestCase):
+    _ANSWER = {"cells": [
+        {"team": "B", "running_score": 2, "marked": False, "player_number": None},
+        {"team": "B", "running_score": 5, "marked": True, "player_number": "8"},
+    ]}
+
+    def _toolbox(self, tmp: str, extractor: Any, *, verify: bool = True, image: bool = True):
+        toolbox = OcrToolbox.__new__(OcrToolbox)
+        with mock.patch.dict(os.environ, {}, clear=True):
+            toolbox.config = PipelineConfig(
+                cropper_provider="gemini",
+                cropper_model="crop-model",
+                extractor_provider="docstrange",
+                extractor_model="extract-model",
+                correction_verify=verify,
+            )
+        toolbox.extractor = extractor
+        context = toolbox.create_context(Path("sheet.jpg"), Path(tmp), run_id="run_test")
+        if image:
+            context.output_dir.mkdir(parents=True, exist_ok=True)
+            (context.output_dir / "progressive_score.png").write_bytes(b"png")
+        return toolbox, context
+
+    def test_correct_result_rereads_cells_and_counts_tokens(self) -> None:
+        extractor = _FakeCellExtractor(self._ANSWER)
+        with tempfile.TemporaryDirectory() as tmp:
+            toolbox, context = self._toolbox(tmp, extractor)
+            built = _built(_missing_free_throw_game())
+            tokens_before = built["meta"]["total_tokens"]
+
+            corrected = toolbox.correct_result(context, built)
+
+        self.assertEqual(extractor.calls, [("progressive_score.png", {"B": [2, 5]})])
+        self.assertEqual((corrected.data["verified_cells"], corrected.data["resolved_by_reread"]), (2, 1))
+        self.assertEqual((corrected.usage.provider, corrected.usage.total_tokens), ("fake", 50))
+        result = corrected.data["result"]
+        self.assertEqual(result["meta"]["total_tokens"], tokens_before + 50)
+        self.assertEqual(len(result["progressive_score"]["team_b"]), 4)
+
+    def test_correct_result_skips_reread_when_disabled_or_without_image(self) -> None:
+        for label, kwargs in {"disabled": {"verify": False}, "no_image": {"image": False}}.items():
+            with self.subTest(label):
+                extractor = _FakeCellExtractor(self._ANSWER)
+                with tempfile.TemporaryDirectory() as tmp:
+                    toolbox, context = self._toolbox(tmp, extractor, **kwargs)
+                    corrected = toolbox.correct_result(context, _built(_missing_free_throw_game()))
+
+                self.assertEqual(extractor.calls, [])
+                self.assertIsNone(corrected.usage)
+                self.assertEqual([c["confidence"] for c in corrected.data["result"]["corrections"]], ["low", "low"])
+
+    def test_extractor_asks_only_for_the_cells_with_the_progressive_provider(self) -> None:
+        default, progressive = _RecordingProvider("default"), _RecordingProvider("progressive")
+        extractor = Extractor(default, section_providers={"progressive_score": progressive})
+
+        call = extractor.read_progressive_cells(Path("progressive_score.png"), {"A": [7, 22], "B": [5]})
+
+        self.assertEqual(default.calls, [])
+        self.assertEqual(call.provider, "progressive")
+        sent = progressive.calls[0]
+        self.assertIn("- Equipo A: 7, 22\n- Equipo B: 5", sent["prompt"])
+        self.assertEqual(sent["schema"], load_schema("progressive_cells"))
+        self.assertEqual(sent["max_tokens"], PROGRESSIVE_CELLS_MAX_TOKENS)
 
 
 class _MisbehavingSuggestionRule(CorrectionRule):
@@ -571,6 +822,16 @@ class CorrectionModeConfigTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"OCR_CORRECTION_MODE": " Suggest "}, clear=True):
             self.assertEqual(self._config().correction_mode, "suggest")
             self.assertEqual(self._config(correction_mode="off").correction_mode, "off")
+
+    def test_verify_defaults_on_and_env_overrides_it(self) -> None:
+        with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertTrue(self._config().correction_verify)
+        with mock.patch.dict(os.environ, {"OCR_CORRECTION_VERIFY": "off"}, clear=True):
+            self.assertFalse(self._config().correction_verify)
+            self.assertTrue(self._config(correction_verify=True).correction_verify)
+        with mock.patch.dict(os.environ, {"OCR_CORRECTION_VERIFY": "maybe"}, clear=True):
+            with self.assertRaises(ValueError):
+                self._config()
 
     def test_invalid_values_are_rejected(self) -> None:
         with mock.patch.dict(os.environ, {"OCR_CORRECTION_MODE": "always"}, clear=True):

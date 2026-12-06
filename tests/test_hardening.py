@@ -522,6 +522,18 @@ class ServerDefaultsTest(unittest.TestCase):
             parse_options_json('{"correction_mode": "fix"}')
         self.assertEqual(ctx.exception.status_code, 400)
 
+    def test_correction_verify_option_overrides_engine_default(self) -> None:
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertTrue(build_config(parse_options_json(None)).correction_verify)
+            self.assertFalse(
+                build_config(parse_options_json('{"correction_verify": false}')).correction_verify
+            )
+        with patch.dict("os.environ", {"OCR_CORRECTION_VERIFY": "false"}, clear=True):
+            self.assertFalse(build_config(parse_options_json(None)).correction_verify)
+            self.assertTrue(
+                build_config(parse_options_json('{"correction_verify": true}')).correction_verify
+            )
+
     def test_without_env_keeps_schema_defaults(self) -> None:
         with patch.dict("os.environ", {}, clear=True):
             config = build_config(parse_options_json(None))
