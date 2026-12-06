@@ -113,7 +113,7 @@ def parse_player_row(row: list[str]) -> dict[str, object]:
         "points": {
             "one_point": parse_required_int(row[2]),
             "two_point": parse_required_int(row[3]),
-            "tree_point": parse_required_int(row[4]),
+            "three_point": parse_required_int(row[4]),
         },
         "fouls": fouls,
         "entered": entered,

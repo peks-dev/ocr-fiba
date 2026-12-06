@@ -37,12 +37,12 @@
                 "type": "integer",
                 "description": "Valor visible en la columna de canastas de 2 puntos de esta misma fila. Usa 0 si la celda está vacía."
               },
-              "tree_point": {
+              "three_point": {
                 "type": "integer",
                 "description": "Valor visible en la columna de triples / 3 puntos de esta misma fila. Usa 0 si la celda está vacía."
               }
             },
-            "required": ["one_point", "two_point", "tree_point"],
+            "required": ["one_point", "two_point", "three_point"],
             "additionalProperties": false
           },
           "foul_cells": {

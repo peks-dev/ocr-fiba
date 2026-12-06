@@ -27,6 +27,21 @@ ALL_SHEETS = [
 ]
 
 
+_KEY_ALIASES = {
+    "tree_point": "three_point",
+    "three_point": "tree_point",
+}
+
+
+def _resolve_result_key(result_dict: dict[str, Any], key: str) -> str | None:
+    if key in result_dict:
+        return key
+    alias = _KEY_ALIASES.get(key)
+    if alias and alias in result_dict:
+        return alias
+    return None
+
+
 def compare_values(gt_val: Any, result_val: Any, path: str, diffs: list[dict]) -> bool:
     """Recursively compare two values, collecting diffs.
 
@@ -57,17 +72,20 @@ def compare_values(gt_val: Any, result_val: Any, path: str, diffs: list[dict]) -
     if isinstance(gt_val, dict):
         # Only check keys that exist in GT (extra keys in result are informational)
         all_match = True
+        matched_result_keys: set[str] = set()
         for k in sorted(gt_val.keys()):
             child_path = f"{path}.{k}" if path else k
-            if k not in result_val:
+            result_key = _resolve_result_key(result_val, k)
+            if result_key is None:
                 diffs.append({"path": child_path, "gt": gt_val[k], "result": "<MISSING>", "type": "missing_in_result"})
                 all_match = False
             else:
-                if not compare_values(gt_val[k], result_val[k], child_path, diffs):
+                matched_result_keys.add(result_key)
+                if not compare_values(gt_val[k], result_val[result_key], child_path, diffs):
                     all_match = False
         # Record extra keys in result (informational, not a mismatch)
         for k in sorted(result_val.keys()):
-            if k not in gt_val:
+            if k not in gt_val and k not in matched_result_keys:
                 child_path = f"{path}.{k}" if path else k
                 diffs.append({"path": child_path, "gt": "<MISSING>", "result": result_val[k], "type": "extra_in_result"})
         return all_match
@@ -133,8 +151,9 @@ def count_matches(gt_val: Any, result_val: Any) -> int:
     if isinstance(gt_val, dict):
         matches = 0
         for k in gt_val.keys():
-            if k in result_val:
-                matches += count_matches(gt_val[k], result_val[k])
+            result_key = _resolve_result_key(result_val, k)
+            if result_key is not None:
+                matches += count_matches(gt_val[k], result_val[result_key])
         return matches
 
     if isinstance(gt_val, list):

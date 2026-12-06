@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..base import ValidationPlugin, create_warning, CATEGORY_CORE, CATEGORY_USE_CASE
+from ...quarter_breakdown import player_table_points
 
 
 class PlayerPointsSumPlugin(ValidationPlugin):
@@ -30,15 +31,7 @@ class PlayerPointsSumPlugin(ValidationPlugin):
             players = team.get("players", []) or []
             final_score = final_scores.get(team_key) or 0
 
-            total_points = 0
-            for player in players:
-                points = player.get("points", {}) or {}
-                one = points.get("one_point") or 0
-                two = points.get("two_point") or 0
-                three = points.get("tree_point")
-                if three is None:
-                    three = points.get("three_point") or 0
-                total_points += (one * 1) + (two * 2) + (three * 3)
+            total_points = sum(player_table_points(player) for player in players)
 
             if total_points != final_score:
                 warnings.append(
