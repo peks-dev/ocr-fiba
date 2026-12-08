@@ -1,81 +1,99 @@
-[← Back to README](../README.md)
+# Codebase Guide
 
-# FIBA OCR Engine Codebase Guide
+> **Organizing rule:** `packages/core-engine` (`ocr_engine_core`) is pure OCR domain logic; `api`, `cli`, `mcp`, and `web` are thin delivery adapters around the canonical run layout (`runs/<run_id>/`).
 
-**This guide is for maintainers and contributors who need to understand where responsibilities live in `ocr-engine`, which architectural boundaries are non-negotiable, and which file to open when something needs to change.**
-
-FIBA OCR Engine extracts structured basketball game data from FIBA scoresheet images. The center of the product is a pure-Python domain library (`ocr-engine-core`); the FastAPI HTTP server, CLI scripts, MCP server, and Next.js web app are adapters and interfaces around that core.
-
-## 90-second mental model
+## 90-Second Mental Model
 
 ```text
-Callers & Interfaces
-  Browser (packages/web)     Agent (Claude/Cursor/etc.)     Local Operator
-         │                            │                           │
-         │ HTTP + Supabase JWT        │ MCP (stdio / HTTP)        │ CLI flags
-         ▼                            ▼                           ▼
-  packages/api (ocr-api) ◄──── packages/mcp (ocr-mcp)      packages/cli (ocr-run, ...)
-    FastAPI composition          Pure HTTP client            Direct core caller
-    Auth · Rate limit ·          (never imports core)
-    Sanitization · RunRepository
-         │                                                        │
-         └──────────────────────────┬─────────────────────────────┘
-                                    ▼
-                     packages/core-engine (ocr_engine_core)
-                       OcrToolbox · FibaOcrPipeline · PipelineConfig
-                       Preprocessor · Cropper · Enhancer · Extractor
-                       ModelProviders · OutputBuilder · ValidationEngine
-                                    │
-                                    ▼
-                     runs/<run_id>/ (canonical run layout)
-                       input/ · artifacts/ · raw/ · status.json · trace.json · result.json
-
-Supporting Persistence & Ops
-  Supabase (supabase/migrations/) ── accounts · api_keys · RLS · rate_limit_counters
-  Evaluation (evaluation/)         ── ground-truth dataset benchmarks
-  Graphify (docs/graphify.md)      ── versioned repository knowledge graph (graphify-out/)
+  Web App (packages/web)     MCP Server (packages/mcp)     CLI (packages/cli)
+    Next.js 15 + Supabase      FastMCP (pure HTTP client)    ocr-run / ocr-dataset
+           │                              │                          │
+           └──────────── HTTPS ───────────┘                          │
+                           │ (Bearer: ocr_live_ / JWT / static)      │
+                           ▼                                         │
+                   HTTP API (packages/api) ◄──► Supabase (supabase/) │
+                     create_app() · Auth · Rate limit                │
+                     Sanitization · RunExecutor · RunRepository      │
+                           │                                         │
+                           └──────────────────┬──────────────────────┘
+                                              ▼
+                               Core Engine (packages/core-engine)
+                                 OcrToolbox · FibaOcrPipeline · Providers
+                                 CorrectionEngine · ValidationEngine (14 plugins)
+                                              │
+                                              ▼
+                               runs/<run_id>/ (canonical run layout)
 ```
 
-The rule that organizes the whole monorepo:
+- **Strict dependency direction:** `core-engine` never imports `api`/`cli`/`mcp`/FastAPI/Supabase; `mcp` never imports `core-engine`/`api`/`cli`; `api` never imports `cli`/`mcp`.
+- **State ownership:** Run artifacts live on the API/CLI host filesystem (`OCR_RUNS_DIR`); Supabase stores identity (`accounts`, hashed `api_keys`, `admin_invitations`) and rate-limit counters (`private.rate_limit_events`), never artifact blobs.
+- **Security model:** Roles, active account status, demo assignment, and quotas are always enforced server-side (`packages/api`, Next.js server layouts/routes, Supabase RLS).
 
-> **The core engine is pure OCR domain logic; API, CLI, MCP, and Web are thin adapters around the canonical run.**
+## Canonical Run Layout (`runs/<run_id>/`)
 
-## Recommended reading path
+Shared across `core-engine` (`RunContext.create_run`, `use_run_layout=True`), `api` (`RunRepository`), `cli` (`--run-layout`), and `mcp` (`run://`, `result://`, `trace://`, `artifact://`):
 
-| Step | Page | Read this when... |
+```text
+runs/<run_id>/
+├── input/         # Source/uploaded image
+├── artifacts/     # Preprocessed sheet, boxes*.json, cropped & enhanced PNGs
+├── raw/           # Optional raw response directory
+├── status.json    # Atomic API state: queued | running | completed | failed | cancelled
+├── trace.json     # RunTracer step timings, token usage, artifacts, summary
+└── result.json    # Final normalized, corrected, validated FIBA scoresheet JSON
+```
+
+`run_id` must match `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$` (no `..`). Direct local CLI runs with `use_run_layout=False` write into a caller-supplied `--output-dir` without `artifacts/` nesting.
+
+## Documentation Authority
+
+Code and tests win when prose diverges. Every package/area has **one canonical doc** — update it in the same change and never duplicate its tables elsewhere:
+
+| Area / Contract | Canonical Doc | Code Authority |
 |---|---|---|
-| 1 | [Mental Model](codebase/mental-model.md) | You need the product shape, runtime split, and design compass before opening code. |
-| 2 | [Repository Map](codebase/repository-map.md) | You need to decide which package owns a change before writing code. |
-| 3 | [Architecture](ARCHITECTURE.md) | You need end-to-end flows: 8-phase pipeline, async run lifecycle, auth layers, and validation/confidence. |
-| 4 | [Graphify Guide](graphify.md) | You are mapping dependencies or updating the repository knowledge graph after code/doc changes. |
-| 5 | [Core Pipeline](codebase/core-pipeline.md) | You are touching `FibaOcrPipeline`, `OcrToolbox`, providers, `PipelineConfig`, validation plugins, or artifacts. |
-| 6 | [Dataset Evaluation](EVALUATION.md) | You are running or modifying ground-truth accuracy benchmarks under `evaluation/`. |
-| 7 | [API, Auth & Supabase](codebase/api-and-auth.md) | You are touching FastAPI routes, layered auth, rate limiting, error envelopes, `RunRepository`, or Supabase migrations. |
-| 8 | [Adapters & Web](codebase/adapters-and-web.md) | You are touching CLI scripts, MCP tools/resources/prompts, or the Next.js admin/tester app. |
-| 9 | [Deployment & Ops](DEPLOYMENT.md) | You are deploying to Cloud Run / Vercel, running `scripts/serve.sh`, or configuring secrets/migrations. |
-| 10 | [Maintainer Playbook](codebase/maintainer-playbook.md) | You are reviewing a PR, planning a cross-package change, or checking warning signs. |
-| 11 | [Reference Map](codebase/reference-map.md) | You need a traceable index from documentation surfaces and scripts to source files. |
+| Core pipeline, providers, `PipelineConfig`, correction, tracing | [docs/CORE.md](CORE.md) | `packages/core-engine/src/ocr_engine_core/` |
+| Validation plugins (14), `match_status`, `confidence` | [docs/PLUGINS.md](PLUGINS.md) | `packages/core-engine/src/ocr_engine_core/validation/` |
+| HTTP endpoints, API env vars, auth, rate limit, error envelopes, `RunRepository` | [docs/API.md](API.md) | `packages/api/src/ocr_engine_api/` |
+| CLI console scripts & flags | [docs/CLI.md](CLI.md) | `packages/cli/pyproject.toml`, `packages/cli/src/ocr_engine_cli/` |
+| MCP tools, resources, prompts, transports & auth | [docs/MCP.md](MCP.md) | `packages/mcp/src/ocr_engine_mcp/` |
+| Next.js 15 routes, Web env vars, auth gates & UI conventions | [docs/WEB.md](WEB.md) | `packages/web/src/` |
+| Postgres tables, RLS, triggers & rate-limit RPC | [docs/SUPABASE.md](SUPABASE.md) | `supabase/migrations/` |
+| Local `serve.sh`, Cloud Run, Cloud Build, Vercel & ops scripts | [docs/DEPLOYMENT.md](DEPLOYMENT.md) | `Dockerfile`, `cloudbuild.yaml`, `scripts/` |
+| Ground-truth dataset benchmarks | [docs/EVALUATION.md](EVALUATION.md) | `evaluation/` |
+| Git workflow, verification matrix, Graphify & PR review | [CONTRIBUTING.md](../CONTRIBUTING.md) | `scripts/graphify-update`, `scripts/graphify-check`, `pyproject.toml` |
 
-## Quick map: if you need X, read Y
+## If You Need X, Open Y
 
-| If you need to... | Open first | Then check |
+| Task / Area | Start Here | Tests |
 |---|---|---|
-| Understand the product and quickstart | [README.md](../README.md) | [Mental Model](codebase/mental-model.md) · [DOCS.md](../DOCS.md) |
-| Place new code in the right package | [Repository Map](codebase/repository-map.md) | Package `AGENTS.md` in target package |
-| Change pipeline phases or `OcrToolbox` | `packages/core-engine/src/ocr_engine_core/toolbox.py` | `pipeline.py`, `types.py`, `tests/test_toolbox.py` |
-| Add or modify a model provider | `packages/core-engine/src/ocr_engine_core/providers/__init__.py` | `providers/base.py`, `providers/http_base.py`, `tests/test_core_contracts.py` |
-| Change default models or `PipelineConfig` | `packages/core-engine/src/ocr_engine_core/config/pipeline_config.py` | `.env.example`, `packages/api/src/ocr_engine_api/pipeline_options.py` |
-| Add or adjust validation plugins or confidence | `packages/core-engine/src/ocr_engine_core/validation/engine.py` | `validation/plugins/`, `tests/test_validation_confidence.py` |
-| Change HTTP endpoints or composition root | `packages/api/src/ocr_engine_api/main.py` | `routes/runs.py`, `routes/me.py`, `routes/admin.py`, `tests/test_api.py` |
-| Change auth (`ocr_live_`, JWT, static bearer) or rate limits | `packages/api/src/ocr_engine_api/auth_api_key.py` | `auth_supabase.py`, `auth.py`, `rate_limit.py`, `tests/test_auth.py` |
-| Change async execution or run storage (`runs/`) | `packages/api/src/ocr_engine_api/services/run_executor.py` | `services/run_repository.py`, `tests/test_run_repository.py` |
-| Change CLI commands (`ocr-run`, `ocr-dataset`, etc.) | `packages/cli/pyproject.toml` | `packages/cli/src/ocr_engine_cli/` |
-| Change MCP tools, resources, or prompts | `packages/mcp/src/ocr_engine_mcp/server.py` | `tools.py`, `client.py`, `auth.py`, [packages/mcp/docs/mcp-server.md](../packages/mcp/docs/mcp-server.md) |
-| Change web UI, admin, or tester demos | `packages/web/src/app/` | `packages/web/src/lib/api.ts`, `packages/web/src/lib/auth/account.ts`, [packages/web/README.md](../packages/web/README.md) |
-| Inspect DB schema, RLS, or rate-limit RPCs | `supabase/migrations/` | `packages/api/src/ocr_engine_api/supabase_client.py` |
-| Run dataset accuracy benchmarks | [Dataset Evaluation](EVALUATION.md) | `evaluation/evaluate_dataset.py` |
-| Deploy API/MCP or update Graphify | [Deployment & Ops](DEPLOYMENT.md) | `scripts/deploy_cloudrun.sh`, `cloudbuild.yaml`, [Graphify Guide](graphify.md) |
+| Pipeline phases or `OcrToolbox` / `FibaOcrPipeline` | `packages/core-engine/src/ocr_engine_core/toolbox.py`, `packages/core-engine/src/ocr_engine_core/pipeline.py` | `tests/test_toolbox.py`, `tests/test_core_contracts.py` |
+| Sheet isolation, orientation, crop, enhance, extract, build | `packages/core-engine/src/ocr_engine_core/{preprocessor,orientation,cropper,enhancer,extractor,output_builder,quarter_breakdown}.py` | `tests/test_orientation.py`, `tests/test_grid_removal.py`, `tests/test_quarter_breakdown.py` |
+| `PipelineConfig` defaults or per-section overrides | `packages/core-engine/src/ocr_engine_core/config/pipeline_config.py`, `packages/api/src/ocr_engine_api/pipeline_options.py` | `tests/test_core_contracts.py` |
+| Model providers, retry/backoff, or fallback | `packages/core-engine/src/ocr_engine_core/providers/{__init__,base,http_base,fallback,gemini}.py` | `tests/test_provider_http_base.py`, `tests/test_provider_fallback.py`, `tests/test_gemini_provider.py` |
+| Cross-section correction rules or targeted re-read | `packages/core-engine/src/ocr_engine_core/correction/{engine,rules,progressive_rules,verification,evidence}.py` | `tests/test_correction.py` |
+| Validation plugins or confidence scoring | `packages/core-engine/src/ocr_engine_core/validation/{engine,base,registry}.py`, `packages/core-engine/src/ocr_engine_core/validation/plugins/` | `tests/test_validation_confidence.py` |
+| Run layout, artifacts, tracing, or typed exceptions | `packages/core-engine/src/ocr_engine_core/{types,artifacts,tracing,exceptions}.py` | `tests/test_toolbox.py`, `tests/test_core_contracts.py` |
+| FastAPI composition, settings, errors, or sanitization | `packages/api/src/ocr_engine_api/{main,settings,errors,responses,schemas}.py` | `tests/test_api.py`, `tests/test_hardening.py` |
+| API routes (`/v1/runs`, `/v1/me`, `/v1/admin`) | `packages/api/src/ocr_engine_api/routes/{runs,me,admin}.py` | `tests/test_api.py`, `tests/test_admin_api.py` |
+| Layered auth (`ocr_live_`, JWT, static) or rate limits | `packages/api/src/ocr_engine_api/{auth_api_key,auth_supabase,auth,api_keys,rate_limit}.py` | `tests/test_auth.py`, `tests/test_phase3_api_mcp_hardening.py` |
+| Async run execution or `runs/` persistence | `packages/api/src/ocr_engine_api/services/{run_executor,run_repository}.py` | `tests/test_run_repository.py` |
+| CLI console scripts | `packages/cli/pyproject.toml`, `packages/cli/src/ocr_engine_cli/` | `uv run ocr-run --help`, `tests/test_core_contracts.py` |
+| MCP tools, resources, prompts, HTTP client, or verifier | `packages/mcp/src/ocr_engine_mcp/{server,tools,client,auth}.py` | `tests/test_mcp_client.py`, `tests/test_mcp_auth.py` |
+| Web routes, auth gates, Supabase helpers, or API client | `packages/web/src/app/`, `packages/web/src/middleware.ts`, `packages/web/src/lib/{api,env}.ts`, `packages/web/src/lib/auth/account.ts` | `packages/web/tests/web-logic.test.ts` |
+| Postgres schema, RLS, triggers, or rate-limit RPC | `supabase/migrations/`, `packages/api/src/ocr_engine_api/supabase_client.py` | `tests/test_auth.py`, `tests/test_admin_api.py` |
+| Benchmarks, deploys, provisioning, smoke, Graphify | `evaluation/evaluate_dataset.py`, `scripts/deploy_cloudrun.sh`, `scripts/serve.sh`, `cloudbuild.yaml`, `Dockerfile` | `tests/test_docs_links.py` |
 
----
+## Golden Placement Rule
 
-[Next: Mental Model →](codebase/mental-model.md)
+Implement cross-package features **inward-out**: `packages/core-engine` → `packages/api` / `packages/cli` → `packages/mcp` / `packages/web` → `.env.example` + owning `docs/*.md` + Graphify.
+
+```text
+Image CV, cropping, extraction, prompts, correction, validation -> packages/core-engine
+HTTP route, upload/path guard, auth, rate limit, RunRepository  -> packages/api
+Local terminal script or batch dataset runner                   -> packages/cli
+MCP tool, resource, prompt, or bearer verifier                  -> packages/mcp
+Web page, React component, Next.js layout/route                 -> packages/web
+Postgres table, RLS policy, trigger, or RPC                     -> supabase/migrations
+Accuracy benchmark script                                       -> evaluation
+Deploy, local supervisor, provisioning, smoke, Graphify script  -> scripts
+```

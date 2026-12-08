@@ -1,153 +1,75 @@
-[← Back to README](README.md)
+# Contributing
 
-# Contributing to FIBA OCR Engine
-
-**This repository uses a trunk-based Git workflow, strict package boundaries, versioned Graphify knowledge graphs, and modular agent skills.**
-
----
+**Trunk-based Git workflow, coding conventions, verification commands, Graphify sync, and PR review checks for `ocr-engine`.**
 
 ## 1. Git Workflow
 
-### Protected Branches
-
-| Branch | Purpose | Direct commits? |
+| Branch | Purpose | Direct commits |
 |---|---|---|
-| `main` | Stable production snapshots (triggers Cloud Build CD on push). | Prohibited |
+| `main` | Production snapshots (triggers Cloud Build CD via `cloudbuild.yaml`). | Prohibited |
 | `development` | Active integration branch (default merge target). | Prohibited |
-| `<prefix>/<area>-<short-slug>` | Short-lived working branches created from `development`. | Allowed |
+| `<prefix>/<area>-<short-slug>` | Short-lived branches created from `development`. | Allowed |
 
-### Lifecycle of a Change
-
-```text
-development ──switch -c──► <prefix>/<area>-<slug>
-                                  │
-                                  ▼
-                           atomic commits
-                                  │
-                                  ▼
-                 tests + lint + Graphify update/check
-                                  │
-                                  ▼
-             merge into development with --ff-only
-                                  │
-                                  ▼
-                 git branch -d <prefix>/<area>-<slug>
-```
-
-Example:
+- **Branch prefixes:** `feat`, `fix`, `chore`, `docs`, `refactor`, `test` · **Areas:** `core`, `api`, `cli`, `mcp`, `web`, `supabase`, `repo`.
+- **Commit format:** `<type>(<scope>[,<scope>...]): <imperative description>` (`feat|fix|refactor|docs|test|chore|perf|style|ci`; scopes match areas).
+- **Atomicity:** One logical change per commit. Stage explicitly by path (`git add <paths>`) or `git add -p`, inspect `git diff --staged`, and commit only with explicit user authorization.
 
 ```bash
-git switch -c feat/web-single-player-demo development
-# ... make atomic commits ...
-git switch development
-git merge --ff-only feat/web-single-player-demo
-git branch -d feat/web-single-player-demo
+git switch -c feat/api-my-change development
+# ... atomic commits, tests, docs, Graphify ...
+git rebase development                     # if development moved ahead; never rewrite published history
+git switch development && git merge --ff-only feat/api-my-change && git branch -d feat/api-my-change
 ```
 
-If `development` moved ahead while you worked, rebase your branch onto `development` instead of creating a merge commit:
+## 2. Never-Commit Artifacts
 
-```bash
-git rebase development
-```
+Exclude runtime state, secrets, caches, and local agent state: `runs/`, `outputs/`, `dataset/results*`, `.env`, `.env.local`, `.server/`, `.server-token`, `.cloud-token`, `.cloud-image`, `.venv/`, `.graphify-venv/`, `__pycache__/`, `.pytest_cache/`, `node_modules/`, `.next/`, `.codex/`, `.devin/`, `.agents/`, and `~/.engram/engram.db` (version only `.engram/` sync artifacts).
 
-Never rewrite published history (`main` or `development`).
+## 3. Coding & Documentation Conventions
 
-### Branch Naming
+- **Python (`core-engine`, `api`, `cli`, `mcp`):** Begin public modules with `from __future__ import annotations`; type public contracts (`@dataclass` in `ocr_engine_core`, Pydantic in `ocr_engine_api.schemas`); raise `OcrEngineError` subclasses in core and translate in API via `error_response` / `engine_error_response`.
+- **Next.js (`packages/web`):** App Router (`src/app/`) only; Server Components by default (`'use client'` only for state/effects/browser APIs); Supabase strictly via `packages/web/src/lib/supabase/{server,client,admin,middleware}.ts`; enforce auth in layouts and route handlers.
+- **Documentation:** Keep all repo docs in concise technical English. Each package/area owns one canonical file under `docs/` (see [Documentation Authority](docs/CODEBASE-GUIDE.md#documentation-authority)). Document verified current behavior only; never duplicate tables across files. Every Markdown link and backtick-cited repo path is enforced by `tests/test_docs_links.py`.
 
-```text
-<prefix>/<area>-<short-slug>
-```
+## 4. Verification Matrix
 
-- **Prefixes:** `feat`, `fix`, `chore`, `docs`, `refactor`, `test`
-- **Areas:** `core`, `api`, `cli`, `mcp`, `web`, `supabase`, `repo`
-
-### Commit Format
-
-```text
-<type>(<scope>[,<scope>...]): <imperative description>
-```
-
-- **Types:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
-- **Scopes:** `core`, `api`, `cli`, `mcp`, `web`, `supabase`, `repo` (comma-separated when spanning multiple packages)
-- **Atomicity:** One commit = one logical change. Never mix a refactor with a feature. Stage explicitly by file path (`git add <paths>`) or `git add -p`, and inspect `git diff --staged` before committing.
-
-Examples:
-
-```text
-feat(api,supabase): add Supabase auth, API keys, and /v1/me/* endpoints
-fix(web): guard referee league route with demo access check
-docs(repo): align DOCS.md and codebase guides with current routes
-```
-
----
-
-## 2. Out-of-Scope / Never Commit Artifacts
-
-Never commit runtime outputs, credentials, caches, or local agent state:
-
-- `runs/`, `outputs/`, `dataset/results*`
-- `.env`, `.env.local`, `.server/`, `.server-token`, `.cloud-token`, `.cloud-image`
-- `.venv/`, `.graphify-venv/`, `__pycache__/`, `.pytest_cache/`, `node_modules/`, `.next/`
-- `.codex/`, `.devin/`, `.agents/`
-- `~/.engram/engram.db` (for Engram Git sync, version only `.engram/` sync artifacts, never the local SQLite file)
-
----
-
-## 3. Coding Conventions
-
-### Python (`core-engine`, `api`, `cli`, `mcp`)
-- Start public modules with `from __future__ import annotations`.
-- Type public functions and schemas (`@dataclass` in `ocr_engine_core`; Pydantic models in `ocr_engine_api.schemas`).
-- Raise `OcrEngineError` subclasses inside `ocr_engine_core`; translate in `ocr_engine_api` via `error_response` / `engine_error_response`.
-- Preserve hard dependency direction: `core-engine` never imports `api`/`cli`/`mcp`; `mcp` never imports `core-engine`/`api`/`cli`.
-
-### Next.js (`packages/web`)
-- App Router (`src/app/`) only; Server Components by default (`'use client'` only for state/effects/browser APIs).
-- Supabase access strictly via `src/lib/supabase/{server,client,admin,middleware}.ts`.
-- Auth gates live in layouts (`requireAdminAccount()`, `requireDemoAccess()`, `requireCurrentUserAccount()`) and `authorizeDemoApiAccess()`.
-
----
-
-## 4. Verification Before Merge
-
-Run the suites relevant to the packages you touched (and the full suite before merging to `development`):
+Run focused tests while iterating and the full suite before merging. Report only commands actually executed after the final edit; unit tests must mock `ModelProvider`/HTTP transports (never call live paid APIs).
 
 | Scope | Command |
 |---|---|
-| Full Python workspace (`core`, `api`, `cli`, `mcp`) | `uv run pytest -q` |
-| Web lint, unit tests, production build | `npm --prefix packages/web run lint && npm --prefix packages/web test && npm --prefix packages/web run build` |
-| End-to-end API smoke (requires running `ocr-api` + provider key) | `python scripts/smoke_async_api.py --image <path>` |
-| End-to-end MCP smoke (requires running `ocr-api` + `ocr-mcp`) | `python scripts/smoke_async_mcp.py --image <path>` |
-
-Report only commands actually executed after your final edit.
-
----
+| `packages/core-engine` | `uv run pytest tests/test_core_contracts.py tests/test_toolbox.py tests/test_validation_confidence.py tests/test_quarter_breakdown.py tests/test_correction.py tests/test_orientation.py tests/test_provider_fallback.py tests/test_provider_http_base.py tests/test_grid_removal.py` |
+| `packages/api` | `uv run pytest tests/test_api.py tests/test_auth.py tests/test_admin_api.py tests/test_run_repository.py tests/test_hardening.py tests/test_phase3_api_mcp_hardening.py` |
+| `packages/mcp` | `uv run pytest tests/test_mcp_client.py tests/test_mcp_auth.py tests/test_phase3_api_mcp_hardening.py` |
+| Full Python workspace + doc checks | `uv run pytest -q` |
+| `packages/web` | `npm --prefix packages/web run lint && npm --prefix packages/web test && npm --prefix packages/web run build` |
+| Live E2E smoke (requires running services + key) | `python scripts/smoke_async_api.py --image <path>` · `python scripts/smoke_async_mcp.py --image <path>` |
 
 ## 5. Graphify Workflow (Required)
 
-Graphify `0.9.26` is pinned in this repository (see [docs/graphify.md](docs/graphify.md)).
+Graphify is pinned to `0.9.26` (`requirements-graphify.lock`). Install once with `./scripts/setup-graphify`.
 
-1. Start architecture, dependency, or impact analysis with `graphify query`, `graphify path`, or `graphify explain`, then verify against source files.
-2. After any logical change to code, tests, scripts, or architecture docs:
-   ```bash
-   ./scripts/graphify-update
-   ./scripts/graphify-check
-   git diff -- graphify-out/ .graphifyignore
-   ```
-3. Run `$graphify . --update` for semantic documentation changes.
-4. Never edit `graphify-out/` manually and never install Graphify git hooks.
+- Start architecture, dependency, or impact analysis with `graphify query`, `graphify path`, or `graphify explain`, then verify against source files.
+- After any logical change to code, tests, scripts, or docs:
 
----
+```bash
+./scripts/graphify-update
+./scripts/graphify-check
+git diff -- graphify-out/ .graphifyignore
+```
 
-## 6. Skill Authoring Standard
+Canonical outputs (`graphify-out/graph.json`, `graphify-out/graph.html`, `graphify-out/GRAPH_REPORT.md`, `graphify-out/manifest.json`) are versioned. Never edit `graphify-out/` manually, never install Graphify Git hooks, and run `$graphify . --update` after semantic documentation changes.
 
-Repository agent skills live under [`skills/`](skills/catalog.md). Every skill follows a **hybrid format**:
+## 6. PR Review & Warning Signs
 
-1. **Structured base:** YAML frontmatter (`name`, `description` with explicit `Trigger:`), *When to Use*, *Critical Rules*, and *Verification Checklist*.
-2. **Cookbook section:** Concrete `If / Then / Example` snippets for repetitive flows.
+Verify package ownership, hard dependency boundaries, server-side auth, error envelopes, production sanitization, boundary tests, owning `docs/*.md`, and Graphify before approving.
 
-Keep `AGENTS.md` (root and package stubs) lightweight — put reusable workflows and checklists into `skills/` and architecture explanations into `docs/codebase/`.
-
----
-
-[← Back to README](README.md) · [Codebase Guide →](docs/CODEBASE-GUIDE.md)
+| Warning sign | Probable problem | Expected fix |
+|---|---|---|
+| `from ocr_engine_api` / `ocr_engine_mcp` in `packages/core-engine` | Inverted dependency boundary | Keep domain logic in `core-engine`; adapt in `api`/`mcp`. |
+| `from ocr_engine_core` in `packages/mcp` | Bypassing HTTP API boundary | Call the API through `OcrApiClient`. |
+| Raw `HTTPException(status_code=..., detail="...")` in `packages/api` | Breaks client error contract | Use `error_response` or `engine_error_response`. |
+| Reading `raw_user_meta_data ->> 'role'` in SQL or client claims | Privilege escalation vector | Read `role` exclusively from `raw_app_meta_data` and `public.accounts`. |
+| `NEXT_PUBLIC_` on `SUPABASE_SERVICE_KEY` or `AIRTABLE_TOKEN` | Secret leaked to browser bundle | Keep server-only and proxy via Server Components or route handlers. |
+| Key deletion/revocation without `invalidate_api_key_cache` | Deleted key valid up to 60s | Call `invalidate_api_key_cache(account_id=...)`. |
+| `useEffect` depending on unstable `session` object in `packages/web` | Infinite re-fetch loop | Fetch once on mount; refresh explicitly after mutations. |
+| Duplicating contract tables across multiple docs | Documentation drift | Keep each contract in its single owning `docs/*.md` and link to it. |
