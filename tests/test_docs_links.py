@@ -31,7 +31,24 @@ EXTERNAL_PREFIXES = ("http://", "https://", "mailto:", "tel:", "data:", "javascr
 HEADING_RE = re.compile(r"^#{1,6}\s+(.*?)\s*$")
 LINK_RE = re.compile(r"!?\[(?:[^\[\]]|\[[^\]]*\])*\]\(([^)\n]+)\)")
 FENCE_RE = re.compile(r"^\s*([`~]{3,})")
-INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
+INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
+BRACE_RE = re.compile(r"\{([^{}]+)\}")
+REPO_PATH_PREFIXES = ("packages/", "supabase/", "evaluation/", "scripts/", "tests/", "docs/")
+REPO_ROOT_FILES = {
+    "README.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "CONTRIBUTING.md",
+    "Dockerfile",
+    ".dockerignore",
+    "cloudbuild.yaml",
+    "pyproject.toml",
+    "mcp_server.py",
+    ".env.example",
+    ".graphifyignore",
+    "requirements-graphify.lock",
+}
+SKIP_PATH_CHARS = ("<", ">", "*", "?", "$", "|")
 
 
 def iter_markdown_files(root: Path = REPO_ROOT) -> list[Path]:
@@ -117,6 +134,58 @@ def extract_relative_targets(path: Path) -> list[str]:
     return targets
 
 
+def expand_brace_path(raw: str) -> list[str]:
+    """Expand bash-style {a,b} comma brace groups; return [] if non-comma placeholders remain."""
+    results = [raw]
+    while True:
+        next_results: list[str] = []
+        changed = False
+        for item in results:
+            match = BRACE_RE.search(item)
+            if not match:
+                next_results.append(item)
+                continue
+            body = match.group(1)
+            if "," not in body:
+                return []
+            changed = True
+            prefix, suffix = item[: match.start()], item[match.end() :]
+            for part in body.split(","):
+                next_results.append(f"{prefix}{part.strip()}{suffix}")
+        results = next_results
+        if not changed:
+            break
+    if any("{" in item or "}" in item for item in results):
+        return []
+    return results
+
+
+def extract_cited_repo_paths(path: Path) -> list[str]:
+    """Extract repo-relative paths cited in inline code spans outside fenced code blocks."""
+    lines = strip_fenced_code_blocks(path.read_text(encoding="utf-8"))
+    cited: list[str] = []
+    seen: set[str] = set()
+
+    for line in lines:
+        for span_match in INLINE_CODE_RE.finditer(line):
+            for raw_token in span_match.group(1).split():
+                token = raw_token.lstrip(",;:()\"'").rstrip(".,;:()\"'")
+                if token.startswith("./"):
+                    token = token[2:]
+                token = re.sub(r":\d+(?:-\d+)?$", "", token)
+                token, _, _ = token.partition("#")
+                if not token or "..." in token or any(ch in token for ch in SKIP_PATH_CHARS):
+                    continue
+                if token not in REPO_ROOT_FILES and not token.startswith(REPO_PATH_PREFIXES):
+                    continue
+                for expanded in expand_brace_path(token):
+                    if expanded not in seen:
+                        seen.add(expanded)
+                        cited.append(expanded)
+
+    return cited
+
+
 class DocsLinksTest(unittest.TestCase):
     def test_slug_and_link_extraction_ignore_code_examples(self) -> None:
         self.assertEqual(github_slug("Core Pipeline & `PipelineConfig`"), "core-pipeline--pipelineconfig")
@@ -136,6 +205,31 @@ class DocsLinksTest(unittest.TestCase):
             )
             self.assertEqual(extract_heading_anchors(doc), {"intro", "intro-1"})
             self.assertEqual(extract_relative_targets(doc), ["target.md#intro-1", "pic.png"])
+
+    def test_cited_repo_path_extraction_and_brace_expansion(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            doc = Path(tmp) / "sample.md"
+            doc.write_text(
+                "```bash\n"
+                "python scripts/ignored_in_fence.py\n"
+                "```\n"
+                "Check `packages/api/src/ocr_engine_api/{main,settings}.py`, "
+                "`./scripts/graphify-update`, `uv run pytest tests/test_api.py`, `Dockerfile`, `.env.example`, "
+                "and ignore `docs/*.md`, `docs/<AREA>.md`, `packages/web/{demo}/page.tsx`, "
+                "`/docs/quickstart`, `runs/<run_id>/`.\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                extract_cited_repo_paths(doc),
+                [
+                    "packages/api/src/ocr_engine_api/main.py",
+                    "packages/api/src/ocr_engine_api/settings.py",
+                    "scripts/graphify-update",
+                    "tests/test_api.py",
+                    "Dockerfile",
+                    ".env.example",
+                ],
+            )
 
     def test_relative_markdown_links_and_anchors_resolve(self) -> None:
         markdown_files = iter_markdown_files()
@@ -164,3 +258,31 @@ class DocsLinksTest(unittest.TestCase):
                         broken.append(f"{source_rel} -> {target} (missing heading #{fragment})")
 
         self.assertEqual(broken, [], "Broken Markdown links/anchors found:\n" + "\n".join(broken))
+
+    def test_cited_repo_paths_exist(self) -> None:
+        markdown_files = iter_markdown_files()
+        self.assertGreater(len(markdown_files), 0)
+
+        missing: list[str] = []
+        total_checked = 0
+
+        for source_file in markdown_files:
+            source_rel = source_file.relative_to(REPO_ROOT).as_posix()
+            for cited in extract_cited_repo_paths(source_file):
+                total_checked += 1
+                expects_dir = cited.endswith("/")
+                target_path = (REPO_ROOT / cited).resolve()
+
+                if not target_path.is_relative_to(REPO_ROOT):
+                    missing.append(f"{source_rel} -> `{cited}` (escapes repository root)")
+                    continue
+
+                if not target_path.exists():
+                    missing.append(f"{source_rel} -> `{cited}` (missing path)")
+                    continue
+
+                if expects_dir and not target_path.is_dir():
+                    missing.append(f"{source_rel} -> `{cited}` (expected directory)")
+
+        self.assertGreater(total_checked, 0)
+        self.assertEqual(missing, [], "Missing cited repository paths in docs:\n" + "\n".join(missing))
