@@ -3,6 +3,8 @@ Prompts detallados para extracción de secciones de hojas FIBA.
 Migrados desde extract_sections.py.
 """
 
+from __future__ import annotations
+
 # =============================================================================
 # HEADER
 # =============================================================================
