@@ -1,0 +1,17 @@
+#!/bin/sh
+# Blocks pushes to protected branches and runs the full gate before publishing.
+set -eu
+REPO_ROOT=$(git rev-parse --show-toplevel)
+while read -r local_ref local_sha remote_ref remote_sha; do
+    case "$remote_ref" in
+        refs/heads/main|refs/heads/development)
+            echo "pre-push: never push directly to ${remote_ref#refs/heads/}; open a PR (AGENTS.md rule 7)." >&2
+            exit 1 ;;
+    esac
+    [ "$local_sha" = 0000000000000000000000000000000000000000 ] && continue
+    BASE=$(git merge-base "$local_sha" origin/development 2>/dev/null || true)
+    if [ -n "$BASE" ]; then
+        python3 "$REPO_ROOT/scripts/check_git_conventions.py" --range "$BASE..$local_sha"
+    fi
+done
+exec "$REPO_ROOT/scripts/check"
