@@ -4,7 +4,6 @@ from typing import Any
 
 from ocr_engine_api.settings import get_api_settings
 
-
 RUN_PATH_KEYS = {
     "runs_dir",
     "run_dir",

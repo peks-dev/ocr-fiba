@@ -10,9 +10,9 @@ from pathlib import Path
 from typing import Any
 
 from ocr_engine_core.exceptions import ProviderInvalidResponseError
+
 from .base import TokenUsage
 from .http_base import HttpJsonProvider
-
 
 _GEMINI_3_MINIMAL_PREFIXES = (
     "gemini-3-flash",
@@ -249,7 +249,7 @@ class GeminiProvider(HttpJsonProvider):
 
         try:
             parsed = json.loads(text)
-        except json.JSONDecodeError:
+        except json.JSONDecodeError as exc:
             # Try to repair truncated JSON by closing open structures
             repaired = self._try_repair_json(text)
             if repaired is not None:
@@ -259,7 +259,7 @@ class GeminiProvider(HttpJsonProvider):
                     self._format_max_tokens_error(image_path.name, body),
                     provider="gemini",
                     details={"finish_reason": finish_reason, "usage": body.get("usageMetadata")},
-                )
+                ) from exc
             else:
                 parsed = {"raw_text": text}
 

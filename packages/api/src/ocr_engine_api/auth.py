@@ -4,7 +4,6 @@ import secrets
 
 from fastapi.responses import JSONResponse
 
-
 AUTH_EXEMPT_PATHS = {"/health"}
 
 

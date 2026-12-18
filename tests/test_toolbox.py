@@ -7,10 +7,9 @@ from pathlib import Path
 from types import MethodType
 
 from ocr_engine_core.config.pipeline_config import PipelineConfig
-from ocr_engine_core.toolbox import OcrToolbox
-from ocr_engine_core.types import ProviderUsage
-from ocr_engine_core.types import ToolResult
 from ocr_engine_core.providers.base import TokenUsage
+from ocr_engine_core.toolbox import OcrToolbox
+from ocr_engine_core.types import ProviderUsage, ToolResult
 from ocr_engine_core.validation import ValidationEngine
 
 

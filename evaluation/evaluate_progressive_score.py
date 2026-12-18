@@ -15,7 +15,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-
 DATASET_DIR = Path(__file__).resolve().parents[1] / "dataset"
 RESULTS_DIR = DATASET_DIR / "results"
 

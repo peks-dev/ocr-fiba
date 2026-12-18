@@ -1,0 +1,13 @@
+#!/bin/sh
+# Enabled by ./scripts/install-git-hooks (git config core.hooksPath .githooks).
+set -eu
+REPO_ROOT=$(git rev-parse --show-toplevel)
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+case "$BRANCH" in
+    main|development)
+        echo "pre-commit: never commit directly to '$BRANCH' (AGENTS.md rule 7)." >&2
+        echo "  git switch -c <prefix>/<area>-<slug> development" >&2
+        exit 1 ;;
+esac
+python3 "$REPO_ROOT/scripts/check_git_conventions.py" --branch "$BRANCH"
+exec "$REPO_ROOT/scripts/check" --quick

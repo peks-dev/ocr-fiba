@@ -12,7 +12,6 @@ from ocr_engine_core.config.pipeline_config import (
     default_extractor_reasoning,
 )
 
-
 ProviderName = Literal["interfaze", "gemini", "glm", "docstrange", "qubrid", "openrouter"]
 
 

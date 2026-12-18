@@ -24,7 +24,6 @@ import numpy as np
 
 from ocr_engine_core.utils.image_utils import read_image, write_png
 
-
 # Section images to enhance (all cropped PNGs)
 SECTION_IMAGES = [
     "header.png",
@@ -102,9 +101,9 @@ def _apply_clahe(
         CLAHE-enhanced BGR image as numpy array.
     """
     lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
-    l, a, b = cv2.split(lab)
+    lightness, a, b = cv2.split(lab)
     clahe = cv2.createCLAHE(clipLimit=clip_limit, tileGridSize=(tile_size, tile_size))
-    l_clahe = clahe.apply(l)
+    l_clahe = clahe.apply(lightness)
     lab_clahe = cv2.merge([l_clahe, a, b])
     return cv2.cvtColor(lab_clahe, cv2.COLOR_LAB2BGR)
 

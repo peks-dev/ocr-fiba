@@ -31,26 +31,25 @@ from __future__ import annotations
 
 # Auto-register all built-in plugins on import
 from . import plugins as _plugins  # noqa: F401
-
 from .base import (
+    CATEGORY_CORE,
+    CATEGORY_SPORT_RULES,
+    CATEGORY_USE_CASE,
     ValidationPlugin,
     compute_confidence,
     create_warning,
     determine_match_status,
-    CATEGORY_CORE,
-    CATEGORY_SPORT_RULES,
-    CATEGORY_USE_CASE,
 )
+from .engine import ValidationEngine
 from .registry import (
-    register,
     get,
     get_all,
     get_by_category,
-    get_names,
     get_core_names,
+    get_names,
+    register,
     resolve_plugins,
 )
-from .engine import ValidationEngine
 
 __all__ = [
     "ValidationEngine",

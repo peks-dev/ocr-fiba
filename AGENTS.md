@@ -20,8 +20,21 @@ Guide for AI coding agents working in `ocr-engine`. Start with [`docs/CODEBASE-G
 Before reporting any task that modifies code, config, migrations, scripts, or docs as done — without waiting to be asked:
 
 1. **Sync docs:** Update the canonical `docs/*.md` file(s) listed in [Documentation Authority](docs/CODEBASE-GUIDE.md#documentation-authority) when contracts, routes, MCP tools, CLI flags, env vars, `PipelineConfig`, providers, plugins, migrations, or deploy scripts changed.
-2. **Verify:** Run `uv run pytest -q` (includes `tests/test_docs_links.py` link and cited-path validation) and, when `packages/web` changed, `npm --prefix packages/web run lint && npm --prefix packages/web test && npm --prefix packages/web run build`.
+2. **Verify:** Run `./scripts/check` (ruff, mypy baseline ratchet, `uv run pytest -q` including `tests/test_guardrails.py` and `tests/test_docs_links.py`, plus web lint/test/build when `packages/web` changed). Fix new findings; never add entries to `scripts/mypy-baseline.txt` to silence them.
 3. **Update Graphify:** Run `./scripts/graphify-update` and `./scripts/graphify-check` (plus `$graphify . --update` when documentation semantics changed) and inspect `git diff -- graphify-out/`.
+
+## Enforced Guard Rails
+
+The rules above are executable; a failing check means the change is wrong, not the check. Details live in [`CONTRIBUTING.md`](CONTRIBUTING.md#4-verification-matrix).
+
+- `tests/test_guardrails.py`: rules 1, 3–6 and 8, provider/plugin/option lists kept in sync, and doc sync for env vars, routes, CLI scripts, MCP tools, plugins, correction rules and migrations.
+- `scripts/check`: single gate used by agents, git hooks and CI (`--quick` for ruff + guardrail and doc-link tests).
+- `.githooks/` (enable with `./scripts/install-git-hooks`) and `.github/workflows/ci.yml`: rule 7 branch/commit conventions, protected branches and the full gate.
+- `.claude/settings.json` hooks: block protected-branch commits, force pushes, bulk staging, `--no-verify`, edits to `graphify-out/`, `.env*`, lockfiles and runtime dirs; ask before every commit and push; lint edited Python; run `./scripts/check --quick` before finishing.
+
+## Project Skills
+
+Recurring changes have step-by-step skills in [`.claude/skills/`](.claude/skills/): start with [`ocr-change-workflow`](.claude/skills/ocr-change-workflow/SKILL.md), then `add-model-provider`, `add-validation-plugin`, `add-correction-rule`, `add-pipeline-option`, `add-api-endpoint`, `add-mcp-tool`, `add-supabase-migration`, `add-web-route`. Agents without skill support read the same `SKILL.md` files directly.
 
 ## External Stack Skills (when installed)
 
