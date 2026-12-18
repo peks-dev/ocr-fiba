@@ -322,6 +322,19 @@ class CoreDisciplineTests(unittest.TestCase):
         self.assertEqual(violations, [], f"Runtime artifacts committed under packages/: {violations}")
 
 
+class ApiCoreContractTests(unittest.TestCase):
+    """CORE.md recipe: API run options are a typed view over PipelineConfig."""
+
+    def test_pipeline_options_map_to_pipeline_config(self) -> None:
+        from dataclasses import fields
+
+        from ocr_engine_api.schemas import PipelineOptions
+        from ocr_engine_core.config.pipeline_config import PipelineConfig
+
+        unknown = sorted(set(PipelineOptions.model_fields) - {f.name for f in fields(PipelineConfig)})
+        self.assertEqual(unknown, [], f"PipelineOptions fields with no PipelineConfig counterpart: {unknown}")
+
+
 class WebDisciplineTests(unittest.TestCase):
     """AGENTS.md rule 6: Web App Router discipline."""
 
@@ -495,6 +508,16 @@ class DocumentationSyncTests(unittest.TestCase):
         self.assertIn(f"Registered Plugins ({len(names)})", plugins_doc, "Update the plugin count in docs/PLUGINS.md")
         guide = (DOCS / "CODEBASE-GUIDE.md").read_text(encoding="utf-8")
         self.assertIn(f"({len(names)}", guide, "Update the plugin count in docs/CODEBASE-GUIDE.md")
+
+    def test_web_referee_plugin_list_matches_registry(self) -> None:
+        from ocr_engine_core.validation import (
+            plugins,  # noqa: F401  (registers built-ins)
+            registry,
+        )
+
+        web_list = (WEB_SRC / "components/referee-demo/plugins.ts").read_text(encoding="utf-8")
+        web_ids = set(re.findall(r'id:\s*"([a-z0-9_]+)"', web_list))
+        self.assertEqual(web_ids, set(registry.get_names()), "Sync REFEREE_PLUGINS in packages/web with the registry")
 
     def test_correction_rules_are_documented(self) -> None:
         from ocr_engine_core.correction.rules import default_rules
