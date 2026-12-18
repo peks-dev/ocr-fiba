@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import secrets
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from ocr_engine_api.supabase_client import get_supabase_client
 
@@ -127,5 +127,5 @@ def update_last_used_at(key_id: str) -> None:
     """Fire-and-forget update of last_used_at for an API key."""
     client = get_supabase_client()
     client.table("api_keys").update({
-        "last_used_at": datetime.now(timezone.utc).isoformat(),
+        "last_used_at": datetime.now(UTC).isoformat(),
     }).eq("id", key_id).execute()

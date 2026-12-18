@@ -11,9 +11,9 @@ from ocr_engine_api.errors import error_response
 from ocr_engine_api.pipeline_options import build_config, parse_options_json, unsupported_upload_type_error
 from ocr_engine_api.responses import sanitize_for_public_response
 from ocr_engine_api.schemas import CreateRunRequest
-from ocr_engine_api.settings import resolve_runs_dir
 from ocr_engine_api.services.run_executor import RunExecutor
 from ocr_engine_api.services.run_repository import RunRepository, RunRepositoryError
+from ocr_engine_api.settings import resolve_runs_dir
 from ocr_engine_core.exceptions import OcrEngineError
 from ocr_engine_core.types import RunContext
 
@@ -229,7 +229,7 @@ async def _read_bounded_upload(file: UploadFile, *, max_upload_mb: int) -> bytes
                     413,
                     "UPLOAD_TOO_LARGE",
                     f"Uploaded file exceeds {max_upload_mb} MB limit",
-                )
+                ) from None
             chunks.append(chunk)
             break
 

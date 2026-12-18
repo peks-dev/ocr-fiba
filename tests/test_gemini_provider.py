@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from ocr_engine_api.pipeline_options import build_config, parse_options_json
 from ocr_engine_core.config.pipeline_config import (
     PipelineConfig,
     SectionOverride,
@@ -19,11 +20,10 @@ from ocr_engine_core.config.pipeline_config import (
     resolve_default_extractor_reasoning,
 )
 from ocr_engine_core.exceptions import ProviderInvalidResponseError
-from ocr_engine_core.extractor import Extractor, ExtractionTarget
+from ocr_engine_core.extractor import ExtractionTarget
 from ocr_engine_core.providers import create_provider
 from ocr_engine_core.providers.gemini import GeminiProvider
 from ocr_engine_core.toolbox import OcrToolbox
-from ocr_engine_api.pipeline_options import build_config, parse_options_json
 
 
 class GeminiProviderUnitTest(unittest.TestCase):

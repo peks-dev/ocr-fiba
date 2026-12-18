@@ -28,7 +28,6 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-
 # ---------------------------------------------------------------------------
 # Row detection
 # ---------------------------------------------------------------------------
@@ -104,8 +103,8 @@ def detect_row_positions(img: np.ndarray) -> list[tuple[int, int]]:
     # Generate regular grid from first detected row to last
     y_first = groups[0]
     y_last = groups[-1]
-    n_detected = len(groups)
-    n_total = round((y_last - y_first) / median_spacing) + 1
+    _n_detected = len(groups)
+    _n_total = round((y_last - y_first) / median_spacing) + 1
 
     # Extend: some rows before first detected and after last
     # First row is typically rs=1, check if y_first is close to top
@@ -181,8 +180,8 @@ def extract_progressive_score(image_path: Path) -> dict:
 
     # 3. Column boundaries
     # Dorsal column: left portion
-    dorsal_x1 = int(w * 0.0)
-    dorsal_x2 = int(w * 0.15)
+    _dorsal_x1 = int(w * 0.0)
+    _dorsal_x2 = int(w * 0.15)
     # Team A running score column: where red ink is
     team_a_x1 = int(w * 0.15)
     team_a_x2 = int(w * 0.50)

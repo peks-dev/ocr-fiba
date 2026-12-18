@@ -5,9 +5,9 @@ Trace recording for OCR engine runs.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from typing import Any
 
 from ocr_engine_core.types import Artifact, ProviderUsage, RunContext, StepTrace, to_jsonable
@@ -125,4 +125,4 @@ def _sum_usage(usages: Iterator[ProviderUsage | None]) -> ProviderUsage:
 def _timestamp_iso(value: float | None) -> str | None:
     if value is None:
         return None
-    return datetime.fromtimestamp(value, tz=timezone.utc).isoformat()
+    return datetime.fromtimestamp(value, tz=UTC).isoformat()

@@ -457,8 +457,10 @@ class DocumentationSyncTests(unittest.TestCase):
         self.assertIn(f"Tools ({tool_count})", mcp_doc, "Update the MCP tool count in docs/MCP.md")
 
     def test_validation_plugins_are_documented(self) -> None:
-        from ocr_engine_core.validation import registry
-        from ocr_engine_core.validation import plugins  # noqa: F401  (registers built-ins)
+        from ocr_engine_core.validation import (
+            plugins,  # noqa: F401  (registers built-ins)
+            registry,
+        )
 
         names = set(registry.get_names())
         plugins_doc = (DOCS / "PLUGINS.md").read_text(encoding="utf-8")

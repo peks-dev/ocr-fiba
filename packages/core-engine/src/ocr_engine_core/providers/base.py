@@ -12,7 +12,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
-
 DetectorName = Literal["interfaze", "gemini", "glm", "docstrange", "qubrid", "openrouter"]
 
 

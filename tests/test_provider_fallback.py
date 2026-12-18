@@ -23,7 +23,7 @@ from ocr_engine_core.exceptions import (
     ProviderRateLimitError,
     ProviderServerError,
 )
-from ocr_engine_core.extractor import Extractor, TARGETS
+from ocr_engine_core.extractor import TARGETS, Extractor
 from ocr_engine_core.providers.base import BoundingBox, ModelProvider, TokenUsage
 from ocr_engine_core.toolbox import OcrToolbox
 

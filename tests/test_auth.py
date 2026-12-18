@@ -7,17 +7,16 @@ from unittest.mock import MagicMock, patch
 import jwt
 
 from ocr_engine_api.api_keys import (
+    KEY_PREFIX,
     generate_api_key,
     hash_api_key,
     update_last_used_at,
-    KEY_PREFIX,
 )
 from ocr_engine_api.auth_api_key import (
+    _cache,
     _cache_get,
     _cache_set,
     is_api_key_request,
-    validate_api_key,
-    _cache,
 )
 from ocr_engine_api.auth_supabase import verify_supabase_jwt
 

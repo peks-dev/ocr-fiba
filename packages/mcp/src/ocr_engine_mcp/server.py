@@ -6,9 +6,9 @@ from typing import Any
 
 from fastmcp import FastMCP
 
+from ocr_engine_mcp import tools as mcp_tools
 from ocr_engine_mcp.auth import api_key_for_request, auth_from_env
 from ocr_engine_mcp.client import OcrApiClient, OcrApiError
-from ocr_engine_mcp import tools as mcp_tools
 
 
 def create_mcp() -> FastMCP:

@@ -6,7 +6,7 @@ import unittest
 from unittest import mock
 
 from ocr_engine_core.output_builder import _normalize_foul_code, _normalize_foul_kind
-from ocr_engine_core.utils.image_utils import resolve_provider_api_key, env_names_for_provider
+from ocr_engine_core.utils.image_utils import env_names_for_provider, resolve_provider_api_key
 
 
 class FoulAliasTest(unittest.TestCase):

@@ -16,7 +16,7 @@ from PIL import ExifTags, Image
 
 from ocr_engine_core.config.pipeline_config import PipelineConfig
 from ocr_engine_core.exceptions import CroppingError, ErrorCode
-from ocr_engine_core.orientation import OrientationDecision, detect_orientation
+from ocr_engine_core.orientation import detect_orientation
 from ocr_engine_core.preprocessor import _score_sheet_candidate, preprocess_sheet
 from ocr_engine_core.providers.base import DetectionMeta, ModelProvider, PixelBox, TokenUsage
 from ocr_engine_core.resources.schemas import load_schema

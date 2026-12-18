@@ -54,7 +54,6 @@ def parse_footer_markdown(content: str) -> dict[str, object]:
 
     current_section: str | None = None
     table_started = False
-    period_order = ["first", "second", "third", "fourth", "extra"]
     period_rows: list[tuple[str, int | None, int | None]] = []
 
     for line in lines:

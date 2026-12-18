@@ -5,7 +5,8 @@ import json
 import threading
 import time
 from urllib.error import HTTPError, URLError
-from urllib.request import Request as UrlRequest, urlopen
+from urllib.request import Request as UrlRequest
+from urllib.request import urlopen
 
 import jwt
 from fastapi import HTTPException, Request
@@ -63,7 +64,7 @@ def _verify_hs256_token(token: str, jwt_secret: str) -> dict:
 
 
 def _jwt_cache_key(supabase_url: str, token: str) -> str:
-    return hashlib.sha256(f"{supabase_url.rstrip('/')}:{token}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"{supabase_url.rstrip('/')}:{token}".encode()).hexdigest()
 
 
 def _jwt_cache_get(cache_key: str) -> dict | None:
