@@ -283,6 +283,33 @@ class CoreDisciplineTests(unittest.TestCase):
         self.assertEqual(provider_types, factory_types, "ProviderType vs create_provider branches")
         self.assertEqual(provider_types, set(PROVIDER_API_KEY_ENV_NAMES), "ProviderType vs PROVIDER_API_KEY_ENV_NAMES")
 
+    def test_provider_lists_stay_in_sync(self) -> None:
+        """Every hard-coded provider list (Literal, frozenset, argparse choices) matches create_provider."""
+        from ocr_engine_core.utils.image_utils import PROVIDER_API_KEY_ENV_NAMES
+
+        canonical = set(PROVIDER_API_KEY_ENV_NAMES)
+        violations = []
+        for package_root in PYTHON_PACKAGE_SOURCES.values():
+            for path in _python_files(package_root):
+                for node in ast.walk(_parse(path)):
+                    if not isinstance(node, (ast.Tuple, ast.List, ast.Set)):
+                        continue
+                    values = {e.value for e in node.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)}
+                    # A provider list is any literal collection naming at least three known providers.
+                    if len(values & canonical) >= 3 and "cropper" not in values and values != canonical:
+                        violations.append(f"{_rel(path)}:{node.lineno} has {sorted(values)}")
+        self.assertEqual(violations, [], f"Provider lists out of sync with {sorted(canonical)}: {violations}")
+
+    def test_pipeline_config_has_key_field_per_provider(self) -> None:
+        from dataclasses import fields
+
+        from ocr_engine_core.config.pipeline_config import PipelineConfig
+        from ocr_engine_core.utils.image_utils import PROVIDER_API_KEY_ENV_NAMES
+
+        names = {f.name for f in fields(PipelineConfig)}
+        missing = sorted(p for p in PROVIDER_API_KEY_ENV_NAMES if f"{p}_api_key" not in names)
+        self.assertEqual(missing, [], f"Add PipelineConfig.<provider>_api_key and its resolver for: {missing}")
+
     def test_no_runtime_artifacts_tracked_under_packages(self) -> None:
         tracked = _git_ls_files()
         runtime_dirs = {"runs", "outputs", "artifacts", "raw"}
