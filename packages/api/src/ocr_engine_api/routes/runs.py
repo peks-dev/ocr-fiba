@@ -7,13 +7,14 @@ from typing import Annotated, TypeVar
 from fastapi import APIRouter, File, Form, Query, UploadFile
 from fastapi.responses import FileResponse
 
-from ocr_engine_api.errors import error_response
+from ocr_engine_api.errors import engine_error_response, error_response
 from ocr_engine_api.pipeline_options import build_config, parse_options_json, unsupported_upload_type_error
 from ocr_engine_api.responses import sanitize_for_public_response
-from ocr_engine_api.schemas import CreateRunRequest
+from ocr_engine_api.schemas import CreateRunRequest, PipelineOptions
 from ocr_engine_api.settings import resolve_runs_dir
 from ocr_engine_api.services.run_executor import RunExecutor
 from ocr_engine_api.services.run_repository import RunRepository, RunRepositoryError
+from ocr_engine_core.config.pipeline_config import PipelineConfig
 from ocr_engine_core.exceptions import OcrEngineError
 from ocr_engine_core.types import RunContext
 
@@ -37,17 +38,19 @@ async def create_run(
     runs_dir = resolve_runs_dir(request.runs_dir)
     context = RunContext.create_run(image_path, runs_dir, run_id=request.run_id)
     repository = RunRepository(runs_dir)
+    executor = RunExecutor(repository)
+    config = _checked_config(executor, request.options)
     try:
         repository.reserve_run_dir(context.run_id)
     except RunRepositoryError as exc:
         raise error_response(exc.status_code, exc.code, exc.message) from exc
     context.ensure_dirs()
     status = repository.create_status(context.run_id, exist_ok=True)
-    RunExecutor(repository).submit_full_pipeline(
+    executor.submit_full_pipeline(
         image_path,
         run_id=context.run_id,
         runs_dir=runs_dir,
-        config=build_config(request.options),
+        config=config,
     )
     return sanitize_for_public_response({"success": True, **status})
 
@@ -74,6 +77,8 @@ async def upload_and_create_run(
     max_upload_mb = get_api_settings().max_upload_mb
     content = await _read_bounded_upload(file, max_upload_mb=max_upload_mb)
     _validate_image_magic_bytes(content)
+    executor = RunExecutor(repository)
+    config = _checked_config(executor, options)
 
     try:
         repository.reserve_run_dir(context.run_id)
@@ -85,11 +90,11 @@ async def upload_and_create_run(
     input_path.write_bytes(content)
 
     status = repository.create_status(context.run_id, exist_ok=True)
-    RunExecutor(repository).submit_full_pipeline(
+    executor.submit_full_pipeline(
         input_path,
         run_id=context.run_id,
         runs_dir=resolved_runs_dir,
-        config=build_config(options),
+        config=config,
     )
     return sanitize_for_public_response({"success": True, **status})
 
@@ -174,11 +179,22 @@ async def get_run_artifact(
     return FileResponse(artifact_path)
 
 
+def _checked_config(executor: RunExecutor, options: PipelineOptions) -> PipelineConfig:
+    """Build and check the pipeline config so invalid settings never create a run."""
+    try:
+        config = build_config(options)
+        executor.check_config(config)
+    except OcrEngineError as exc:
+        raise engine_error_response(exc) from exc
+    return config
+
+
 def _run_repository_call(runs_dir: str, callback: Callable[[RunRepository], T]) -> T:
     try:
         return sanitize_for_public_response(callback(RunRepository(resolve_runs_dir(runs_dir))))
     except RunRepositoryError as exc:
-        raise error_response(exc.status_code, exc.code, exc.message) from exc
+        details = sanitize_for_public_response(exc.details)
+        raise error_response(exc.status_code, exc.code, exc.message, details=details) from exc
     except OcrEngineError as exc:
         raise error_response(500, exc.code, exc.message, retryable=exc.retryable) from exc
 

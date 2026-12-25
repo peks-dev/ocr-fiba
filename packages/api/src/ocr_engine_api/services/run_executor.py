@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,8 @@ from ocr_engine_core.exceptions import OcrEngineError
 from ocr_engine_core.toolbox import OcrToolbox
 
 
+logger = logging.getLogger(__name__)
+
 _RUN_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="ocr-run")
 
 
@@ -24,6 +27,10 @@ class RunExecutor:
 
     def __init__(self, repository: RunRepository) -> None:
         self.repository = repository
+
+    def check_config(self, config: PipelineConfig) -> None:
+        """Raise configuration errors before a run is accepted, not in the background."""
+        OcrToolbox(config)
 
     def submit_full_pipeline(
         self,
@@ -56,6 +63,11 @@ class RunExecutor:
             progress={"current_step": "pipeline_start", "completed_steps": [], "step_count": None},
         )
         completed_steps: list[str] = []
+        current = {"step": "pipeline_start"}
+
+        def on_progress(event: str, payload: dict[str, Any]) -> None:
+            current["step"] = payload.get("step") or event
+            self._handle_progress(run_id, event, completed_steps=completed_steps, payload=payload)
 
         try:
             toolbox = OcrToolbox(config)
@@ -64,12 +76,7 @@ class RunExecutor:
                 run_id=run_id,
                 runs_dir=runs_dir,
                 use_run_layout=True,
-                progress_callback=lambda event, payload: self._handle_progress(
-                    run_id,
-                    event,
-                    completed_steps=completed_steps,
-                    payload=payload,
-                ),
+                progress_callback=on_progress,
             )
             self.repository.update_status(
                 run_id,
@@ -89,8 +96,10 @@ class RunExecutor:
                     "code": "INTERNAL_SERVER_ERROR",
                     "message": "OCR pipeline failed",
                     "retryable": False,
+                    "details": {"step": current["step"], "exception": type(exc).__name__},
                 }
             )
+            logger.exception("OCR run %s failed: %s", run_id, error)
             try:
                 self.repository.update_status(
                     run_id,
