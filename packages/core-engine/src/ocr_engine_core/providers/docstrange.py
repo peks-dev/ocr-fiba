@@ -80,8 +80,8 @@ class DocstrangeProvider(ModelProvider):
                 resp_body = response.json()
                 break
             except requests.exceptions.HTTPError as exc:
-                status_code = exc.response.status_code if exc.response else 0
-                detail = exc.response.text if exc.response else str(exc)
+                status_code = exc.response.status_code if exc.response is not None else 0
+                detail = exc.response.text if exc.response is not None else str(exc)
                 if status_code == 429 and attempt < self.MAX_RETRIES:
                     time.sleep(2 ** attempt * 5)
                     last_error = exc
@@ -106,9 +106,9 @@ class DocstrangeProvider(ModelProvider):
                     ) from exc
                 else:
                     raise ProviderInvalidResponseError(
-                        f"DocStrange API error {status_code} en {image_path.name}: {detail[:300]}",
+                        f"DocStrange API error {status_code} en {image_path.name}",
                         provider="docstrange",
-                        details={"http_status": status_code},
+                        details={"http_status": status_code, "response": detail[:500]},
                     ) from exc
             except requests.exceptions.Timeout as exc:
                 last_error = exc

@@ -52,6 +52,8 @@ def _output_error(exc: OcrEngineError, as_json: bool) -> None:
         print(json.dumps(response, indent=2, ensure_ascii=False), file=sys.stderr)
     else:
         print(f"\nError: {exc}", file=sys.stderr)
+        if exc.details:
+            print(f"Detalles: {json.dumps(exc.details, ensure_ascii=False)}", file=sys.stderr)
 
 
 def main():
