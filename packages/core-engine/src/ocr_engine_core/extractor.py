@@ -18,7 +18,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from ocr_engine_core.exceptions import ExtractionError, ErrorCode
+from ocr_engine_core.exceptions import ExtractionError, ErrorCode, ProviderInvalidResponseError
 from ocr_engine_core.utils import parse_mark_flag, parse_team_markdown, TeamMarkdownParseError
 from ocr_engine_core.providers.base import ModelProvider, TokenUsage
 from ocr_engine_core.providers import (
@@ -144,7 +144,7 @@ class Extractor:
             section_path = sections_dir / target.image_name
             if not section_path.exists():
                 raise ExtractionError(
-                    f"No existe la sección requerida: {section_path}",
+                    f"No existe la sección requerida: {section_path.name}",
                     code=ErrorCode.EXTRACT_SECTION_MISSING,
                 )
 
@@ -298,8 +298,14 @@ class Extractor:
                     parsed = parse_team_markdown(result["raw_text"])
                     return parsed, usage
                 except TeamMarkdownParseError:
-                    pass  # Fall through to return raw result
+                    pass
 
+            if isinstance(result, dict) and "raw_text" in result:
+                raise ProviderInvalidResponseError(
+                    f"{provider.name} no devolvió JSON completo para la sección {target.name}",
+                    provider=provider.name,
+                    details={"section": target.name, "model": provider.model_name},
+                )
             return result, usage
         else:
             # Markdown-based extraction (team sections for providers that prefer it)
