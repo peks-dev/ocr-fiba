@@ -18,7 +18,7 @@ Core pipeline options and env vars live in [docs/CORE.md](CORE.md). Canonical ru
 - **Positional `<image>` argument (not `--image`):** `ocr-run path/to/scoresheet.jpg --run-layout`.
 - **Layout selection:** `--run-layout` writes canonical `<runs_dir>/<run_id>/` (default `runs` in `ocr-run`, `dataset/runs` in `ocr-dataset`) and is mutually exclusive with `--output-dir`.
 - **Batch sheets (`ocr-dataset`):** Iterates `ALL_SHEETS` (`sheet-001`..`sheet-010`) under `dataset/`.
-- **Machine output (`--json`):** Emits structured JSON on `ocr-run` and exits non-zero (`1`) on `OcrEngineError` (human errors print to `stderr`).
+- **Machine output (`--json`):** Emits structured JSON on `ocr-run` and exits non-zero (`1`) on `OcrEngineError` (human errors print to `stderr`, with provider `details` when present).
 - **Lazy heavy imports:** Heavy pipeline imports happen inside `main()` so `--help` stays fast.
 
 ## Invariants
