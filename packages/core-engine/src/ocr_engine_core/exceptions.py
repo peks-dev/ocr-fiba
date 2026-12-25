@@ -25,6 +25,7 @@ class ErrorCode:
     CONFIG_MISSING_ENV = "CONFIG_MISSING_ENV"
     CONFIG_INVALID_PROVIDER = "CONFIG_INVALID_PROVIDER"
     CONFIG_MISSING_API_KEY = "CONFIG_MISSING_API_KEY"
+    CONFIG_INVALID_OPTION = "CONFIG_INVALID_OPTION"
 
     # Input
     INPUT_IMAGE_NOT_FOUND = "INPUT_IMAGE_NOT_FOUND"
@@ -128,14 +129,17 @@ class OcrEngineError(Exception):
 # Errores de configuración
 # ---------------------------------------------------------------------------
 
-class ConfigurationError(OcrEngineError):
-    """Error en la configuración del pipeline (.env, providers, API keys)."""
+class ConfigurationError(OcrEngineError, ValueError):
+    """Error en la configuración del pipeline (.env, providers, API keys).
+
+    También es ``ValueError`` para no romper a quien ya captura ese tipo.
+    """
 
     def __init__(
         self,
         message: str,
         *,
-        code: str = ErrorCode.CONFIG_MISSING_ENV,
+        code: str = ErrorCode.CONFIG_INVALID_OPTION,
         details: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(

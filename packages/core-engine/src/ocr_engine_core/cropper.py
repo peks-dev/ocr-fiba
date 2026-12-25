@@ -183,7 +183,7 @@ class Cropper:
             team_image_path = sections_dir / f"{team}.png"
             if not team_image_path.exists():
                 raise CroppingError(
-                    f"No existe la sección de equipo requerida: {team_image_path}",
+                    f"No existe la sección de equipo requerida: {team_image_path.name}",
                     code=ErrorCode.CROP_SECTION_NOT_FOUND,
                 )
 

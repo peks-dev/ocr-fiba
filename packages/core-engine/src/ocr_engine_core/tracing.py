@@ -113,8 +113,10 @@ def _exception_to_dict(exc: Exception) -> dict[str, Any]:
     if hasattr(exc, "to_dict"):
         return exc.to_dict()
     return {
+        "code": "INTERNAL_SERVER_ERROR",
         "type": exc.__class__.__name__,
         "message": str(exc),
+        "retryable": False,
     }
 
 

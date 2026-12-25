@@ -27,7 +27,7 @@ from ocr_engine_core.correction import (
 )
 from ocr_engine_core.cropper import Cropper
 from ocr_engine_core.enhancer import enhance_sections as enhance_section_images
-from ocr_engine_core.exceptions import CroppingError, ErrorCode
+from ocr_engine_core.exceptions import CroppingError, ErrorCode, InputError
 from ocr_engine_core.extractor import Extractor
 from ocr_engine_core.orientation import detect_and_fix_orientation
 from ocr_engine_core.output_builder import build_final_output as build_output
@@ -94,7 +94,13 @@ class OcrToolbox:
             "preprocess_sheet",
             input={"image_path": context.input_path},
         ) as (trace, active_tracer):
-            exif_transposed = normalize_exif_orientation(context.input_path, exif_path)
+            try:
+                exif_transposed = normalize_exif_orientation(context.input_path, exif_path)
+            except OSError as exc:
+                raise InputError(
+                    "La imagen está dañada o no se puede leer",
+                    code=ErrorCode.INPUT_IMAGE_UNREADABLE,
+                ) from exc
 
             try:
                 isolate_sheet(exif_path, preprocessed_path)
