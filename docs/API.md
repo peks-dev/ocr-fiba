@@ -12,7 +12,7 @@ Supabase schema & migrations live in [docs/SUPABASE.md](SUPABASE.md). Core pipel
 3. Registers `CORSMiddleware` if `OCR_CORS_ORIGINS` is non-empty.
 4. Always mounts `GET /health` and `routes/runs.py` (`/v1/runs/*`); conditionally mounts `routes/me.py` (`/v1/me/*`) and `routes/admin.py` (`/v1/admin/*`) **only when `settings.has_supabase` is true**.
 5. Initializes `RunRateLimiter` (`SupabaseRateLimitStore` if `has_supabase_service`, else `MemoryRateLimitStore`).
-6. Registers `api_key_auth` middleware and catch-all `unexpected_error_handler` (`500 INTERNAL_SERVER_ERROR`, zero internal details).
+6. Registers `api_key_auth` middleware, the `http_exception_handler` / `validation_exception_handler` envelopes (`errors.py`), and catch-all `unexpected_error_handler` (`500 INTERNAL_SERVER_ERROR`, zero internal details).
 
 ## Environment Variables (`settings.py`, `main.py`)
 
@@ -33,18 +33,18 @@ Supabase schema & migrations live in [docs/SUPABASE.md](SUPABASE.md). Core pipel
 
 ## HTTP Endpoints
 
-All `/v1/runs*` payloads pass through `responses.sanitize_for_public_response` in `OCR_ENV=production` (strips `RUN_PATH_KEYS` / `ARTIFACT_PATH_KEYS` and populates `links`).
+All `/v1/runs*` payloads pass through `responses.sanitize_for_public_response` in `OCR_ENV=production` (strips `RUN_PATH_KEYS` / `ARTIFACT_PATH_KEYS` / `TRACE_PATH_KEYS`, provider bodies in `details.response`, and raw messages of unexpected exceptions, and populates `links`).
 
 | Method & Path | Auth | Success | Notes & Key Error Codes |
 |---|---|---|---|
 | `GET /health` | Exempt | `200` | `{"status": "ok"}`. |
-| `POST /v1/runs` | Middleware + Rate Limit | `200` | JSON `CreateRunRequest` (`image_path`, `run_id?`, `runs_dir?`, `options?`). `403 PATH_INPUT_DISABLED`, `404 INPUT_IMAGE_NOT_FOUND`, `409 RUN_ALREADY_EXISTS`, `429 RATE_LIMITED`, `503 RATE_LIMIT_UNAVAILABLE`. |
-| `POST /v1/runs/upload` | Middleware + Rate Limit | `200` | Multipart `file` (`.jpg/.jpeg/.png/.webp`, chunked size + magic-byte checked), `run_id?`, `runs_dir?`, `options_json?`. `400 EMPTY_UPLOAD` / `UNSUPPORTED_UPLOAD_TYPE` / `INVALID_IMAGE_CONTENT` / `INVALID_OPTIONS_JSON`, `413 UPLOAD_TOO_LARGE`, `409 RUN_ALREADY_EXISTS`. |
+| `POST /v1/runs` | Middleware + Rate Limit | `200` | JSON `CreateRunRequest` (`image_path`, `run_id?`, `runs_dir?`, `options?`). `403 PATH_INPUT_DISABLED`, `404 INPUT_IMAGE_NOT_FOUND`, `409 RUN_ALREADY_EXISTS`, `422 CONFIG_*`, `429 RATE_LIMITED`, `503 RATE_LIMIT_UNAVAILABLE`. |
+| `POST /v1/runs/upload` | Middleware + Rate Limit | `200` | Multipart `file` (`.jpg/.jpeg/.png/.webp`, chunked size + magic-byte checked), `run_id?`, `runs_dir?`, `options_json?`. `400 EMPTY_UPLOAD` / `UNSUPPORTED_UPLOAD_TYPE` / `INVALID_IMAGE_CONTENT` / `INVALID_OPTIONS_JSON`, `413 UPLOAD_TOO_LARGE`, `409 RUN_ALREADY_EXISTS`, `422 CONFIG_*`. |
 | `GET /v1/runs` | Middleware | `200` | Query `runs_dir` (`"runs"`), `limit` (`1..200`, default `50`). |
 | `GET /v1/runs/{run_id}` | Middleware | `200` | Summary + up to 20 artifacts + `artifacts_count`. `404 RUN_NOT_FOUND`. |
 | `DELETE /v1/runs/{run_id}` | Middleware | `200` | Recursively deletes `runs/<run_id>/`. |
 | `GET /v1/runs/{run_id}/trace` | Middleware | `200` | Returns `trace.json` (`404 RUN_FILE_NOT_FOUND`). |
-| `GET /v1/runs/{run_id}/result` | Middleware | `200` | Returns `result.json` (`409 RUN_NOT_COMPLETED`, `422 RUN_FAILED`, `404 RUN_FILE_NOT_FOUND`). |
+| `GET /v1/runs/{run_id}/result` | Middleware | `200` | Returns `result.json` (`409 RUN_NOT_COMPLETED`, `422 RUN_FAILED` with the run's error in `details.cause`, `404 RUN_FILE_NOT_FOUND`). |
 | `GET /v1/runs/{run_id}/artifacts` | Middleware | `200` | Lists `artifacts/` files (`limit` `1..500`, default `200`). |
 | `GET /v1/runs/{run_id}/artifacts/{name:path}` | Middleware | `200` | Streams file via `FileResponse` (`400 INVALID_ARTIFACT_PATH`, `404 ARTIFACT_NOT_FOUND`). |
 | `POST /v1/me/api-keys/bootstrap` | Supabase JWT (`has_supabase`) | `200` | Issues first `ocr_live_` key once (`409 API_KEY_ALREADY_EXISTS`). |
@@ -60,7 +60,9 @@ All `/v1/runs*` payloads pass through `responses.sanitize_for_public_response` i
 
 Every error carries `{"success": false, "error": {"code": "UPPER_SNAKE_CASE", "message": "...", "retryable": bool, "details"?: {...}}}`:
 - **Middleware / rate-limiter / 500 handler:** return `JSONResponse` with the envelope at top level (`auth.unauthorized_response`, `rate_limit.rate_limited_response`).
-- **Routes & dependencies:** always raise `error_response(status_code, code, message, retryable=...)` or `engine_error_response(exc)` (HTTP `422` from `OcrEngineError.to_dict()`), serialized by FastAPI under `"detail"`. Never raise raw `HTTPException(detail="...")`.
+- **Routes & dependencies:** always raise `error_response(status_code, code, message, retryable=...)` or `engine_error_response(exc)` (HTTP `422` from `OcrEngineError.to_dict()`). `http_exception_handler` serves the envelope at top level and repeats it under `"detail"` for existing clients; unmatched routes and methods get `HTTP_404` / `HTTP_405`. Never raise raw `HTTPException(detail="...")`.
+- **Request validation:** `validation_exception_handler` returns `422 INVALID_REQUEST` with the failing fields in `message` and `details.errors`.
+- **Configuration:** `POST /v1/runs*` checks options, plugins, env settings, and provider keys before reserving the run, so they fail with `422 CONFIG_*` and never leave a queued run.
 - `retryable=true` for transient errors (`429`, `502`, `503`, `RUN_STALLED`, retryable `ProviderError`); never leak provider bodies, tokens, host paths, or stack traces.
 
 ## Layered Auth, Caches & Troubleshooting
@@ -82,7 +84,7 @@ Request
 ## Rate Limiting & Async Run Persistence
 
 - **`RunRateLimiter` (`rate_limit.py`):** Applies only to `POST /v1/runs` and `POST /v1/runs/upload`. Keys by `acct:{account_id}` (sharing quota between web JWT and `ocr_live_` keys), falling back to `tok:{sha256[:16]}` or `ip:{client_host}`. `SupabaseRateLimitStore` calls `consume_rate_limit` RPC and **fails closed** with `503 RATE_LIMIT_UNAVAILABLE` (`Retry-After: 5`) if the RPC fails; exceeded limits return `429 RATE_LIMITED` with `Retry-After` and `details`.
-- **`RunExecutor` (`services/run_executor.py`):** Runs `OcrToolbox(config).run_full_pipeline(..., use_run_layout=True)` on a module-level `ThreadPoolExecutor(max_workers=2)`, updating `status.json` on step events (`OcrEngineError` → `exc.to_dict()`, unexpected → generic `INTERNAL_SERVER_ERROR`).
+- **`RunExecutor` (`services/run_executor.py`):** Runs `OcrToolbox(config).run_full_pipeline(..., use_run_layout=True)` on a module-level `ThreadPoolExecutor(max_workers=2)`, updating `status.json` on step events (`OcrEngineError` → `exc.to_dict()`, unexpected → generic `INTERNAL_SERVER_ERROR` with `details.step` and `details.exception`) and logging every failed run with its traceback.
 - **`RunRepository` (`services/run_repository.py`):** Validates `run_id`, atomically reserves `runs/<run_id>/` (`409` on collision), writes `status.json` via temp file + `os.replace`, and reconciles active runs on read (`result.json` present after `> 5s` recovers to `completed`; inactivity `> OCR_STALE_RUN_SECONDS` marks `failed` with retryable `RUN_STALLED`).
 
 ## Invariants

@@ -42,7 +42,7 @@ Agent Client ──(stdio or Streamable HTTP /mcp)──► FastMCP (packages/mc
   - `list_run_artifacts(run_id, limit=200)`, `get_artifact(run_id, artifact_name)` *(returns base64 + content-type)*
 - **Resources (4, `application/json`):** `run://{run_id}`, `result://{run_id}`, `trace://{run_id}`, `artifact://{run_id}/{artifact_name}`.
 - **Prompts (3):** `review_extraction(run_id)`, `suggest_retry_strategy(run_id)`, `explain_validation_warnings(run_id)`.
-- **Error mapping (`tools.py`, `client.py`):** Every tool/resource wraps `OcrApiError` via `tools.handle_api_error` (`OcrApiClient._raise_for_error` parses both top-level `error` and FastAPI `detail.error`). `wait_for_run` shapes `RUN_TIMEOUT` and terminal `failed` runs with `resources` and `next_actions`.
+- **Error mapping (`tools.py`, `client.py`):** Every tool/resource wraps `OcrApiError` via `tools.handle_api_error` (`OcrApiClient._raise_for_error` parses both top-level `error` and FastAPI `detail.error`). Errors keep the API's `retryable`, and `next_actions` holds one step chosen from the error code. `poll_run` and `wait_for_run` return terminal `failed` runs as `success: false` with `error`, `resources`, and `next_actions`; `wait_for_run` also shapes `RUN_TIMEOUT`.
 
 ## Invariants
 

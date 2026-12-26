@@ -36,6 +36,7 @@ class RunRepositoryError(Exception):
     status_code: int
     code: str
     message: str
+    details: dict | None = None
 
     def __str__(self) -> str:
         return self.message
@@ -243,7 +244,7 @@ class RunRepository:
         if status.get("status") in ACTIVE_RUN_STATUSES:
             raise RunRepositoryError(409, "RUN_NOT_COMPLETED", "Run is not completed yet")
         if status.get("status") in FAILED_RUN_STATUSES:
-            raise RunRepositoryError(422, "RUN_FAILED", "Run failed")
+            raise RunRepositoryError(422, "RUN_FAILED", "Run failed", {"cause": status.get("error")})
         return self._read_json(self.resolve_run_dir(run_id) / "result.json", "Result not found")
 
     def list_artifacts(self, run_id: str, *, limit: int = 200) -> dict:

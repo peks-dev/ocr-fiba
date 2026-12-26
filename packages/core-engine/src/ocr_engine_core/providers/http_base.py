@@ -13,6 +13,7 @@ response parsing) and, when needed, override ``_auth_headers`` / ``_request_url`
 
 from __future__ import annotations
 
+import http.client
 import json
 import random
 import socket
@@ -100,7 +101,7 @@ class HttpJsonProvider(ModelProvider):
         )
         try:
             with urllib.request.urlopen(request, timeout=self.TIMEOUT) as response:
-                return json.loads(response.read().decode("utf-8"))
+                body = response.read()
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")
             raise self._http_error(exc.code, context, detail) from exc
@@ -118,6 +119,18 @@ class HttpJsonProvider(ModelProvider):
                 ) from exc
             raise ProviderConnectionError(
                 f"No se pudo conectar con {self.name} en {context}: {exc}",
+                provider=self.name,
+            ) from exc
+        except (OSError, http.client.HTTPException) as exc:
+            raise ProviderConnectionError(
+                f"{self.name} cortó la conexión en {context}",
+                provider=self.name,
+            ) from exc
+        try:
+            return json.loads(body.decode("utf-8"))
+        except ValueError as exc:
+            raise ProviderServerError(
+                f"{self.name} respondió algo que no es JSON en {context}",
                 provider=self.name,
             ) from exc
 
@@ -142,9 +155,9 @@ class HttpJsonProvider(ModelProvider):
                 details={"http_status": status, "response": detail[:500]},
             )
         return ProviderInvalidResponseError(
-            f"{self.name} API error {status} en {context}: {detail[:300]}",
+            f"{self.name} API error {status} en {context}",
             provider=self.name,
-            details={"http_status": status},
+            details={"http_status": status, "response": detail[:500]},
         )
 
     def _sleep_backoff(self, attempt: int) -> None:

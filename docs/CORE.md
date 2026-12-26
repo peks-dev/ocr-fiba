@@ -58,7 +58,7 @@ All providers inherit from `ModelProvider` (`providers/base.py`) and are instant
 | `qubrid` | `QubridProvider` | `HttpJsonProvider` | `QUBRID_API_KEY` |
 | `docstrange` | `DocstrangeProvider` | `ModelProvider` (`MAX_RETRIES = 3`) | `DOCSTRANGE_API_KEY` |
 
-- **`HttpJsonProvider` (`providers/http_base.py`):** `TIMEOUT = 180s`, `MAX_ATTEMPTS = 4` (1 + 3 retries), exponential backoff (`1.0s` base, `20.0s` cap, `0.25` jitter) on retryable `ProviderError`s.
+- **`HttpJsonProvider` (`providers/http_base.py`):** `TIMEOUT = 180s`, `MAX_ATTEMPTS = 4` (1 + 3 retries), exponential backoff (`1.0s` base, `20.0s` cap, `0.25` jitter) on retryable `ProviderError`s, including dropped connections (`PROVIDER_CONNECTION`) and non-JSON `2xx` bodies (`PROVIDER_SERVER_ERROR`). Provider bodies go to `details.response`, never to `message`.
 - **`GeminiProvider` (`providers/gemini.py`):** strips optional `google/` prefix, maps `reasoning` to `generationConfig.thinkingConfig` (`thinkingLevel` on Gemini 3/4, `thinkingBudget` on 2.5), filters `thought` parts, raises `ProviderInvalidResponseError` on schema-constrained `MAX_TOKENS`, and adds `thoughtsTokenCount` to `completion_tokens`.
 - **Fallback (`providers/fallback.py`, `run_with_provider_fallback`):** triggers only on exhausted `ProviderError` (never domain errors like `CROP_LAYOUT_INVALID`), re-adapts schema and `max_tokens >= 16000` reasoning floor, skips silently if fallback API key is missing, records `provider_fallback` warnings + actual provider/model usage, and raises `ProviderError` with both `primary_error` and `fallback_error` on dual failure.
 
@@ -105,6 +105,9 @@ All providers inherit from `ModelProvider` (`providers/base.py`) and are instant
 
 - **`ArtifactStore` / `RunTracer` (`artifacts.py`, `tracing.py`, `types.py`):** `OcrToolbox._step` wraps every step in `with tracer.step(...) as trace:` recording timings, artifacts, warnings, token usage, and writing `trace.json` immediately on failure.
 - **Typed error hierarchy (`exceptions.py`, `.to_dict()` → HTTP `422` in API):** `OcrEngineError` → `ConfigurationError`, `InputError`, `PipelineError` (`CroppingError`, `ExtractionError`), `ProviderError` (non-retryable: `ProviderAuthError`, `ProviderInvalidResponseError`; retryable: `ProviderRateLimitError`, `ProviderTimeoutError`, `ProviderServerError`, `ProviderConnectionError`), `ValidationEngineError`.
+  - `ConfigurationError` is also a `ValueError`; codes are `CONFIG_MISSING_API_KEY`, `CONFIG_INVALID_PROVIDER`, and `CONFIG_INVALID_OPTION` (default).
+  - `InputError` (`INPUT_IMAGE_UNREADABLE`) reports images that cannot be decoded in `preprocess_sheet`.
+- **Unreadable sections:** when a provider does not return JSON for a section (for example, output cut by a token limit), `Extractor` raises `ProviderInvalidResponseError` with `details.section` and `details.model`. The fallback provider is tried first; otherwise the run fails instead of completing with empty fields.
 
 ## Invariants & Extension Recipes
 

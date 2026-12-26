@@ -8,6 +8,8 @@ Central registry where plugins register themselves. The registry supports:
 """
 from __future__ import annotations
 
+from ocr_engine_core.exceptions import ConfigurationError
+
 from .base import CATEGORY_CORE, ValidationPlugin
 
 
@@ -99,9 +101,9 @@ def resolve_plugins(selection: list[str] | None = None) -> list[ValidationPlugin
 
     if missing:
         available = get_names()
-        raise ValueError(
+        raise ConfigurationError(
             f"Plugins no encontrados: {', '.join(missing)}. "
-            f"Disponibles: {', '.join(available)}"
+            f"Disponibles: {', '.join(available)}",
         )
 
     return plugins

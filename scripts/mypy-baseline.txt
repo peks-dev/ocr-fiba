@@ -57,5 +57,3 @@ packages/core-engine/src/ocr_engine_core/utils/footer_markdown_parser.py: Incomp
 packages/core-engine/src/ocr_engine_core/utils/footer_markdown_parser.py: Incompatible types in assignment (expression has type "str", target has type "int | None")  [assignment]
 packages/core-engine/src/ocr_engine_core/utils/team_markdown_parser.py: Incompatible return value type (got "list[str] | bool", expected "bool")  [return-value]
 packages/core-engine/src/ocr_engine_core/validation/base.py: Item "None" of "Any | dict[Any, Any] | None" has no attribute "get"  [union-attr]
-packages/mcp/src/ocr_engine_mcp/client.py: Item "None" of "Any | dict[Any, Any] | None" has no attribute "get"  [union-attr]
-packages/mcp/src/ocr_engine_mcp/client.py: Item "None" of "Any | dict[Any, Any] | None" has no attribute "get"  [union-attr]

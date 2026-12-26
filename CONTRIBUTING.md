@@ -38,9 +38,9 @@ Run focused tests while iterating and `./scripts/check` before reporting done or
 
 | Scope | Command |
 |---|---|
-| `packages/core-engine` | `uv run pytest tests/test_core_contracts.py tests/test_toolbox.py tests/test_validation_confidence.py tests/test_quarter_breakdown.py tests/test_correction.py tests/test_orientation.py tests/test_provider_fallback.py tests/test_provider_http_base.py tests/test_grid_removal.py` |
-| `packages/api` | `uv run pytest tests/test_api.py tests/test_auth.py tests/test_admin_api.py tests/test_run_repository.py tests/test_hardening.py tests/test_phase3_api_mcp_hardening.py` |
-| `packages/mcp` | `uv run pytest tests/test_mcp_client.py tests/test_mcp_auth.py tests/test_phase3_api_mcp_hardening.py` |
+| `packages/core-engine` | `uv run pytest tests/test_core_contracts.py tests/test_toolbox.py tests/test_validation_confidence.py tests/test_quarter_breakdown.py tests/test_correction.py tests/test_orientation.py tests/test_provider_fallback.py tests/test_provider_http_base.py tests/test_grid_removal.py tests/test_error_contract.py` |
+| `packages/api` | `uv run pytest tests/test_api.py tests/test_auth.py tests/test_admin_api.py tests/test_run_repository.py tests/test_hardening.py tests/test_phase3_api_mcp_hardening.py tests/test_error_contract.py` |
+| `packages/mcp` | `uv run pytest tests/test_mcp_client.py tests/test_mcp_auth.py tests/test_phase3_api_mcp_hardening.py tests/test_error_contract.py` |
 | Repo rules (boundaries, secrets, errors, doc sync) | `uv run pytest tests/test_guardrails.py tests/test_docs_links.py` |
 | Full gate | `./scripts/check` |
 | Full Python workspace + doc checks | `uv run pytest -q` |
