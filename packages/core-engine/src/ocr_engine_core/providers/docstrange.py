@@ -28,6 +28,7 @@ from ocr_engine_core.exceptions import (
     ProviderServerError,
     ProviderTimeoutError,
 )
+
 from .base import BoundingBox, ModelProvider, TokenUsage
 
 
@@ -80,8 +81,8 @@ class DocstrangeProvider(ModelProvider):
                 resp_body = response.json()
                 break
             except requests.exceptions.HTTPError as exc:
-                status_code = exc.response.status_code if exc.response else 0
-                detail = exc.response.text if exc.response else str(exc)
+                status_code = exc.response.status_code if exc.response is not None else 0
+                detail = exc.response.text if exc.response is not None else str(exc)
                 if status_code == 429 and attempt < self.MAX_RETRIES:
                     time.sleep(2 ** attempt * 5)
                     last_error = exc
@@ -106,9 +107,9 @@ class DocstrangeProvider(ModelProvider):
                     ) from exc
                 else:
                     raise ProviderInvalidResponseError(
-                        f"DocStrange API error {status_code} en {image_path.name}: {detail[:300]}",
+                        f"DocStrange API error {status_code} en {image_path.name}",
                         provider="docstrange",
-                        details={"http_status": status_code},
+                        details={"http_status": status_code, "response": detail[:500]},
                     ) from exc
             except requests.exceptions.Timeout as exc:
                 last_error = exc
@@ -265,7 +266,7 @@ def _unwrap_docstrange_content(content: dict[str, Any]) -> dict[str, Any]:
     if len(dict_values) == 1:
         return dict_values[0][1]
 
-    for key, value in dict_values:
+    for _key, value in dict_values:
         if isinstance(value, dict) and any(k in value for k in pipeline_keys):
             return value
 

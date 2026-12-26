@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
+from ocr_engine_api.api_keys import delete_api_key as delete_api_key_record
 from ocr_engine_api.api_keys import (
-    delete_api_key as delete_api_key_record,
     generate_api_key,
     get_account_by_id,
     get_account_by_supabase_user_id,

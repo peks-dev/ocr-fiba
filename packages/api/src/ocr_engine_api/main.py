@@ -5,12 +5,15 @@ import os
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ocr_engine_api.auth import is_auth_exempt, is_authorized, unauthorized_response
 from ocr_engine_api.auth_api_key import is_api_key_request, validate_api_key
 from ocr_engine_api.auth_supabase import is_jwt_request, validate_supabase_session
+from ocr_engine_api.errors import http_exception_handler, validation_exception_handler
 from ocr_engine_api.rate_limit import (
     RateLimitBackendError,
     RunRateLimiter,
@@ -103,6 +106,9 @@ def create_app() -> FastAPI:
     @app.get("/health", tags=["health"])
     async def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    app.exception_handler(StarletteHTTPException)(http_exception_handler)
+    app.exception_handler(RequestValidationError)(validation_exception_handler)
 
     @app.exception_handler(Exception)
     async def unexpected_error_handler(request: Request, exc: Exception) -> JSONResponse:

@@ -12,7 +12,6 @@ from urllib.parse import quote
 
 import requests
 
-
 DEFAULT_TIMEOUT_SECONDS = 300
 _RUN_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
@@ -23,6 +22,7 @@ class OcrApiError(Exception):
     code: str
     message: str
     details: dict[str, Any] | None = None
+    retryable: bool = False
 
     def __str__(self) -> str:
         return f"{self.code}: {self.message}"
@@ -32,6 +32,7 @@ class OcrApiError(Exception):
             "status_code": self.status_code,
             "code": self.code,
             "message": self.message,
+            "retryable": self.retryable,
         }
         if self.details:
             payload["details"] = self.details
@@ -177,12 +178,14 @@ class OcrApiClient:
             if status == "completed":
                 return run
             if status == "failed":
-                error = run.get("error") if isinstance(run.get("error"), dict) else {}
+                raw_error = run.get("error")
+                error = raw_error if isinstance(raw_error, dict) else {}
                 raise OcrApiError(
                     422,
                     str(error.get("code") or "RUN_FAILED"),
                     str(error.get("message") or "Run failed"),
                     {"run": run, "terminal_status": "failed"},
+                    retryable=bool(error.get("retryable")),
                 )
             time.sleep(max(poll_interval_seconds, 0.1))
         raise OcrApiError(
@@ -190,6 +193,7 @@ class OcrApiClient:
             "RUN_TIMEOUT",
             f"Run did not complete within {timeout_seconds} seconds",
             {"run": last_run} if last_run else None,
+            retryable=True,
         )
 
     def get_run_result(self, run_id: str, *, runs_dir: str | None = None) -> dict[str, Any]:
@@ -261,9 +265,9 @@ class OcrApiClient:
                 return self.session.get(url, timeout=self.timeout_seconds, **kwargs)
             return self.session.post(url, timeout=self.timeout_seconds, **kwargs)
         except requests.Timeout as exc:
-            raise OcrApiError(504, "API_TIMEOUT", f"OCR API request timed out: {exc}") from exc
+            raise OcrApiError(504, "API_TIMEOUT", f"OCR API request timed out: {exc}", retryable=True) from exc
         except requests.RequestException as exc:
-            raise OcrApiError(502, "API_CONNECTION_ERROR", f"Could not reach OCR API: {exc}") from exc
+            raise OcrApiError(502, "API_CONNECTION_ERROR", f"Could not reach OCR API: {exc}", retryable=True) from exc
 
     def _url(self, path: str) -> str:
         return f"{self.base_url}{path}"
@@ -297,6 +301,7 @@ class OcrApiClient:
         code = f"HTTP_{response.status_code}"
         message = response.text or "OCR API request failed"
         details = None
+        retryable = response.status_code in {429, 502, 503, 504}
         try:
             payload = response.json()
         except ValueError:
@@ -311,8 +316,9 @@ class OcrApiClient:
                 code = str(error.get("code") or code)
                 message = str(error.get("message") or message)
                 raw_details = error.get("details")
+                retryable = bool(error.get("retryable", retryable))
                 details = raw_details if isinstance(raw_details, dict) else None
-        raise OcrApiError(response.status_code, code, message, details)
+        raise OcrApiError(response.status_code, code, message, details, retryable)
 
 
 def _validate_run_id(run_id: str) -> str:

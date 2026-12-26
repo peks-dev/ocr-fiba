@@ -58,7 +58,7 @@ All providers inherit from `ModelProvider` (`providers/base.py`) and are instant
 | `qubrid` | `QubridProvider` | `HttpJsonProvider` | `QUBRID_API_KEY` |
 | `docstrange` | `DocstrangeProvider` | `ModelProvider` (`MAX_RETRIES = 3`) | `DOCSTRANGE_API_KEY` |
 
-- **`HttpJsonProvider` (`providers/http_base.py`):** `TIMEOUT = 180s`, `MAX_ATTEMPTS = 4` (1 + 3 retries), exponential backoff (`1.0s` base, `20.0s` cap, `0.25` jitter) on retryable `ProviderError`s.
+- **`HttpJsonProvider` (`providers/http_base.py`):** `TIMEOUT = 180s`, `MAX_ATTEMPTS = 4` (1 + 3 retries), exponential backoff (`1.0s` base, `20.0s` cap, `0.25` jitter) on retryable `ProviderError`s, including dropped connections (`PROVIDER_CONNECTION`) and non-JSON `2xx` bodies (`PROVIDER_SERVER_ERROR`). Provider bodies go to `details.response`, never to `message`.
 - **`GeminiProvider` (`providers/gemini.py`):** strips optional `google/` prefix, maps `reasoning` to `generationConfig.thinkingConfig` (`thinkingLevel` on Gemini 3/4, `thinkingBudget` on 2.5), filters `thought` parts, raises `ProviderInvalidResponseError` on schema-constrained `MAX_TOKENS`, and adds `thoughtsTokenCount` to `completion_tokens`.
 - **Fallback (`providers/fallback.py`, `run_with_provider_fallback`):** triggers only on exhausted `ProviderError` (never domain errors like `CROP_LAYOUT_INVALID`), re-adapts schema and `max_tokens >= 16000` reasoning floor, skips silently if fallback API key is missing, records `provider_fallback` warnings + actual provider/model usage, and raises `ProviderError` with both `primary_error` and `fallback_error` on dual failure.
 
@@ -105,11 +105,14 @@ All providers inherit from `ModelProvider` (`providers/base.py`) and are instant
 
 - **`ArtifactStore` / `RunTracer` (`artifacts.py`, `tracing.py`, `types.py`):** `OcrToolbox._step` wraps every step in `with tracer.step(...) as trace:` recording timings, artifacts, warnings, token usage, and writing `trace.json` immediately on failure.
 - **Typed error hierarchy (`exceptions.py`, `.to_dict()` → HTTP `422` in API):** `OcrEngineError` → `ConfigurationError`, `InputError`, `PipelineError` (`CroppingError`, `ExtractionError`), `ProviderError` (non-retryable: `ProviderAuthError`, `ProviderInvalidResponseError`; retryable: `ProviderRateLimitError`, `ProviderTimeoutError`, `ProviderServerError`, `ProviderConnectionError`), `ValidationEngineError`.
+  - `ConfigurationError` is also a `ValueError`; codes are `CONFIG_MISSING_API_KEY`, `CONFIG_INVALID_PROVIDER`, and `CONFIG_INVALID_OPTION` (default).
+  - `InputError` (`INPUT_IMAGE_UNREADABLE`) reports images that cannot be decoded in `preprocess_sheet`.
+- **Unreadable sections:** when a provider does not return JSON for a section (for example, output cut by a token limit), `Extractor` raises `ProviderInvalidResponseError` with `details.section` and `details.model`. The fallback provider is tried first; otherwise the run fails instead of completing with empty fields.
 
 ## Invariants & Extension Recipes
 
 - **Invariants:** Never import `api`/`cli`/`mcp`/FastAPI/Supabase; never bypass `create_provider` or `PROVIDER_API_KEY_ENV_NAMES`; never write runtime outputs under `packages/`; keep public contracts as dataclasses (no Pydantic).
 - **Add a `PipelineConfig` option:** Add typed field + env resolver in `packages/core-engine/src/ocr_engine_core/config/pipeline_config.py`, wire `packages/api/src/ocr_engine_api/pipeline_options.py` (and CLI flags if applicable), update `.env.example` and this doc.
 - **Add a pipeline phase:** Implement in `ocr_engine_core`, wrap via `OcrToolbox._step` emitting `step_start`/`step_complete`, wire `run_full_pipeline` and `_PIPELINE_STEPS` (`pipeline.py`), test in `tests/test_toolbox.py`.
-- **Add a provider:** Subclass `HttpJsonProvider` (or `ModelProvider`) in `providers/`, register in `providers/__init__.py` and `providers/base.py`, add keys to `PROVIDER_API_KEY_ENV_NAMES` (`utils/image_utils.py`), test in `tests/test_core_contracts.py` and `tests/test_provider_http_base.py`.
+- **Add a provider:** Subclass `HttpJsonProvider` (or `ModelProvider`) in `providers/`, register in `providers/__init__.py` and `providers/base.py`, add keys to `PROVIDER_API_KEY_ENV_NAMES` (`utils/image_utils.py`), mirror the name in `config/pipeline_config.py` (`_PROVIDER_TYPES` and a `<provider>_api_key` field), `packages/api/src/ocr_engine_api/schemas.py` (`ProviderName`) and the CLI `--provider` choices (enforced by `tests/test_guardrails.py`; see the `add-model-provider` skill), test in `tests/test_core_contracts.py` and `tests/test_provider_http_base.py`.
 - **Add a correction rule:** Subclass `CorrectionRule`, mutate only `high` findings (set `evidence.operation` on re-readable suggestions), register in `default_rules()`, cover applied/suggested/ambiguous cases in `tests/test_correction.py`.

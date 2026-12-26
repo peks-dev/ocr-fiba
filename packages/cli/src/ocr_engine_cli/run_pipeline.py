@@ -9,7 +9,6 @@ import json
 import sys
 from pathlib import Path
 
-from ocr_engine_core.utils.image_utils import load_dotenv
 from ocr_engine_core.config.pipeline_config import (
     DEFAULT_CROPPER_MODEL,
     DEFAULT_EXTRACTOR_MODEL,
@@ -19,8 +18,9 @@ from ocr_engine_core.config.pipeline_config import (
     resolve_default_cropper,
     resolve_default_extractor,
 )
-from ocr_engine_core.pipeline import FibaOcrPipeline
 from ocr_engine_core.exceptions import OcrEngineError
+from ocr_engine_core.pipeline import FibaOcrPipeline
+from ocr_engine_core.utils.image_utils import load_dotenv
 
 
 def _output_success(result: dict, as_json: bool) -> None:
@@ -52,6 +52,8 @@ def _output_error(exc: OcrEngineError, as_json: bool) -> None:
         print(json.dumps(response, indent=2, ensure_ascii=False), file=sys.stderr)
     else:
         print(f"\nError: {exc}", file=sys.stderr)
+        if exc.details:
+            print(f"Detalles: {json.dumps(exc.details, ensure_ascii=False)}", file=sys.stderr)
 
 
 def main():

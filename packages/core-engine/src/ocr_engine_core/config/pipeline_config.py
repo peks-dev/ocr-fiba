@@ -10,6 +10,7 @@ import os
 from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 
+from ocr_engine_core.exceptions import ConfigurationError, ErrorCode
 from ocr_engine_core.providers import ProviderType
 from ocr_engine_core.types import CorrectionMode, OrientationMode, OrientationProvider
 from ocr_engine_core.utils.image_utils import resolve_provider_api_key
@@ -68,9 +69,9 @@ def parse_reasoning_config(raw: str | None) -> tuple[bool, dict[str, Any] | None
     if cleaned.startswith("{"):
         parsed = json.loads(cleaned)
         if not isinstance(parsed, dict):
-            raise ValueError("OCR_DEFAULT_EXTRACTOR_REASONING JSON must be an object")
+            raise ConfigurationError("OCR_DEFAULT_EXTRACTOR_REASONING JSON must be an object")
         return True, parsed
-    raise ValueError(
+    raise ConfigurationError(
         "OCR_DEFAULT_EXTRACTOR_REASONING must be a JSON object, an effort level "
         "(max/xhigh/high/medium/low/minimal/none), or off/false/disabled"
     )
@@ -179,7 +180,7 @@ def resolve_orientation_enabled(env_value: str | None = None) -> bool:
         return True
     if lowered in _FALSE_BOOL_VALUES:
         return False
-    raise ValueError(
+    raise ConfigurationError(
         "OCR_ORIENTATION_ENABLED must be a boolean value (true/false/1/0/yes/no/on/off)"
     )
 
@@ -192,7 +193,7 @@ def resolve_orientation_mode(env_value: str | None = None) -> OrientationMode:
     lowered = raw.strip().lower()
     if lowered in _ORIENTATION_MODES:
         return cast(OrientationMode, lowered)
-    raise ValueError("OCR_ORIENTATION_MODE must be one of: on_demand, always, off")
+    raise ConfigurationError("OCR_ORIENTATION_MODE must be one of: on_demand, always, off")
 
 
 def resolve_correction_mode(env_value: str | None = None) -> CorrectionMode:
@@ -203,7 +204,7 @@ def resolve_correction_mode(env_value: str | None = None) -> CorrectionMode:
     lowered = raw.strip().lower()
     if lowered in _CORRECTION_MODES:
         return cast(CorrectionMode, lowered)
-    raise ValueError("OCR_CORRECTION_MODE must be one of: off, suggest, apply")
+    raise ConfigurationError("OCR_CORRECTION_MODE must be one of: off, suggest, apply")
 
 
 def resolve_correction_verify(env_value: str | None = None) -> bool:
@@ -216,7 +217,7 @@ def resolve_correction_verify(env_value: str | None = None) -> bool:
         return True
     if lowered in _FALSE_BOOL_VALUES:
         return False
-    raise ValueError(
+    raise ConfigurationError(
         "OCR_CORRECTION_VERIFY must be a boolean value (true/false/1/0/yes/no/on/off)"
     )
 
@@ -234,7 +235,7 @@ def resolve_orientation_provider(env_value: str | None = None) -> OrientationPro
         return "gemini"
     if lowered in _ORIENTATION_PROVIDERS:
         return cast(OrientationProvider, lowered)
-    raise ValueError("OCR_ORIENTATION_PROVIDER must be one of: openrouter, gemini, cropper")
+    raise ConfigurationError("OCR_ORIENTATION_PROVIDER must be one of: openrouter, gemini, cropper")
 
 
 def default_orientation_model_for_provider(provider: str) -> str:
@@ -272,7 +273,7 @@ def resolve_optional_provider(
     normalized = normalize_provider_name(lowered)
     if normalized not in _PROVIDER_TYPES:
         valid = ", ".join(sorted(_PROVIDER_TYPES))
-        raise ValueError(f"{env_var} must be one of: {valid} (or none/off)")
+        raise ConfigurationError(f"{env_var} must be one of: {valid} (or none/off)")
     return normalized
 
 
@@ -294,7 +295,7 @@ def resolve_optional_orientation_provider(
         return True, "gemini"
     if lowered in _ORIENTATION_DECISION_PROVIDERS:
         return True, cast(OrientationProvider, lowered)
-    raise ValueError(
+    raise ConfigurationError(
         "OCR_ORIENTATION_FALLBACK_PROVIDER must be one of: openrouter, gemini (or none/off)"
     )
 
@@ -362,11 +363,11 @@ def resolve_orientation_confidence_threshold(env_value: str | None = None) -> fl
     try:
         value = float(raw.strip())
     except ValueError as exc:
-        raise ValueError(
+        raise ConfigurationError(
             "OCR_ORIENTATION_CONFIDENCE_THRESHOLD must be a float between 0.0 and 1.0"
         ) from exc
     if not math.isfinite(value) or not (0.0 <= value <= 1.0):
-        raise ValueError(
+        raise ConfigurationError(
             "OCR_ORIENTATION_CONFIDENCE_THRESHOLD must be between 0.0 and 1.0"
         )
     return value
@@ -496,17 +497,17 @@ class PipelineConfig:
             self.orientation_provider = "gemini"
 
         if self.orientation_mode not in _ORIENTATION_MODES:
-            raise ValueError(
+            raise ConfigurationError(
                 f"orientation_mode inválido: {self.orientation_mode!r}. "
                 "Valores permitidos: on_demand, always, off"
             )
         if self.correction_mode not in _CORRECTION_MODES:
-            raise ValueError(
+            raise ConfigurationError(
                 f"correction_mode inválido: {self.correction_mode!r}. "
                 "Valores permitidos: off, suggest, apply"
             )
         if self.orientation_provider not in _ORIENTATION_PROVIDERS:
-            raise ValueError(
+            raise ConfigurationError(
                 f"orientation_provider inválido: {self.orientation_provider!r}. "
                 "Valores permitidos: openrouter, gemini, cropper"
             )
@@ -517,7 +518,7 @@ class PipelineConfig:
             or not math.isfinite(float(self.orientation_confidence_threshold))
             or not (0.0 <= float(self.orientation_confidence_threshold) <= 1.0)
         ):
-            raise ValueError(
+            raise ConfigurationError(
                 "orientation_confidence_threshold debe ser un número entre 0.0 y 1.0"
             )
         self.orientation_confidence_threshold = float(self.orientation_confidence_threshold)
@@ -549,14 +550,20 @@ class PipelineConfig:
         """Get the API key for the cropper provider."""
         key = self._resolve_api_key(self.cropper_provider)
         if not key:
-            raise ValueError(f"Falta API key para cropper ({self.cropper_provider})")
+            raise ConfigurationError(
+                f"Falta API key para cropper ({self.cropper_provider})",
+                code=ErrorCode.CONFIG_MISSING_API_KEY,
+            )
         return key
 
     def get_extractor_api_key(self) -> str:
         """Get the API key for the extractor provider."""
         key = self._resolve_api_key(self.extractor_provider)
         if not key:
-            raise ValueError(f"Falta API key para extractor ({self.extractor_provider})")
+            raise ConfigurationError(
+                f"Falta API key para extractor ({self.extractor_provider})",
+                code=ErrorCode.CONFIG_MISSING_API_KEY,
+            )
         return key
 
     def _resolve_api_key(self, provider: str) -> str | None:
@@ -582,7 +589,10 @@ class PipelineConfig:
         """Get the API key for a section override provider."""
         key = self._resolve_api_key(override.provider)
         if not key:
-            raise ValueError(f"Falta API key para override ({override.provider})")
+            raise ConfigurationError(
+                f"Falta API key para override ({override.provider})",
+                code=ErrorCode.CONFIG_MISSING_API_KEY,
+            )
         return key
 
     def _resolve_fallback_settings(self) -> None:
@@ -703,7 +713,7 @@ class PipelineConfig:
             return
 
         if resolved_provider not in _ORIENTATION_DECISION_PROVIDERS:
-            raise ValueError(
+            raise ConfigurationError(
                 "orientation_fallback_provider inválido: "
                 f"{resolved_provider!r}. Valores permitidos: openrouter, gemini"
             )

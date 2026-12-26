@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import Literal
 
+from ocr_engine_core.exceptions import ConfigurationError, ErrorCode
+
 from .base import ModelProvider
 from .docstrange import DocstrangeProvider
 from .fallback import (
@@ -50,7 +52,10 @@ def create_provider(
         return QubridProvider(model_name, api_key)
     elif normalized_provider == "openrouter":
         return OpenrouterProvider(model_name, api_key, **kwargs)
-    raise ValueError(f"Proveedor no soportado: {provider_type}")
+    raise ConfigurationError(
+        f"Proveedor no soportado: {provider_type}",
+        code=ErrorCode.CONFIG_INVALID_PROVIDER,
+    )
 
 
 __all__ = [

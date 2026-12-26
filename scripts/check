@@ -1,0 +1,82 @@
+#!/bin/sh
+# Single verification entry point for humans, agents, git hooks, and CI.
+# Runs the AGENTS.md pre-completion gate steps that can be automated.
+#
+#   ./scripts/check            full gate (lint, types, tests, web when changed, graphify when installed)
+#   ./scripts/check --quick    fast subset for hooks: ruff + guardrail tests
+#   ./scripts/check --web      force the web lint/test/build step
+#   ./scripts/check --no-web   skip the web step
+set -eu
+
+REPO_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$REPO_ROOT"
+
+MODE=full
+WEB=auto
+for arg in "$@"; do
+    case "$arg" in
+        --quick) MODE=quick ;;
+        --web) WEB=yes ;;
+        --no-web) WEB=no ;;
+        -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
+        *) echo "Unknown option: $arg" >&2; exit 2 ;;
+    esac
+done
+
+step() { printf '\n==> %s\n' "$1"; }
+
+step "ruff check"
+uv run --quiet ruff check .
+
+if [ "$MODE" = quick ]; then
+    step "guardrail tests"
+    uv run --quiet pytest -q tests/test_guardrails.py tests/test_docs_links.py
+    exit 0
+fi
+
+step "mypy (baseline ratchet)"
+uv run --quiet python scripts/mypy_ratchet.py
+
+step "pytest"
+uv run --quiet pytest -q
+
+if [ "$WEB" = auto ]; then
+    WEB=no
+    BASE=$(git merge-base HEAD origin/development 2>/dev/null || git merge-base HEAD development 2>/dev/null || true)
+    if [ -n "$BASE" ] && {
+        git diff --name-only "$BASE" -- packages/web | grep -q . ||
+        git status --porcelain -- packages/web | grep -q .
+    }; then
+        WEB=yes
+    fi
+fi
+
+if [ "$WEB" = yes ]; then
+    step "web lint / test / build"
+    if [ ! -d packages/web/node_modules ]; then
+        echo "packages/web/node_modules missing: run 'npm --prefix packages/web ci' first." >&2
+        exit 1
+    fi
+    npm --prefix packages/web run lint
+    npm --prefix packages/web test
+    npm --prefix packages/web run build
+else
+    step "web: skipped (packages/web unchanged; use --web to force)"
+fi
+
+step "graphify check"
+if [ -x .graphify-venv/bin/python ] || command -v graphify >/dev/null 2>&1; then
+    ./scripts/graphify-check
+    if git status --porcelain -- graphify-out | grep -q .; then
+        echo "graphify-out/ has uncommitted changes: review 'git diff -- graphify-out/'."
+    fi
+else
+    echo "Graphify not installed: skipped (run ./scripts/setup-graphify; CI still checks it)."
+fi
+
+BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
+case "$BRANCH" in
+    main|development) echo "WARNING: you are on '$BRANCH'. Branch from development before committing (AGENTS.md rule 7)." ;;
+esac
+
+printf '\nAll checks passed.\n'

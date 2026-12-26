@@ -14,28 +14,28 @@ import logging
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 from typing import Any
 
-from ocr_engine_core.exceptions import ExtractionError, ErrorCode
-from ocr_engine_core.utils import parse_mark_flag, parse_team_markdown, TeamMarkdownParseError
-from ocr_engine_core.providers.base import ModelProvider, TokenUsage
+from ocr_engine_core.exceptions import ErrorCode, ExtractionError, ProviderInvalidResponseError
+from ocr_engine_core.prompts.extraction import (
+    FOOTER_PROMPT,
+    HEADER_PROMPT,
+    PROGRESSIVE_PROMPT,
+    TEAM_FOULS_PROMPT,
+    TEAM_PROMPT,
+    build_progressive_cells_prompt,
+)
 from ocr_engine_core.providers import (
     FallbackCallResult,
     ProviderType,
     create_provider,
     run_with_provider_fallback,
 )
-from ocr_engine_core.prompts.extraction import (
-    HEADER_PROMPT,
-    TEAM_PROMPT,
-    TEAM_FOULS_PROMPT,
-    PROGRESSIVE_PROMPT,
-    FOOTER_PROMPT,
-    build_progressive_cells_prompt,
-)
+from ocr_engine_core.providers.base import ModelProvider, TokenUsage
 from ocr_engine_core.resources.schemas import load_schema
+from ocr_engine_core.utils import TeamMarkdownParseError, parse_mark_flag, parse_team_markdown
 
 logger = logging.getLogger(__name__)
 
@@ -144,7 +144,7 @@ class Extractor:
             section_path = sections_dir / target.image_name
             if not section_path.exists():
                 raise ExtractionError(
-                    f"No existe la sección requerida: {section_path}",
+                    f"No existe la sección requerida: {section_path.name}",
                     code=ErrorCode.EXTRACT_SECTION_MISSING,
                 )
 
@@ -298,8 +298,14 @@ class Extractor:
                     parsed = parse_team_markdown(result["raw_text"])
                     return parsed, usage
                 except TeamMarkdownParseError:
-                    pass  # Fall through to return raw result
+                    pass
 
+            if isinstance(result, dict) and "raw_text" in result:
+                raise ProviderInvalidResponseError(
+                    f"{provider.name} no devolvió JSON completo para la sección {target.name}",
+                    provider=provider.name,
+                    details={"section": target.name, "model": provider.model_name},
+                )
             return result, usage
         else:
             # Markdown-based extraction (team sections for providers that prefer it)
@@ -332,7 +338,7 @@ class Extractor:
                 return result, usage
 
 
-@lru_cache(maxsize=None)
+@cache
 def _supports_agentic_mode(provider_cls: type) -> bool:
     """Whether a provider's structured_completion accepts agentic_mode.
 

@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..base import ValidationPlugin, create_warning, CATEGORY_CORE, CATEGORY_USE_CASE
 from ...quarter_breakdown import player_table_points
+from ..base import CATEGORY_CORE, ValidationPlugin, create_warning
 
 
 class PlayerPointsSumPlugin(ValidationPlugin):
