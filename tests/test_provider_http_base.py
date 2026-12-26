@@ -2,15 +2,14 @@
 from __future__ import annotations
 
 import unittest
-from pathlib import Path
 
 from ocr_engine_core.exceptions import (
     ProviderAuthError,
     ProviderRateLimitError,
     ProviderServerError,
 )
-from ocr_engine_core.providers.http_base import HttpJsonProvider
 from ocr_engine_core.providers.base import TokenUsage
+from ocr_engine_core.providers.http_base import HttpJsonProvider
 
 
 class _StubProvider(HttpJsonProvider):

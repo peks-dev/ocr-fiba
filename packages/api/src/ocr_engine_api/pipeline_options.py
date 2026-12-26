@@ -15,7 +15,6 @@ from ocr_engine_core.config.pipeline_config import (
     resolve_default_extractor_reasoning,
 )
 
-
 ALLOWED_UPLOAD_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 
 

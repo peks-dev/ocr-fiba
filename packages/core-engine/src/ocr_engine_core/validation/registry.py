@@ -10,9 +10,7 @@ from __future__ import annotations
 
 from ocr_engine_core.exceptions import ConfigurationError
 
-from typing import Any
-
-from .base import ValidationPlugin, CATEGORY_CORE
+from .base import CATEGORY_CORE, ValidationPlugin
 
 
 class _Registry:

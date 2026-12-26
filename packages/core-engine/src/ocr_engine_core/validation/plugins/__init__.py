@@ -8,16 +8,16 @@ from ..registry import register
 
 # Core — extraction consistency (always relevant)
 from .core import (
-    QuarterSumsPlugin,
-    DuplicateNumbersPlugin,
-    GhostPlayersPlugin,
-    ProgressiveVsFinalPlugin,
-    PlayerVsProgressivePlugin,
-    ProgressiveSequencePlugin,
-    EntryAndFoulsConsistencyPlugin,
-    IllegibleMarksPlugin,
-    PreprocessFallbackPlugin,
     AppliedCorrectionsPlugin,
+    DuplicateNumbersPlugin,
+    EntryAndFoulsConsistencyPlugin,
+    GhostPlayersPlugin,
+    IllegibleMarksPlugin,
+    PlayerVsProgressivePlugin,
+    PreprocessFallbackPlugin,
+    ProgressiveSequencePlugin,
+    ProgressiveVsFinalPlugin,
+    QuarterSumsPlugin,
 )
 
 register(QuarterSumsPlugin())
@@ -32,13 +32,13 @@ register(PreprocessFallbackPlugin())
 register(AppliedCorrectionsPlugin())
 
 # FIBA sport rules
-from .fiba_rules import PlayerFoulsPlugin, TeamFoulsPlugin
+from .fiba_rules import PlayerFoulsPlugin, TeamFoulsPlugin  # noqa: E402  (grouped with its registration)
 
 register(PlayerFoulsPlugin())
 register(TeamFoulsPlugin())
 
 # Referee use case
-from .referee import PlayerPointsSumPlugin, WinnerConsistencyPlugin
+from .referee import PlayerPointsSumPlugin, WinnerConsistencyPlugin  # noqa: E402  (grouped with its registration)
 
 register(PlayerPointsSumPlugin())
 register(WinnerConsistencyPlugin())

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..base import ValidationPlugin, create_warning, CATEGORY_SPORT_RULES
+from ..base import CATEGORY_SPORT_RULES, ValidationPlugin, create_warning
 
 
 class PlayerFoulsPlugin(ValidationPlugin):

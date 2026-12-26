@@ -146,19 +146,19 @@ class OcrApiClientTest(unittest.TestCase):
 
 
 class FakeSession:
-    def __init__(self, response: "FakeResponse | list[FakeResponse]") -> None:
+    def __init__(self, response: FakeResponse | list[FakeResponse]) -> None:
         self.responses = response if isinstance(response, list) else [response]
         self.calls: list[dict[str, Any]] = []
 
-    def post(self, url: str, **kwargs) -> "FakeResponse":
+    def post(self, url: str, **kwargs) -> FakeResponse:
         self.calls.append({"method": "POST", "url": url, **kwargs})
         return self._response()
 
-    def get(self, url: str, **kwargs) -> "FakeResponse":
+    def get(self, url: str, **kwargs) -> FakeResponse:
         self.calls.append({"method": "GET", "url": url, **kwargs})
         return self._response()
 
-    def _response(self) -> "FakeResponse":
+    def _response(self) -> FakeResponse:
         index = min(len(self.calls) - 1, len(self.responses) - 1)
         return self.responses[index]
 

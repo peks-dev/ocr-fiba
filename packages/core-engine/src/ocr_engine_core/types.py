@@ -14,7 +14,6 @@ from dataclasses import asdict, dataclass, field, is_dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-
 ToolStatus = Literal["pending", "running", "completed", "failed", "skipped"]
 OrientationMode = Literal["on_demand", "always", "off"]
 OrientationProvider = Literal["openrouter", "gemini", "cropper"]

@@ -17,18 +17,17 @@ from pathlib import Path
 from typing import Any, Literal, cast
 
 from ocr_engine_core.exceptions import CroppingError, ErrorCode
-from ocr_engine_core.utils.image_utils import read_image, write_png
-from ocr_engine_core.providers.base import BoundingBox, DetectionMeta, ModelProvider, PixelBox, TokenUsage
+from ocr_engine_core.prompts.cropping import CROPPING_PROMPT
+from ocr_engine_core.prompts.team_fouls_cropping import TEAM_FOULS_CROPPING_PROMPT
 from ocr_engine_core.providers import (
     FallbackCallResult,
     ProviderType,
     create_provider,
     run_with_provider_fallback,
 )
-from ocr_engine_core.prompts.cropping import CROPPING_PROMPT
-from ocr_engine_core.prompts.team_fouls_cropping import TEAM_FOULS_CROPPING_PROMPT
+from ocr_engine_core.providers.base import BoundingBox, DetectionMeta, ModelProvider, PixelBox, TokenUsage
 from ocr_engine_core.resources.schemas import load_schema
-
+from ocr_engine_core.utils.image_utils import read_image, write_png
 
 # ---------------------------------------------------------------------------
 # Constants

@@ -82,7 +82,7 @@ def main() -> int:
 
     supabase.auth.admin.update_user_by_id(user_id, {"app_metadata": {"role": "admin"}})
 
-    response = (
+    (
         supabase.table("accounts")
         .upsert({
             "supabase_user_id": user_id,

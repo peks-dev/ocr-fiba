@@ -15,8 +15,8 @@ from functools import cached_property
 from pathlib import Path
 from typing import Any
 
-from ocr_engine_core.config.pipeline_config import PipelineConfig
 from ocr_engine_core.artifacts import ArtifactStore
+from ocr_engine_core.config.pipeline_config import PipelineConfig
 from ocr_engine_core.correction import (
     CellQuery,
     CellReader,
@@ -32,10 +32,10 @@ from ocr_engine_core.extractor import Extractor
 from ocr_engine_core.orientation import detect_and_fix_orientation
 from ocr_engine_core.output_builder import build_final_output as build_output
 from ocr_engine_core.preprocessor import preprocess_sheet as isolate_sheet
-from ocr_engine_core.tracing import RunTracer
-from ocr_engine_core.types import Artifact, ProviderUsage, RunContext, StepTrace, ToolResult
 from ocr_engine_core.providers import create_provider
 from ocr_engine_core.providers.base import TokenUsage
+from ocr_engine_core.tracing import RunTracer
+from ocr_engine_core.types import Artifact, ProviderUsage, RunContext, StepTrace, ToolResult
 from ocr_engine_core.utils.image_utils import normalize_exif_orientation, read_image
 from ocr_engine_core.validation import ValidationEngine
 

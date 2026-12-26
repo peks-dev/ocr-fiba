@@ -52,3 +52,11 @@ graphify-out/20??-??-??/
 # Cloud Run deployment token (scripts/deploy_cloudrun.sh)
 .cloud-token
 .cloud-image
+
+# Local tooling state (AGENTS.md rule 8)
+.env.*
+!.env*.example
+.venv/
+node_modules/
+.next/
+.claude/settings.local.json

@@ -21,11 +21,11 @@ from ocr_engine_core.correction import (
     parse_cell_readings,
 )
 from ocr_engine_core.extractor import PROGRESSIVE_CELLS_MAX_TOKENS, Extractor
+from ocr_engine_core.output_builder import build_final_output
 from ocr_engine_core.providers import FallbackCallResult
 from ocr_engine_core.providers.base import ModelProvider, TokenUsage
 from ocr_engine_core.resources.schemas import load_schema
 from ocr_engine_core.toolbox import OcrToolbox
-from ocr_engine_core.output_builder import build_final_output
 from ocr_engine_core.validation import ValidationEngine
 
 
