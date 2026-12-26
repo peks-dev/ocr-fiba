@@ -28,6 +28,7 @@ from ocr_engine_core.exceptions import (
     ProviderServerError,
     ProviderTimeoutError,
 )
+
 from .base import BoundingBox, ModelProvider, TokenUsage
 
 
@@ -265,7 +266,7 @@ def _unwrap_docstrange_content(content: dict[str, Any]) -> dict[str, Any]:
     if len(dict_values) == 1:
         return dict_values[0][1]
 
-    for key, value in dict_values:
+    for _key, value in dict_values:
         if isinstance(value, dict) and any(k in value for k in pipeline_keys):
             return value
 

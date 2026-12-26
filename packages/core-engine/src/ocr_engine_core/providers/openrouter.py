@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from ocr_engine_core.exceptions import ProviderInvalidResponseError
+
 from .base import TokenUsage
 from .http_base import HttpJsonProvider
 

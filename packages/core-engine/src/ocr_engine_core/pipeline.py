@@ -20,10 +20,9 @@ from pathlib import Path
 from typing import Any
 
 from ocr_engine_core.config.pipeline_config import PipelineConfig
+from ocr_engine_core.providers.base import TokenUsage
 from ocr_engine_core.toolbox import OcrToolbox
 from ocr_engine_core.types import RunContext
-from ocr_engine_core.providers.base import TokenUsage
-
 
 # Ordered pipeline steps → human progress label. Single source of truth for the
 # CLI progress prefixes ("[i/N] ..."), kept in sync with the step names emitted
@@ -80,7 +79,7 @@ class FibaOcrPipeline:
         Returns:
             Final extracted and validated JSON result.
         """
-        print(f"\n=== FIBA OCR Pipeline (Model-Agnostic) ===", file=sys.stderr)
+        print("\n=== FIBA OCR Pipeline (Model-Agnostic) ===", file=sys.stderr)
         print(f"Imagen: {image_path.name}", file=sys.stderr)
         print(f"Cropper : {self.config.cropper_provider} ({self.config.cropper_model})", file=sys.stderr)
         print(f"Extractor: {self.config.extractor_provider} ({self.config.extractor_model})", file=sys.stderr)
@@ -100,7 +99,7 @@ class FibaOcrPipeline:
         self.total_usage = TokenUsage.from_usage(pipeline_result.usage)
         self.last_context = pipeline_result.data["context"]
 
-        print(f"\nPipeline finalizado.", file=sys.stderr)
+        print("\nPipeline finalizado.", file=sys.stderr)
         print(f"Estado: {result.get('match_status')}", file=sys.stderr)
         print(f"Total tokens: {self.total_usage.total_tokens}", file=sys.stderr)
 

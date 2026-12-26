@@ -59,7 +59,7 @@ def compare_values(gt_val: Any, result_val: Any, path: str, diffs: list[dict]) -
         diffs.append({"path": path, "gt": gt_val, "result": None, "type": "missing_in_result"})
         return False
 
-    if type(gt_val) != type(result_val):
+    if type(gt_val) is not type(result_val):
         # Try numeric comparison
         try:
             if float(gt_val) == float(result_val):
@@ -142,7 +142,7 @@ def count_matches(gt_val: Any, result_val: Any) -> int:
         return 1
     if gt_val is None or result_val is None:
         return 0
-    if type(gt_val) != type(result_val):
+    if type(gt_val) is not type(result_val):
         try:
             return 1 if float(gt_val) == float(result_val) else 0
         except (ValueError, TypeError):
@@ -313,7 +313,7 @@ def main():
             print(f"  {report['sheet']:<12} {report['match_status']:<15} {report['overall_accuracy']:>9.1f}% {report['total_mismatches']:>12}")
 
         # Per-section accuracy table
-        print(f"\n  Per-section accuracy:")
+        print("\n  Per-section accuracy:")
         sections = ["header", "team_a", "team_b", "progressive_score", "footer"]
         header = f"  {'Sheet':<12}"
         for s in sections:

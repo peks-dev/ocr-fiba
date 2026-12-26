@@ -8,9 +8,7 @@ Central registry where plugins register themselves. The registry supports:
 """
 from __future__ import annotations
 
-from typing import Any
-
-from .base import ValidationPlugin, CATEGORY_CORE
+from .base import CATEGORY_CORE, ValidationPlugin
 
 
 class _Registry:

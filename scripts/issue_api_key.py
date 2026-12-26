@@ -24,9 +24,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from supabase import create_client
-
 from ocr_engine_api.api_keys import generate_api_key
+from supabase import create_client
 
 
 def parse_args() -> argparse.Namespace:

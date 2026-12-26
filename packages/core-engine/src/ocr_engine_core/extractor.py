@@ -14,28 +14,28 @@ import logging
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 from typing import Any
 
-from ocr_engine_core.exceptions import ExtractionError, ErrorCode
-from ocr_engine_core.utils import parse_mark_flag, parse_team_markdown, TeamMarkdownParseError
-from ocr_engine_core.providers.base import ModelProvider, TokenUsage
+from ocr_engine_core.exceptions import ErrorCode, ExtractionError
+from ocr_engine_core.prompts.extraction import (
+    FOOTER_PROMPT,
+    HEADER_PROMPT,
+    PROGRESSIVE_PROMPT,
+    TEAM_FOULS_PROMPT,
+    TEAM_PROMPT,
+    build_progressive_cells_prompt,
+)
 from ocr_engine_core.providers import (
     FallbackCallResult,
     ProviderType,
     create_provider,
     run_with_provider_fallback,
 )
-from ocr_engine_core.prompts.extraction import (
-    HEADER_PROMPT,
-    TEAM_PROMPT,
-    TEAM_FOULS_PROMPT,
-    PROGRESSIVE_PROMPT,
-    FOOTER_PROMPT,
-    build_progressive_cells_prompt,
-)
+from ocr_engine_core.providers.base import ModelProvider, TokenUsage
 from ocr_engine_core.resources.schemas import load_schema
+from ocr_engine_core.utils import TeamMarkdownParseError, parse_mark_flag, parse_team_markdown
 
 logger = logging.getLogger(__name__)
 
@@ -332,7 +332,7 @@ class Extractor:
                 return result, usage
 
 
-@lru_cache(maxsize=None)
+@cache
 def _supports_agentic_mode(provider_cls: type) -> bool:
     """Whether a provider's structured_completion accepts agentic_mode.
 

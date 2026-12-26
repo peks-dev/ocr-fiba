@@ -32,6 +32,7 @@ from ocr_engine_core.exceptions import (
     ProviderServerError,
     ProviderTimeoutError,
 )
+
 from .base import BoundingBox, ModelProvider, TokenUsage
 
 
@@ -103,7 +104,7 @@ class HttpJsonProvider(ModelProvider):
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")
             raise self._http_error(exc.code, context, detail) from exc
-        except (socket.timeout, TimeoutError) as exc:
+        except TimeoutError as exc:
             raise ProviderTimeoutError(
                 f"Timeout llamando a {self.name} en {context}",
                 provider=self.name,

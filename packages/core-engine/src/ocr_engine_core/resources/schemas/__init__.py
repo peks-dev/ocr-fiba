@@ -42,7 +42,7 @@ def load_schema(name: str, provider: str | None = None) -> dict[str, Any]:
         raise ValueError(f"Schema '{name}' not found. Available: {AVAILABLE_SCHEMAS}")
 
     path = SCHEMAS_DIR / f"{name}.json"
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         schema = json.load(f)
 
     if provider == "gemini":

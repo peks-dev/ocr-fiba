@@ -13,6 +13,7 @@
 - **Branch prefixes:** `feat`, `fix`, `chore`, `docs`, `refactor`, `test` · **Areas:** `core`, `api`, `cli`, `mcp`, `web`, `supabase`, `repo`.
 - **Commit format:** `<type>(<scope>[,<scope>...]): <imperative description>` (`feat|fix|refactor|docs|test|chore|perf|style|ci`; scopes match areas).
 - **Atomicity:** One logical change per commit. Stage explicitly by path (`git add <paths>`) or `git add -p`, inspect `git diff --staged`, and commit only with explicit user authorization.
+- **Hooks:** Run `./scripts/install-git-hooks` once per clone. `pre-commit` blocks `main`/`development` and bad branch names and runs `./scripts/check --quick`; `commit-msg` validates the subject; `pre-push` blocks pushes to protected branches, checks every commit in the range and runs `./scripts/check`. The same rules run in CI via `scripts/check_git_conventions.py`.
 
 ```bash
 git switch -c feat/api-my-change development
@@ -27,19 +28,21 @@ Exclude runtime state, secrets, caches, and local agent state: `runs/`, `outputs
 
 ## 3. Coding & Documentation Conventions
 
-- **Python (`core-engine`, `api`, `cli`, `mcp`):** Begin public modules with `from __future__ import annotations`; type public contracts (`@dataclass` in `ocr_engine_core`, Pydantic in `ocr_engine_api.schemas`); raise `OcrEngineError` subclasses in core and translate in API via `error_response` / `engine_error_response`.
+- **Python (`core-engine`, `api`, `cli`, `mcp`):** `ruff check` must pass (config in `pyproject.toml`). Type errors are ratcheted by `scripts/mypy_ratchet.py` against `scripts/mypy-baseline.txt`: new errors fail; after fixing existing ones run `uv run python scripts/mypy_ratchet.py --update`. Begin public modules with `from __future__ import annotations`; type public contracts (`@dataclass` in `ocr_engine_core`, Pydantic in `ocr_engine_api.schemas`); raise `OcrEngineError` subclasses in core and translate in API via `error_response` / `engine_error_response`.
 - **Next.js (`packages/web`):** App Router (`src/app/`) only; Server Components by default (`'use client'` only for state/effects/browser APIs); Supabase strictly via `packages/web/src/lib/supabase/{server,client,admin,middleware}.ts`; enforce auth in layouts and route handlers.
 - **Documentation:** Keep all repo docs in concise technical English. Each package/area owns one canonical file under `docs/` (see [Documentation Authority](docs/CODEBASE-GUIDE.md#documentation-authority)). Document verified current behavior only; never duplicate tables across files. Every Markdown link and backtick-cited repo path is enforced by `tests/test_docs_links.py`.
 
 ## 4. Verification Matrix
 
-Run focused tests while iterating and the full suite before merging. Report only commands actually executed after the final edit; unit tests must mock `ModelProvider`/HTTP transports (never call live paid APIs).
+Run focused tests while iterating and `./scripts/check` before reporting done or merging. It runs ruff, the mypy ratchet, `uv run pytest -q`, web lint/test/build when `packages/web` differs from `origin/development` (force with `--web`, skip with `--no-web`) and `./scripts/graphify-check` when Graphify is installed. `./scripts/check --quick` runs ruff plus `tests/test_guardrails.py` and `tests/test_docs_links.py`. CI (`.github/workflows/ci.yml`) runs conventions, Python, web and Graphify jobs on every push and PR. Report only commands actually executed after the final edit; unit tests must mock `ModelProvider`/HTTP transports (never call live paid APIs).
 
 | Scope | Command |
 |---|---|
 | `packages/core-engine` | `uv run pytest tests/test_core_contracts.py tests/test_toolbox.py tests/test_validation_confidence.py tests/test_quarter_breakdown.py tests/test_correction.py tests/test_orientation.py tests/test_provider_fallback.py tests/test_provider_http_base.py tests/test_grid_removal.py` |
 | `packages/api` | `uv run pytest tests/test_api.py tests/test_auth.py tests/test_admin_api.py tests/test_run_repository.py tests/test_hardening.py tests/test_phase3_api_mcp_hardening.py` |
 | `packages/mcp` | `uv run pytest tests/test_mcp_client.py tests/test_mcp_auth.py tests/test_phase3_api_mcp_hardening.py` |
+| Repo rules (boundaries, secrets, errors, doc sync) | `uv run pytest tests/test_guardrails.py tests/test_docs_links.py` |
+| Full gate | `./scripts/check` |
 | Full Python workspace + doc checks | `uv run pytest -q` |
 | `packages/web` | `npm --prefix packages/web run lint && npm --prefix packages/web test && npm --prefix packages/web run build` |
 | Live E2E smoke (requires running services + key) | `python scripts/smoke_async_api.py --image <path>` · `python scripts/smoke_async_mcp.py --image <path>` |

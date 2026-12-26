@@ -60,7 +60,7 @@ Code and tests win when prose diverges. Every package/area has **one canonical d
 | Postgres tables, RLS, triggers & rate-limit RPC | [docs/SUPABASE.md](SUPABASE.md) | `supabase/migrations/` |
 | Local `serve.sh`, Cloud Run, Cloud Build, Vercel & ops scripts | [docs/DEPLOYMENT.md](DEPLOYMENT.md) | `Dockerfile`, `cloudbuild.yaml`, `scripts/` |
 | Ground-truth dataset benchmarks | [docs/EVALUATION.md](EVALUATION.md) | `evaluation/` |
-| Git workflow, verification matrix, Graphify & PR review | [CONTRIBUTING.md](../CONTRIBUTING.md) | `scripts/graphify-update`, `scripts/graphify-check`, `pyproject.toml` |
+| Git workflow, verification matrix, guard rails, Graphify & PR review | [CONTRIBUTING.md](../CONTRIBUTING.md) | `scripts/check`, `tests/test_guardrails.py`, `.githooks/`, `.github/workflows/ci.yml`, `.claude/`, `scripts/graphify-update`, `scripts/graphify-check`, `pyproject.toml` |
 
 ## If You Need X, Open Y
 

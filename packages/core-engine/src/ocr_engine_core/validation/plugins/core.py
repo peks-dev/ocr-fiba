@@ -8,12 +8,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..base import ValidationPlugin, create_warning, CATEGORY_CORE
 from ...quarter_breakdown import (
     extract_player_shot_counts,
     normalize_jersey_number,
     player_table_points,
 )
+from ..base import CATEGORY_CORE, ValidationPlugin, create_warning
 
 
 class QuarterSumsPlugin(ValidationPlugin):

@@ -35,8 +35,41 @@ pythonpath = [
 
 [dependency-groups]
 dev = [
+    "mypy>=2.5",
     "pytest>=9.0.3",
+    "ruff>=0.17",
 ]
 
 [tool.ocr_engine.workspace]
 web = "packages/web"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = ["graphify-out", "dataset", "runs", "outputs", "packages/web"]
+
+[tool.ruff.lint]
+# E/W pycodestyle, F pyflakes, I isort, UP pyupgrade, B bugbear.
+select = ["E", "W", "F", "I", "UP", "B"]
+ignore = [
+    "E501",   # long prompts and tables; formatting is not enforced yet
+    "B008",   # FastAPI Depends()/Query() defaults are idiomatic
+    "B905",   # zip(strict=) would change runtime behavior; adopt case by case
+    "UP046",  # PEP 695 generics: keep TypeVar style until a deliberate migration
+    "UP047",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["ocr_engine_core", "ocr_engine_api", "ocr_engine_cli", "ocr_engine_mcp"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["B011", "E402"]
+"evaluation/**" = ["E402"]
+"scripts/**" = ["E402"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+explicit_package_bases = true
+mypy_path = ["packages/core-engine/src", "packages/api/src", "packages/cli/src", "packages/mcp/src"]
+files = ["packages/core-engine/src", "packages/api/src", "packages/cli/src", "packages/mcp/src"]

@@ -13,10 +13,10 @@ from typing import Any
 
 from ocr_engine_core.quarter_breakdown import (
     annotate_team_quarter_scoring,
-    coerce_int as _coerce_int,
     extract_player_shot_counts,
     extract_team_regulation_quarters,
 )
+from ocr_engine_core.quarter_breakdown import coerce_int as _coerce_int
 
 
 def _strip_diacritics(text: str) -> str:
@@ -27,7 +27,7 @@ def _strip_diacritics(text: str) -> str:
     """
     nfd = unicodedata.normalize("NFD", text)
     chars: list[str] = []
-    for i, ch in enumerate(nfd):
+    for _i, ch in enumerate(nfd):
         if unicodedata.category(ch) == "Mn":
             # Preserve combining tilde (U+0303) on n/N → ñ/Ñ
             if ch == "\u0303" and chars and chars[-1] in ("n", "N"):

@@ -15,7 +15,6 @@ from ocr_engine_core.config.pipeline_config import PipelineConfig
 from ocr_engine_core.exceptions import OcrEngineError
 from ocr_engine_core.toolbox import OcrToolbox
 
-
 _RUN_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="ocr-run")
 
 

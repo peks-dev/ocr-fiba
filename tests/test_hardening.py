@@ -24,7 +24,6 @@ from ocr_engine_api.routes.runs import create_run
 from ocr_engine_api.schemas import CreateRunRequest
 from ocr_engine_api.settings import get_api_settings
 
-
 PROD_ENV = {"OCR_ENV": "production", "OCR_ENGINE_API_KEY": "secret"}
 
 SUPABASE_ENV = {

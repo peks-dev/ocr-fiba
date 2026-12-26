@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import tempfile
 import time
 import unittest
@@ -14,7 +13,7 @@ import requests
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from ocr_engine_api.auth_api_key import _cache, _cache_get, _cache_set, invalidate_api_key_cache
+from ocr_engine_api.auth_api_key import _cache, _cache_get, _cache_set
 from ocr_engine_api.auth_supabase import _jwt_cache, _verify_with_supabase_auth_server
 from ocr_engine_api.main import create_app
 from ocr_engine_api.routes.runs import upload_and_create_run
@@ -23,7 +22,6 @@ from ocr_engine_core.types import Artifact, RunContext, ToolResult
 from ocr_engine_mcp.auth import McpTokenVerifier
 from ocr_engine_mcp.client import OcrApiClient, OcrApiError
 from ocr_engine_mcp.server import create_mcp
-
 
 PROD_ENV = {
     "OCR_ENV": "production",
