@@ -178,7 +178,8 @@ class OcrApiClient:
             if status == "completed":
                 return run
             if status == "failed":
-                error = run.get("error") if isinstance(run.get("error"), dict) else {}
+                raw_error = run.get("error")
+                error = raw_error if isinstance(raw_error, dict) else {}
                 raise OcrApiError(
                     422,
                     str(error.get("code") or "RUN_FAILED"),

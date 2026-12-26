@@ -47,7 +47,8 @@ def _error_next_actions(error: dict[str, Any], *, run_failed: bool = False) -> l
 
 
 def _failed_run_response(run_id: str, run: dict[str, Any]) -> dict[str, Any]:
-    error = run.get("error") if isinstance(run.get("error"), dict) else {"code": "RUN_FAILED", "message": "Run failed"}
+    raw_error = run.get("error")
+    error = raw_error if isinstance(raw_error, dict) else {"code": "RUN_FAILED", "message": "Run failed"}
     return {
         "success": False,
         "run_id": run_id,
