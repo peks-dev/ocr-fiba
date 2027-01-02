@@ -1,5 +1,10 @@
-import { requireCurrentUserAccount } from "@/lib/auth/account";
+import type { Metadata } from "next";
+
+import { PageHeader } from "@/components/demo-header";
+import { CodeBlock } from "@/components/code-block";
 import { siteConfig } from "@/lib/env";
+
+export const metadata: Metadata = { title: "Quickstart" };
 
 const apiExample = `curl -X POST "${siteConfig.apiBaseUrl}/v1/runs/upload" \\
   -H "Authorization: Bearer ocr_live_xxxxx" \\
@@ -22,48 +27,59 @@ const mcpExample = `{
   }
 }`;
 
-function CodeBlock({ children }: { children: string }) {
-  return <pre className="overflow-x-auto rounded-card bg-inverse p-4 text-sm leading-6 text-inverse-foreground shadow-sm sm:p-5"><code>{children}</code></pre>;
-}
-
-export default async function QuickstartPage() {
-  const { user } = await requireCurrentUserAccount();
-
-  return (
-    <article className="space-y-6 sm:space-y-8">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary-deep sm:text-sm">Quickstart</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">Use your OCR API key locally</h1>
-        <p className="mt-4 max-w-3xl text-sm leading-6 text-muted sm:text-base sm:leading-7">
-          Signed in as <span className="font-semibold text-ink">{user?.email}</span>. Generate a key from the admin API keys page, copy it once, then use it with the local API and MCP server.
-        </p>
-      </div>
-
-      <section className="grid gap-5 rounded-panel border border-border bg-surface p-5 shadow-sm sm:p-6">
-        <h2 className="text-xl font-semibold text-ink sm:text-2xl">1. Start local services</h2>
-        <CodeBlock>{`# API
+const serviceExample = `# API
 uv run ocr-api
 
 # MCP HTTP server, when validating MCP locally
-uv run python mcp_server.py`}</CodeBlock>
-      </section>
+uv run python mcp_server.py`;
 
-      <section className="grid gap-5 rounded-panel border border-border bg-surface p-5 shadow-sm sm:p-6">
-        <h2 className="text-xl font-semibold text-ink sm:text-2xl">2. Submit a scoresheet</h2>
-        <CodeBlock>{apiExample}</CodeBlock>
-      </section>
+const steps = [
+  { title: "Start the local services", blocks: [{ label: "Terminal", code: serviceExample }] },
+  { title: "Submit a scoresheet", blocks: [{ label: "Upload", code: apiExample }] },
+  {
+    title: "Poll the run and fetch the result",
+    description: "Repeat the first call until the status is completed, then request the result.",
+    blocks: [
+      { label: "Status", code: pollExample },
+      { label: "Result", code: resultExample },
+    ],
+  },
+  {
+    title: "Connect an MCP client",
+    description: "Use the same API key as the bearer token.",
+    blocks: [{ label: "MCP config", code: mcpExample }],
+  },
+];
 
-      <section className="grid gap-5 rounded-panel border border-border bg-surface p-5 shadow-sm sm:p-6">
-        <h2 className="text-xl font-semibold text-ink sm:text-2xl">3. Poll and fetch result</h2>
-        <CodeBlock>{pollExample}</CodeBlock>
-        <CodeBlock>{resultExample}</CodeBlock>
-      </section>
-
-      <section className="grid gap-5 rounded-panel border border-border bg-surface p-5 shadow-sm sm:p-6">
-        <h2 className="text-xl font-semibold text-ink sm:text-2xl">4. MCP local config</h2>
-        <p className="text-sm leading-6 text-muted">Use the generated API key as the bearer token for local MCP smoke testing.</p>
-        <CodeBlock>{mcpExample}</CodeBlock>
-      </section>
+export default function QuickstartPage() {
+  return (
+    <article className="max-w-3xl space-y-8 sm:space-y-10">
+      <PageHeader
+        title="Quickstart"
+        description={
+          <>
+            Call the OCR API and the MCP server with an API key. An administrator issues keys; replace <code className="font-mono text-sm text-ink">ocr_live_xxxxx</code> with yours.
+          </>
+        }
+      />
+      <ol className="space-y-8 sm:space-y-10">
+        {steps.map((step, index) => (
+          <li key={step.title}>
+            <h2 className="flex items-baseline gap-3 text-lg font-semibold tracking-tight text-ink">
+              <span className="font-score text-xl text-primary">{index + 1}</span>
+              {step.title}
+            </h2>
+            {step.description ? <p className="mt-1 text-sm leading-6 text-muted">{step.description}</p> : null}
+            <div className="mt-3 space-y-3">
+              {step.blocks.map((block) => (
+                <CodeBlock key={block.label} label={block.label}>
+                  {block.code}
+                </CodeBlock>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ol>
     </article>
   );
 }

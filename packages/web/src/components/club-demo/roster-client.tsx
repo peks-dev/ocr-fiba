@@ -1,16 +1,24 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { Pencil, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Field, Input } from "@/components/ui/input";
+import { PanelSkeleton } from "@/components/ui/skeleton";
+import { Jersey } from "@/components/ui/stats";
 
 import { deleteRosterPlayer, readClubStore, upsertRosterPlayer, writeClubStore } from "./storage";
 import type { ClubPlayer, ClubStore } from "./types";
-import { EmptyState, Panel } from "./ui";
 
 const INITIAL_STORE: ClubStore = { clubName: "My Club", roster: [], games: [] };
 
 export function RosterClient() {
   const [store, setStore] = useState<ClubStore>(INITIAL_STORE);
+  const [clubName, setClubName] = useState(INITIAL_STORE.clubName);
   const [name, setName] = useState("");
   const [number, setNumber] = useState("");
   const [position, setPosition] = useState("");
@@ -20,7 +28,9 @@ export function RosterClient() {
   const [isBooting, setIsBooting] = useState(true);
 
   useEffect(() => {
-    setStore(readClubStore());
+    const saved = readClubStore();
+    setStore(saved);
+    setClubName(saved.clubName);
     setIsBooting(false);
   }, []);
 
@@ -35,8 +45,9 @@ export function RosterClient() {
   }
 
   function saveClubName(value: string) {
-    const next = { ...store, clubName: value || "My Club" };
-    persist(next);
+    const nextName = value.trim() || "My Club";
+    setClubName(nextName);
+    if (nextName !== store.clubName) persist({ ...store, clubName: nextName });
   }
 
   function addPlayer(event: FormEvent<HTMLFormElement>) {
@@ -63,7 +74,7 @@ export function RosterClient() {
     setName("");
     setNumber("");
     setPosition("");
-    toast.success("Player added to roster.");
+    toast.success(`${cleanName} added.`);
   }
 
   function startEditing(player: ClubPlayer) {
@@ -82,135 +93,114 @@ export function RosterClient() {
     const nextPlayer = { ...player, name: cleanName, number: cleanNumber || player.number };
     persist(upsertRosterPlayer(store, nextPlayer));
     setEditingId(null);
-    toast.success("Player profile updated.");
+    toast.success(`${cleanName} updated.`);
   }
 
-  function removePlayer(playerId: string) {
-    persist(deleteRosterPlayer(store, playerId));
-    toast.success("Player removed from roster.");
+  function removePlayer(player: ClubPlayer) {
+    persist(deleteRosterPlayer(store, player.id));
+    toast.success(`${player.name} removed.`, {
+      action: {
+        label: "Undo",
+        onClick: () => persist(upsertRosterPlayer(readClubStore(), player)),
+      },
+    });
   }
 
-  if (isBooting) return <Panel className="p-6 text-muted">Loading roster...</Panel>;
+  if (isBooting) return <PanelSkeleton label="Loading the roster" />;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
-      <Panel className="h-fit p-5 sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-deep">Club setup</p>
-        <h2 className="mt-2 text-xl font-semibold text-ink sm:text-2xl">Roster from OCR</h2>
-        <p className="mt-2 text-sm leading-6 text-muted">Your roster is created automatically from scanned sheets by matching player names, not jersey numbers. Use manual add only for players who have not appeared in an extraction yet, or edit names to set the canonical version.</p>
-
-        <label className="mt-5 block">
-          <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-faint">Club name</span>
-          <input
-            value={store.clubName}
-            onChange={(event) => saveClubName(event.target.value)}
-            className="mt-1 w-full rounded-field border border-border bg-surface px-3 py-3 text-base text-ink outline-none transition focus:border-primary"
-          />
-        </label>
-
-        <form onSubmit={addPlayer} className="mt-5 space-y-3 rounded-card border border-border bg-elevated p-4">
-          <p className="text-sm font-semibold text-ink">Add missing player manually</p>
-          <div className="grid grid-cols-[0.45fr_1fr] gap-3">
-            <label>
-              <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-faint">#</span>
-              <input
-                value={number}
-                onChange={(event) => setNumber(event.target.value)}
-                inputMode="numeric"
-                className="mt-1 w-full rounded-field border border-border bg-surface px-3 py-3 text-ink outline-none transition focus:border-primary"
-              />
-            </label>
-            <label>
-              <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-faint">Name</span>
-              <input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                className="mt-1 w-full rounded-field border border-border bg-surface px-3 py-3 text-ink outline-none transition focus:border-primary"
-              />
-            </label>
-          </div>
-          <label className="block">
-            <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-faint">Position / role optional</span>
-            <input
-              value={position}
-              onChange={(event) => setPosition(event.target.value)}
-              placeholder="Guard, forward, captain..."
-              className="mt-1 w-full rounded-field border border-border bg-surface px-3 py-3 text-ink outline-none transition focus:border-primary"
-            />
-          </label>
-          <button type="submit" className="w-full rounded-field bg-primary px-4 py-3 text-sm font-semibold text-primary-contrast transition hover:bg-primary/85">
-            Add missing player
-          </button>
-        </form>
-      </Panel>
-
-      <Panel className="p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-deep">Roster</p>
-            <h2 className="mt-2 text-xl font-semibold text-ink sm:text-2xl">{store.clubName}</h2>
-          </div>
-          <span className="rounded-full bg-elevated px-3 py-1 text-xs font-semibold text-muted">{sortedRoster.length} players</span>
-        </div>
-
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
+      <Card>
+        <CardHeader
+          className="p-5 pb-4 sm:px-6"
+          title={`${sortedRoster.length} ${sortedRoster.length === 1 ? "player" : "players"}`}
+          description="Scoresheets are matched to players by name, so keep the spelling you want to see in every report."
+        />
         {sortedRoster.length === 0 ? (
-          <div className="mt-6">
-            <EmptyState title="No players yet" description="Scan your first scoresheet from Capture. After you choose team A or B, detected players will appear here automatically." />
+          <div className="px-5 pb-5 sm:px-6 sm:pb-6">
+            <EmptyState
+              icon={Users}
+              title="No players yet"
+              description="Capture a scoresheet and choose your team. Its players are added here."
+              ctaHref="/test/club/capture"
+              ctaLabel="Capture a game"
+            />
           </div>
         ) : (
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            {sortedRoster.map((player) => {
-              const editing = editingId === player.id;
-              return (
-                <div key={player.id} className="rounded-card border border-border bg-elevated p-4">
-                  {editing ? (
-                    <div className="space-y-3">
-                      <div className="grid grid-cols-[0.45fr_1fr] gap-3">
-                        <label>
-                          <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-faint">Current #</span>
-                          <input
-                            value={editNumber}
-                            onChange={(event) => setEditNumber(event.target.value)}
-                            inputMode="numeric"
-                            className="mt-1 w-full rounded-field border border-border bg-surface px-3 py-2 text-ink outline-none transition focus:border-primary"
-                          />
-                        </label>
-                        <label>
-                          <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-faint">Canonical name</span>
-                          <input
-                            value={editName}
-                            onChange={(event) => setEditName(event.target.value)}
-                            className="mt-1 w-full rounded-field border border-border bg-surface px-3 py-2 text-ink outline-none transition focus:border-primary"
-                          />
-                        </label>
-                      </div>
-                      <div className="flex gap-2">
-                        <button type="button" onClick={() => saveEdit(player)} className="rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-contrast">Save name</button>
-                        <button type="button" onClick={() => setEditingId(null)} className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted">Cancel</button>
-                      </div>
+          <ul className="divide-y divide-border border-t border-border">
+            {sortedRoster.map((player) =>
+              editingId === player.id ? (
+                <li key={player.id} className="bg-elevated px-5 py-4 sm:px-6">
+                  <form
+                    className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-end gap-3 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto]"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      saveEdit(player);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") setEditingId(null);
+                    }}
+                  >
+                    <Field label="Number">
+                      <Input value={editNumber} onChange={(event) => setEditNumber(event.target.value)} inputMode="numeric" />
+                    </Field>
+                    <Field label="Name">
+                      <Input value={editName} onChange={(event) => setEditName(event.target.value)} autoFocus />
+                    </Field>
+                    <div className="col-span-2 flex gap-2 sm:col-span-1">
+                      <Button type="submit">Save</Button>
+                      <Button variant="ghost" onClick={() => setEditingId(null)}>
+                        Cancel
+                      </Button>
                     </div>
-                  ) : (
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-ink">{player.name}</p>
-                        <p className="mt-1 text-xs text-muted">Current # {player.number || "n/d"} · {player.position || "No role set"}</p>
-                      </div>
-                      <div className="flex shrink-0 gap-2">
-                        <button type="button" onClick={() => startEditing(player)} className="rounded-full border border-border px-3 py-1 text-xs font-semibold text-muted transition hover:border-primary hover:text-ink">
-                          Edit
-                        </button>
-                        <button type="button" onClick={() => removePlayer(player.id)} className="rounded-full border border-border px-3 py-1 text-xs font-semibold text-muted transition hover:border-danger hover:text-danger">
-                          Remove
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                  </form>
+                </li>
+              ) : (
+                <li key={player.id} className="flex items-center gap-3 py-2 pr-3 pl-5 sm:pr-4 sm:pl-6">
+                  <Jersey number={player.number || "–"} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-ink">{player.name}</p>
+                    {player.position ? <p className="truncate text-sm text-muted">{player.position}</p> : null}
+                  </div>
+                  <Button variant="ghost" size="icon" onClick={() => startEditing(player)} aria-label={`Edit ${player.name}`}>
+                    <Pencil aria-hidden="true" />
+                  </Button>
+                  <Button variant="danger-ghost" size="icon" onClick={() => removePlayer(player)} aria-label={`Remove ${player.name}`}>
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                </li>
+              ),
+            )}
+          </ul>
         )}
-      </Panel>
+      </Card>
+
+      <div className="space-y-6">
+        <Card className="p-5 sm:p-6">
+          <Field label="Club name">
+            <Input value={clubName} onChange={(event) => setClubName(event.target.value)} onBlur={() => saveClubName(clubName)} placeholder="My Club" />
+          </Field>
+        </Card>
+        <Card className="p-5 sm:p-6">
+          <CardHeader title="Add a player" description="For players who have not been on a scoresheet yet." />
+          <form onSubmit={addPlayer} className="mt-5 space-y-4">
+            <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3">
+              <Field label="Number">
+                <Input value={number} onChange={(event) => setNumber(event.target.value)} inputMode="numeric" required />
+              </Field>
+              <Field label="Name">
+                <Input value={name} onChange={(event) => setName(event.target.value)} required />
+              </Field>
+            </div>
+            <Field label="Position (optional)">
+              <Input value={position} onChange={(event) => setPosition(event.target.value)} placeholder="Guard" />
+            </Field>
+            <Button type="submit" variant="secondary" className="w-full">
+              Add player
+            </Button>
+          </form>
+        </Card>
+      </div>
     </div>
   );
 }

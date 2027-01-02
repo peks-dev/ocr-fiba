@@ -1,10 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { RefreshCw, Trophy } from "lucide-react";
+
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { listSubmissions } from "./league-store";
 import type { LeagueRecord } from "./types";
-import { Panel } from "./ui";
 
 export function LeagueClient() {
   const [records, setRecords] = useState<LeagueRecord[]>([]);
@@ -28,70 +35,67 @@ export function LeagueClient() {
   }, [load]);
 
   return (
-    <Panel className="p-5 sm:p-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-deep sm:text-sm">Vista de liga</p>
-          <h2 className="mt-2 text-xl font-semibold text-ink sm:text-2xl">Partidos recibidos</h2>
-        </div>
-        <button
-          type="button"
-          onClick={load}
-          disabled={isLoading}
-          className="rounded-field border border-border bg-surface px-4 py-2 text-sm font-semibold text-ink transition hover:border-primary disabled:opacity-60"
-        >
-          {isLoading ? "Cargando..." : "Actualizar"}
-        </button>
-      </div>
+    <Card>
+      <CardHeader
+        className="p-5 pb-4 sm:px-6"
+        title="Partidos recibidos"
+        description="Lo que la liga ve de cada acta enviada."
+        action={
+          <Button variant="secondary" size="sm" onClick={load} loading={isLoading}>
+            {isLoading ? null : <RefreshCw aria-hidden="true" />}
+            Actualizar
+          </Button>
+        }
+      />
 
-      {error ? <div className="mt-4 rounded-card bg-danger-soft p-4 text-sm text-danger">{error}</div> : null}
+      {error ? (
+        <div className="px-5 pb-5 sm:px-6 sm:pb-6">
+          <Alert tone="danger">{error}</Alert>
+        </div>
+      ) : null}
+
+      {isLoading && records.length === 0 ? (
+        <div className="space-y-3 px-5 pb-6 sm:px-6" role="status">
+          <span className="sr-only">Cargando partidos</span>
+          <Skeleton className="h-14" />
+          <Skeleton className="h-14" />
+          <Skeleton className="h-14" />
+        </div>
+      ) : null}
 
       {!error && !isLoading && records.length === 0 ? (
-        <div className="mt-5 rounded-card border border-dashed border-border p-8 text-center text-sm text-muted">
-          Aún no hay partidos enviados. Cuadra un acta y envíala a la liga para verla aquí.
+        <div className="px-5 pb-5 sm:px-6 sm:pb-6">
+          <EmptyState icon={Trophy} title="Aún no hay partidos" description="Cuando envíes un acta a la liga aparecerá en esta lista." ctaHref="/test/referee/capture" ctaLabel="Capturar un acta" />
         </div>
       ) : null}
 
       {records.length > 0 ? (
-        <div className="mt-5 space-y-3">
+        <ul className="divide-y divide-border border-t border-border">
           {records.map((record) => {
             const f = record.fields;
-            const cuadrada = f.reconcile_status === "cuadrada";
+            const pending = typeof f.warnings_remaining === "number" ? f.warnings_remaining : 0;
             return (
-              <div key={record.id} className="rounded-card border border-border bg-surface p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-ink">
-                      {f.team_a || "Equipo A"} vs {f.team_b || "Equipo B"}
-                    </p>
-                    <p className="mt-1 text-xs text-muted">
-                      {(f.league || "Liga sin nombre") + " · " + (f.game_date || "fecha n/d")}
-                    </p>
-                  </div>
-                  <span
-                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${cuadrada ? "bg-success-soft text-success" : "bg-warning-soft text-warning"}`}
-                  >
-                    {cuadrada ? "Cuadrada" : "Con observaciones"}
-                  </span>
+              <li key={record.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3.5 sm:px-6">
+                <div className="min-w-0 flex-1 basis-56">
+                  <p className="text-sm font-semibold [overflow-wrap:anywhere] text-ink">
+                    {f.team_a || "Equipo A"} vs {f.team_b || "Equipo B"}
+                  </p>
+                  <p className="truncate text-sm text-muted">{[f.league, f.game_date].filter(Boolean).join(", ") || "Sin datos de liga"}</p>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted">
-                  <span>
-                    Marcador: <span className="font-semibold text-ink">{f.final_score || "n/d"}</span>
-                  </span>
-                  <span>
-                    Ganador: <span className="font-semibold text-ink">{f.winner || "n/d"}</span>
-                  </span>
-                  {typeof f.warnings_remaining === "number" ? (
-                    <span>
-                      Pendientes: <span className="font-semibold text-ink">{f.warnings_remaining}</span>
-                    </span>
-                  ) : null}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <span className="font-score text-xl text-ink">{f.final_score || "–"}</span>
+                  {f.winner ? <span className="text-sm text-muted">Gana {f.winner}</span> : null}
+                  {f.reconcile_status === "cuadrada" ? (
+                    <Badge tone="success">Cuadrada</Badge>
+                  ) : (
+                    <Badge tone="warning">{pending > 0 ? `${pending} sin cuadrar` : "Con observaciones"}</Badge>
+                  )}
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       ) : null}
-    </Panel>
+    </Card>
   );
 }

@@ -1,3 +1,13 @@
+import { Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+
+import { QuarterLabel, isOddQuarter } from "@/components/charts/quarter-points";
+import { Alert } from "@/components/ui/alert";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Segmented } from "@/components/ui/segmented";
+import { cn } from "@/lib/cn";
 import {
   buildGameFlowSummary,
   playerTablePointsTotal,
@@ -5,13 +15,15 @@ import {
   sumPlayerQuarterPoints,
   type QuarterLeader,
   type QuarterScoringSummary,
-} from "../../lib/quarter-breakdown";
+} from "@/lib/quarter-breakdown";
+
 import type { SheetSectionId } from "./sections";
 import { sectionHasFieldIssue, teamForSection } from "./sections";
-import type { OcrResult, QuarterKey, ReconcileIssue, TeamKey } from "./types";
-import { NumberField, SeverityChip, TextField } from "./ui";
+import type { OcrResult, QuarterKey, ReconcileIssue, Suggestion, TeamKey } from "./types";
+import { NumberField, SeverityBadge, TextField } from "./ui";
 import {
   addProgressiveEvent,
+  insertProgressiveEvent,
   removeProgressiveEvent,
   setFinalScore,
   setHeaderField,
@@ -41,125 +53,165 @@ export function ReconcileSectionEditor({
   result,
   issues,
   onChange,
-}: {
+  onApply,
+}: SectionProps & {
   sectionId: SheetSectionId;
-  result: OcrResult;
-  issues: ReconcileIssue[];
-  onChange: (next: OcrResult) => void;
+  onApply: (suggestion: Suggestion) => void;
 }) {
-  if (sectionId === "footer_score") return <FooterScoreSection result={result} issues={issues} onChange={onChange} />;
-  if (sectionId === "header") return <HeaderSection result={result} issues={issues} onChange={onChange} />;
+  return (
+    <div className="space-y-6">
+      <SectionIssues issues={issues} onApply={onApply} />
+      <SectionFields sectionId={sectionId} result={result} issues={issues} onChange={onChange} />
+    </div>
+  );
+}
+
+function SectionFields({ sectionId, ...props }: SectionProps & { sectionId: SheetSectionId }) {
+  if (sectionId === "footer_score") return <FooterScoreSection {...props} />;
+  if (sectionId === "header") return <HeaderSection {...props} />;
 
   const team = teamForSection(sectionId);
   if (!team) return null;
-  if (sectionId === "team_a_roster" || sectionId === "team_b_roster") {
-    return <TeamPlayersSection team={team} result={result} issues={issues} onChange={onChange} />;
-  }
-  if (sectionId === "team_a_fouls" || sectionId === "team_b_fouls") {
-    return <TeamFoulsSection team={team} result={result} issues={issues} onChange={onChange} />;
-  }
-  return <ProgressiveScoreSection team={team} result={result} issues={issues} onChange={onChange} />;
+  if (sectionId === "team_a_roster" || sectionId === "team_b_roster") return <TeamPlayersSection team={team} {...props} />;
+  if (sectionId === "team_a_fouls" || sectionId === "team_b_fouls") return <TeamFoulsSection team={team} {...props} />;
+  return <ProgressiveScoreSection team={team} {...props} />;
 }
 
-export function SectionIssues({ issues }: { issues: ReconcileIssue[] }) {
-  if (issues.length === 0) {
-    return (
-      <div className="rounded-card bg-success-soft px-4 py-3 text-sm font-semibold text-success">
-        Esta sección no tiene pendientes detectados.
-      </div>
-    );
-  }
+function SectionIssues({ issues, onApply }: { issues: ReconcileIssue[]; onApply: (suggestion: Suggestion) => void }) {
+  if (issues.length === 0) return <Alert tone="success">Nada pendiente en esta sección.</Alert>;
   return (
-    <div className="space-y-2">
+    <ul className="divide-y divide-border rounded-card border border-border">
       {issues.map((issue) => (
-        <div key={issue.id} className="rounded-card border border-border bg-elevated p-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
+        <li key={issue.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 p-3.5">
+          <div className="min-w-0 flex-1 basis-60">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              {/* Engine warnings cannot be rechecked here and never block the sheet. */}
+              <SeverityBadge severity={issue.source === "engine" && issue.severity !== "low" ? "medium" : issue.severity} />
               <p className="text-sm font-semibold text-ink">{issue.title}</p>
-              <p className="mt-1 text-xs leading-5 text-muted">{issue.message}</p>
-              {issue.field ? <p className="mt-1 font-mono text-[0.65rem] text-faint">{issue.field}</p> : null}
             </div>
-            <SeverityChip severity={issue.severity} />
+            <p className="mt-1.5 text-sm leading-5 text-muted">{issue.message}</p>
           </div>
-        </div>
+          {issue.suggestion ? (
+            <Button size="sm" variant="secondary" onClick={() => onApply(issue.suggestion!)}>
+              {issue.suggestion.label}
+            </Button>
+          ) : null}
+        </li>
       ))}
-    </div>
+    </ul>
+  );
+}
+
+function FieldGroup({ title, description, aside, children }: { title: string; description?: string; aside?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="text-base font-semibold text-ink">{title}</h3>
+          {description ? <p className="mt-0.5 text-sm leading-5 text-muted">{description}</p> : null}
+        </div>
+        {aside}
+      </div>
+      <div className="mt-3">{children}</div>
+    </section>
   );
 }
 
 function FooterScoreSection({ result, issues, onChange }: SectionProps) {
-  const teamAName = teamName(result, "team_a");
-  const teamBName = teamName(result, "team_b");
+  const teams: { key: TeamKey; name: string }[] = [
+    { key: "team_a", name: teamName(result, "team_a") },
+    { key: "team_b", name: teamName(result, "team_b") },
+  ];
+  const winner = matchWinner(result, teams[0].name, teams[1].name);
+
   return (
-    <div className="space-y-5">
-      <SectionIssues issues={issues} />
-
-      <div className="rounded-card border border-border p-4">
-        <p className="text-sm font-semibold text-ink">Marcador final</p>
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <NumberField
-            label={teamAName}
-            value={result.footer?.final_score?.team_a ?? null}
-            highlighted={sectionHasFieldIssue(issues, "footer.final_score.team_a")}
-            onChange={(value) => onChange(setFinalScore(result, "team_a", value))}
-          />
-          <NumberField
-            label={teamBName}
-            value={result.footer?.final_score?.team_b ?? null}
-            highlighted={sectionHasFieldIssue(issues, "footer.final_score.team_b")}
-            onChange={(value) => onChange(setFinalScore(result, "team_b", value))}
-          />
+    <div className="space-y-8">
+      <FieldGroup title="Puntos por cuarto y final">
+        <div className="relative overflow-x-auto">
+          <table className="w-full min-w-[19rem] table-fixed border-separate border-spacing-x-1.5 border-spacing-y-1.5 text-sm">
+            <thead>
+              <tr>
+                <th className="hidden w-[28%] sm:table-cell">
+                  <span className="sr-only">Equipo</span>
+                </th>
+                {QUARTERS.map((quarter) => (
+                  <th key={quarter.key} className="pb-0.5 text-center">
+                    <QuarterLabel quarter={quarter.key} className="text-base">
+                      {quarter.label}
+                    </QuarterLabel>
+                  </th>
+                ))}
+                <th className="w-[19%] pb-0.5 text-center text-sm font-semibold text-ink">Final</th>
+              </tr>
+            </thead>
+            {teams.map((team) => (
+              <tbody key={team.key}>
+                <tr className="sm:hidden">
+                  <th colSpan={6} scope="rowgroup" className="truncate pt-2 text-left text-sm font-semibold text-ink">
+                    {team.name}
+                  </th>
+                </tr>
+                <tr>
+                  <th scope="row" className="hidden truncate pr-2 text-left font-semibold text-ink sm:table-cell">
+                    {team.name}
+                  </th>
+                  {QUARTERS.map((quarter) => (
+                    <td key={quarter.key}>
+                      <NumberField
+                        label={`${team.name}, ${quarter.label}`}
+                        labelClassName="sr-only"
+                        value={result.footer?.quarters?.[quarter.key]?.[team.key] ?? null}
+                        highlighted={sectionHasFieldIssue(issues, `footer.quarters.${quarter.key}.${team.key}`)}
+                        onChange={(value) => onChange(setQuarter(result, quarter.key, team.key, value))}
+                      />
+                    </td>
+                  ))}
+                  <td>
+                    <NumberField
+                      label={`${team.name}, marcador final`}
+                      labelClassName="sr-only"
+                      value={result.footer?.final_score?.[team.key] ?? null}
+                      highlighted={sectionHasFieldIssue(issues, `footer.final_score.${team.key}`)}
+                      onChange={(value) => onChange(setFinalScore(result, team.key, value))}
+                    />
+                  </td>
+                </tr>
+              </tbody>
+            ))}
+          </table>
         </div>
-      </div>
+      </FieldGroup>
 
-      <label className="block rounded-card border border-border p-4">
-        <span className="text-sm font-semibold text-ink">Ganador</span>
-        <select
-          value={matchWinner(result, teamAName, teamBName)}
-          onChange={(event) => onChange(setWinner(result, event.target.value))}
-          className={`mt-3 w-full rounded-field border bg-surface px-3 py-3 text-base text-ink outline-none transition focus:border-primary ${sectionHasFieldIssue(issues, "footer.winner") ? "border-warning bg-warning-soft/40" : "border-border"}`}
-        >
-          <option value="">Sin declarar</option>
-          <option value={teamAName}>{teamAName}</option>
-          <option value={teamBName}>{teamBName}</option>
-        </select>
-      </label>
+      <FieldGroup title="Ganador">
+        <Segmented
+          aria-label="Ganador"
+          value={winner || "none"}
+          invalid={sectionHasFieldIssue(issues, "footer.winner")}
+          onValueChange={(value) => onChange(setWinner(result, value === "none" ? "" : teamName(result, value)))}
+          options={[
+            { value: "team_a", label: teams[0].name },
+            { value: "team_b", label: teams[1].name },
+            { value: "none", label: "Sin declarar" },
+          ]}
+        />
+      </FieldGroup>
 
-      <div className="rounded-card border border-border p-4">
-        <p className="text-sm font-semibold text-ink">Puntuación por cuarto</p>
-        <div className="mt-3 space-y-3">
-          {QUARTERS.map((quarter) => (
-            <div key={quarter.key} className="grid grid-cols-[3rem_1fr_1fr] items-center gap-2">
-              <span className="text-sm font-semibold text-muted">{quarter.label}</span>
-              <NumberField
-                label="A"
-                value={result.footer?.quarters?.[quarter.key]?.team_a ?? null}
-                highlighted={sectionHasFieldIssue(issues, `footer.quarters.${quarter.key}.team_a`)}
-                onChange={(value) => onChange(setQuarter(result, quarter.key, "team_a", value))}
-              />
-              <NumberField
-                label="B"
-                value={result.footer?.quarters?.[quarter.key]?.team_b ?? null}
-                highlighted={sectionHasFieldIssue(issues, `footer.quarters.${quarter.key}.team_b`)}
-                onChange={(value) => onChange(setQuarter(result, quarter.key, "team_b", value))}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <GameFlowCard result={result} teamAName={teamAName} teamBName={teamBName} />
+      <GameFlow result={result} teamAName={teams[0].name} teamBName={teams[1].name} />
     </div>
   );
 }
 
+// One player per row on wide screens, a compact block on phones. Labels are
+// visible on phones and become a shared header row from md up.
+const ROSTER_GRID = "md:grid-cols-[3.75rem_minmax(0,1fr)_repeat(3,3.25rem)_6.5rem_3.5rem_3.5rem_2.5rem]";
+
 function TeamPlayersSection({ team, result, issues, onChange }: SectionProps & { team: TeamKey }) {
   const players = result[team]?.players || [];
   const teamLabel = teamName(result, team);
+  const label = "md:sr-only";
   return (
-    <div className="space-y-5">
-      <SectionIssues issues={issues} />
-      <div className="grid gap-3 rounded-card border border-border p-4">
+    <div className="space-y-8">
+      <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Nombre del equipo" value={teamLabel} onChange={(value) => onChange(setTeamName(result, team, value))} />
         <TextField
           label="Capitán"
@@ -169,186 +221,188 @@ function TeamPlayersSection({ team, result, issues, onChange }: SectionProps & {
         />
       </div>
 
-      <div className="space-y-3">
-        {players.length === 0 ? (
-          <div className="rounded-card border border-dashed border-border p-5 text-sm text-muted">No se detectaron jugadores para este equipo.</div>
-        ) : null}
-        {players.map((player, index) => {
-          const base = `${team}.players[${index}]`;
-          return (
-            <div key={`${player.number ?? "player"}-${index}`} className="rounded-card border border-border p-4">
-              <div className="grid grid-cols-[5rem_1fr] gap-3">
-                <TextField
-                  label="Dorsal"
-                  value={player.number == null ? "" : String(player.number)}
-                  highlighted={sectionHasFieldIssue(issues, `${base}.number`) || sectionHasFieldIssue(issues, `${team}.players`)}
-                  onChange={(value) => onChange(setPlayerTextField(result, team, index, "number", value))}
-                />
-                <TextField
-                  label="Jugador"
-                  value={player.name || ""}
-                  highlighted={sectionHasFieldIssue(issues, `${base}.name`)}
-                  onChange={(value) => onChange(setPlayerTextField(result, team, index, "name", value))}
-                />
-              </div>
-              <div className="mt-3 grid grid-cols-4 gap-2">
-                <NumberField label="1P" value={player.points?.one_point ?? null} onChange={(value) => onChange(setPlayerPoint(result, team, index, "one_point", value))} />
-                <NumberField label="2P" value={player.points?.two_point ?? null} onChange={(value) => onChange(setPlayerPoint(result, team, index, "two_point", value))} />
-                <NumberField label="3P" value={player.points?.three_point ?? player.points?.tree_point ?? null} onChange={(value) => onChange(setPlayerPoint(result, team, index, "three_point", value))} />
-                <TextField
-                  label="Faltas"
-                  value={(player.fouls || []).join(" ")}
-                  highlighted={sectionHasFieldIssue(issues, `${base}.fouls`)}
-                  onChange={(value) => onChange(setPlayerFoulsText(result, team, index, value))}
-                />
-              </div>
-              <div className="mt-3 flex flex-wrap gap-4 border-t border-border/60 pt-3 text-xs text-muted">
-                <label className="inline-flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(player.started)}
-                    onChange={(event) => onChange(setPlayerFlag(result, team, index, "started", event.target.checked))}
-                    className="size-4 accent-[var(--color-primary)]"
+      {players.length === 0 ? (
+        <p className="rounded-card border border-dashed border-faint/60 p-6 text-center text-sm text-muted">No se detectaron jugadores en este equipo.</p>
+      ) : (
+        <div>
+          <div aria-hidden="true" className={cn("hidden gap-2 border-b border-border pb-2 text-center text-sm text-muted md:grid", ROSTER_GRID)}>
+            <span>Dorsal</span>
+            <span className="text-left">Jugador</span>
+            <span>1P</span>
+            <span>2P</span>
+            <span>3P</span>
+            <span>Faltas</span>
+            <span>Titular</span>
+            <span>Entró</span>
+            <span>Pts</span>
+          </div>
+          <ul className="divide-y divide-border">
+            {players.map((player, index) => {
+              const base = `${team}.players[${index}]`;
+              const enteredIssue = sectionHasFieldIssue(issues, `${base}.entered`);
+              return (
+                // Index key: rows never reorder, and a key built from the jersey
+                // number would remount the input on every keystroke.
+                <li key={index} className={cn("grid grid-cols-4 items-end gap-x-2 gap-y-3 py-4 md:items-center md:py-1.5", ROSTER_GRID)}>
+                  <TextField
+                    label="Dorsal"
+                    labelClassName={label}
+                    inputMode="numeric"
+                    inputClassName="font-score px-2 text-center text-lg sm:text-lg"
+                    value={player.number == null ? "" : String(player.number)}
+                    highlighted={sectionHasFieldIssue(issues, `${base}.number`) || sectionHasFieldIssue(issues, `${team}.players`)}
+                    onChange={(value) => onChange(setPlayerTextField(result, team, index, "number", value))}
                   />
-                  <span>Titular</span>
-                </label>
-                <label
-                  className={`inline-flex items-center gap-2 rounded px-1.5 py-0.5 ${sectionHasFieldIssue(issues, `${base}.entered`) ? "bg-warning-soft/50 text-ink" : ""}`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={Boolean(player.entered)}
-                    onChange={(event) => onChange(setPlayerFlag(result, team, index, "entered", event.target.checked))}
-                    className="size-4 accent-[var(--color-primary)]"
+                  <TextField
+                    label="Jugador"
+                    labelClassName={label}
+                    className="col-span-3 md:col-span-1"
+                    value={player.name || ""}
+                    highlighted={sectionHasFieldIssue(issues, `${base}.name`)}
+                    onChange={(value) => onChange(setPlayerTextField(result, team, index, "name", value))}
                   />
-                  <span>Entró a jugar</span>
-                </label>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+                  <NumberField label="1P" labelClassName={label} value={player.points?.one_point ?? null} onChange={(value) => onChange(setPlayerPoint(result, team, index, "one_point", value))} />
+                  <NumberField label="2P" labelClassName={label} value={player.points?.two_point ?? null} onChange={(value) => onChange(setPlayerPoint(result, team, index, "two_point", value))} />
+                  <NumberField label="3P" labelClassName={label} value={player.points?.three_point ?? player.points?.tree_point ?? null} onChange={(value) => onChange(setPlayerPoint(result, team, index, "three_point", value))} />
+                  <TextField
+                    label="Faltas"
+                    labelClassName={label}
+                    inputClassName="px-2"
+                    value={(player.fouls || []).join(" ")}
+                    highlighted={sectionHasFieldIssue(issues, `${base}.fouls`)}
+                    onChange={(value) => onChange(setPlayerFoulsText(result, team, index, value))}
+                  />
+                  <div className="col-span-4 flex items-center gap-6 md:contents">
+                    <PlayerFlag label="Titular" checked={Boolean(player.started)} onChange={(value) => onChange(setPlayerFlag(result, team, index, "started", value))} />
+                    <PlayerFlag label="Entró a jugar" checked={Boolean(player.entered)} highlighted={enteredIssue} onChange={(value) => onChange(setPlayerFlag(result, team, index, "entered", value))} />
+                    <p className="ml-auto text-sm text-muted md:ml-0 md:text-center">
+                      <span className="font-score text-lg text-ink">{playerTablePointsTotal(player)}</span>
+                      <span className="md:sr-only"> pts</span>
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
-      <TeamQuarterBreakdownCard result={result} team={team} teamLabel={teamLabel} />
+      <TeamQuarterBreakdown result={result} team={team} />
     </div>
+  );
+}
+
+function PlayerFlag({ label, checked, onChange, highlighted = false }: { label: string; checked: boolean; onChange: (value: boolean) => void; highlighted?: boolean }) {
+  return (
+    <label className={cn("flex min-h-9 items-center gap-2 rounded-field text-sm text-ink md:justify-center", highlighted && "bg-warning-soft px-2 md:px-0")}>
+      <Checkbox checked={checked} onCheckedChange={(value) => onChange(value === true)} />
+      <span className="md:sr-only">{label}</span>
+    </label>
   );
 }
 
 function TeamFoulsSection({ team, result, issues, onChange }: SectionProps & { team: TeamKey }) {
   const fouls = result[team]?.team_fouls_quarters || [];
   return (
-    <div className="space-y-5">
-      <SectionIssues issues={issues} />
-      <div className="rounded-card border border-border p-4">
-        <p className="text-sm font-semibold text-ink">Faltas de equipo por cuarto</p>
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          {[0, 1, 2, 3].map((quarterIndex) => (
-            <NumberField
-              key={quarterIndex}
-              label={`${quarterIndex + 1}C`}
-              value={fouls[quarterIndex] ?? null}
-              highlighted={sectionHasFieldIssue(issues, `${team}.team_fouls_quarters[${quarterIndex}]`)}
-              onChange={(value) => onChange(setTeamFoul(result, team, quarterIndex, value))}
-            />
-          ))}
-        </div>
-      </div>
+    <div className="grid max-w-md grid-cols-4 gap-3">
+      {QUARTERS.slice(0, 4).map((quarter, quarterIndex) => (
+        <NumberField
+          key={quarter.key}
+          label={quarter.label}
+          labelClassName={cn("text-center font-score text-base", isOddQuarter(quarter.key) ? "text-pen-odd" : "text-pen-even")}
+          value={fouls[quarterIndex] ?? null}
+          highlighted={sectionHasFieldIssue(issues, `${team}.team_fouls_quarters[${quarterIndex}]`)}
+          onChange={(value) => onChange(setTeamFoul(result, team, quarterIndex, value))}
+        />
+      ))}
     </div>
   );
 }
+
+const EVENT_GRID = "grid grid-cols-[1.75rem_repeat(4,minmax(0,1fr))_2.75rem] gap-1.5 sm:gap-2";
 
 function ProgressiveScoreSection({ team, result, issues, onChange }: SectionProps & { team: TeamKey }) {
   const events = result.progressive_score?.[team] || [];
   const suspiciousIndexes = collectSuspiciousProgressiveIndices(issues);
+  // An issue on the whole list is only worth painting when no event is singled out.
+  const highlightAll = suspiciousIndexes.size === 0 && sectionHasFieldIssue(issues, `progressive_score.${team}`);
 
   return (
-    <div className="space-y-5">
-      <SectionIssues issues={issues} />
-      <div className="rounded-card border border-border p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-ink">Anotación progresiva completa</p>
-            <p className="mt-1 text-xs leading-5 text-muted">
-              Revisa todos los eventos del equipo. Los eventos sospechosos aparecen resaltados.
-            </p>
-          </div>
-          <span className="shrink-0 rounded-full bg-elevated px-3 py-1 text-xs font-semibold text-muted">
-            {events.length} eventos
-          </span>
+    <FieldGroup title={`${events.length} ${events.length === 1 ? "anotación" : "anotaciones"}`} description="En el orden de la hoja. Las dudosas están resaltadas.">
+      {events.length > 0 ? (
+        <div aria-hidden="true" className={cn(EVENT_GRID, "border-b border-border pb-2 text-center text-sm text-muted")}>
+          <span />
+          <span>Dorsal</span>
+          <span>Marcador</span>
+          <span>Puntos</span>
+          <span>Cuarto</span>
+          <span />
         </div>
-
-        <div className="mt-3 space-y-3">
-          {events.length === 0 ? <p className="text-sm text-muted">No hay eventos de progresivo detectados.</p> : null}
-          {events.map((event, index) => {
-            const highlighted = suspiciousIndexes.has(index) || sectionHasFieldIssue(issues, `progressive_score.${team}`);
-            return (
-              <div key={`${event.running_score ?? "event"}-${index}`} className={`rounded-card border p-3 ${highlighted ? "border-warning bg-warning-soft/30" : "border-border"}`}>
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-faint">Evento #{index + 1}</p>
-                  <button
-                    type="button"
-                    onClick={() => onChange(removeProgressiveEvent(result, team, index))}
-                    className="rounded-full bg-danger-soft px-3 py-1 text-xs font-semibold text-danger transition hover:opacity-80"
-                  >
-                    Eliminar
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <TextField
-                    label="Dorsal"
-                    value={event.player_number == null ? "" : String(event.player_number)}
-                    highlighted={highlighted}
-                    onChange={(value) => onChange(setProgressiveEventField(result, team, index, "player_number", value))}
-                  />
-                  <NumberField
-                    label="Running"
-                    value={event.running_score ?? null}
-                    highlighted={highlighted}
-                    onChange={(value) => onChange(setProgressiveEventField(result, team, index, "running_score", value))}
-                  />
-                  <NumberField
-                    label="Pts"
-                    value={event.points ?? null}
-                    onChange={(value) => onChange(setProgressiveEventField(result, team, index, "points", value))}
-                  />
-                  <NumberField
-                    label="Periodo"
-                    value={event.period ?? null}
-                    onChange={(value) => onChange(setProgressiveEventField(result, team, index, "period", value))}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => onChange(addProgressiveEvent(result, team))}
-          className="mt-4 w-full rounded-field border border-primary/40 bg-primary/10 px-4 py-3 text-sm font-semibold text-primary-deep transition hover:bg-primary/20"
-        >
-          Agregar evento de anotación
-        </button>
-      </div>
-    </div>
+      ) : null}
+      <ol>
+        {events.map((event, index) => {
+          const highlighted = highlightAll || suspiciousIndexes.has(index);
+          const startsPeriod = index > 0 && event.period !== events[index - 1].period;
+          const row = `Anotación ${index + 1}`;
+          return (
+            // Index key for the same reason as the roster rows.
+            <li key={index} className={cn(EVENT_GRID, "items-center py-1", startsPeriod && "mt-1 border-t-2 border-ink/50 pt-2", highlighted && "rounded-field bg-warning-soft")}>
+              <span className="text-center text-sm text-muted tabular-nums">{index + 1}</span>
+              <TextField
+                label={`${row}, dorsal`}
+                labelClassName="sr-only"
+                inputMode="numeric"
+                inputClassName="font-score px-2 text-center text-lg sm:text-lg"
+                value={event.player_number == null ? "" : String(event.player_number)}
+                highlighted={highlighted}
+                onChange={(value) => onChange(setProgressiveEventField(result, team, index, "player_number", value))}
+              />
+              <NumberField
+                label={`${row}, marcador`}
+                labelClassName="sr-only"
+                value={event.running_score ?? null}
+                highlighted={highlighted}
+                onChange={(value) => onChange(setProgressiveEventField(result, team, index, "running_score", value))}
+              />
+              <NumberField label={`${row}, puntos`} labelClassName="sr-only" value={event.points ?? null} onChange={(value) => onChange(setProgressiveEventField(result, team, index, "points", value))} />
+              <NumberField label={`${row}, cuarto`} labelClassName="sr-only" value={event.period ?? null} onChange={(value) => onChange(setProgressiveEventField(result, team, index, "period", value))} />
+              <Button variant="ghost" size="icon" aria-label={`Eliminar anotación ${index + 1}`} className="hover:bg-danger-soft hover:text-danger" onClick={() => removeEvent(index)}>
+                <Trash2 aria-hidden="true" />
+              </Button>
+            </li>
+          );
+        })}
+      </ol>
+      <Button variant="secondary" className="mt-4 w-full" onClick={() => onChange(addProgressiveEvent(result, team))}>
+        <Plus aria-hidden="true" />
+        Agregar anotación
+      </Button>
+    </FieldGroup>
   );
+
+  function removeEvent(index: number) {
+    const removed = events[index];
+    onChange(removeProgressiveEvent(result, team, index));
+    toast.success(`Anotación ${index + 1} eliminada.`, {
+      // Applied to the current sheet, so edits made in between are kept.
+      action: { label: "Deshacer", onClick: () => onChange((current) => insertProgressiveEvent(current, team, index, removed)) },
+    });
+  }
 }
 
 function HeaderSection({ result, issues, onChange }: SectionProps) {
   const header = result.header || {};
+  const field = (key: "league" | "tournament" | "date" | "time" | "first_judge" | "second_judge", label: string) => (
+    <TextField label={label} value={header[key] || ""} highlighted={sectionHasFieldIssue(issues, `header.${key}`)} onChange={(value) => onChange(setHeaderField(result, key, value))} />
+  );
   return (
-    <div className="space-y-5">
-      <SectionIssues issues={issues} />
-      <div className="grid gap-3">
-        <TextField label="Liga" value={header.league || ""} highlighted={sectionHasFieldIssue(issues, "header.league")} onChange={(value) => onChange(setHeaderField(result, "league", value))} />
-        <TextField label="Torneo" value={header.tournament || ""} highlighted={sectionHasFieldIssue(issues, "header.tournament")} onChange={(value) => onChange(setHeaderField(result, "tournament", value))} />
-        <div className="grid grid-cols-2 gap-3">
-          <TextField label="Fecha" value={header.date || ""} highlighted={sectionHasFieldIssue(issues, "header.date")} onChange={(value) => onChange(setHeaderField(result, "date", value))} />
-          <TextField label="Hora" value={header.time || ""} highlighted={sectionHasFieldIssue(issues, "header.time")} onChange={(value) => onChange(setHeaderField(result, "time", value))} />
-        </div>
-        <TextField label="Árbitro 1" value={header.first_judge || ""} onChange={(value) => onChange(setHeaderField(result, "first_judge", value))} />
-        <TextField label="Árbitro 2" value={header.second_judge || ""} onChange={(value) => onChange(setHeaderField(result, "second_judge", value))} />
-      </div>
+    <div className="grid gap-4 sm:grid-cols-2">
+      {field("league", "Liga")}
+      {field("tournament", "Torneo")}
+      {field("date", "Fecha")}
+      {field("time", "Hora")}
+      {field("first_judge", "Árbitro 1")}
+      {field("second_judge", "Árbitro 2")}
     </div>
   );
 }
@@ -356,7 +410,7 @@ function HeaderSection({ result, issues, onChange }: SectionProps) {
 type SectionProps = {
   result: OcrResult;
   issues: ReconcileIssue[];
-  onChange: (next: OcrResult) => void;
+  onChange: (next: OcrResult | ((current: OcrResult) => OcrResult)) => void;
 };
 
 function collectSuspiciousProgressiveIndices(issues: ReconcileIssue[]): Set<number> {
@@ -381,83 +435,67 @@ function collectSuspiciousProgressiveIndices(issues: ReconcileIssue[]): Set<numb
   return suspiciousIndexes;
 }
 
-function matchWinner(result: OcrResult, teamAName: string, teamBName: string): string {
+function matchWinner(result: OcrResult, teamAName: string, teamBName: string): TeamKey | "" {
   const winner = typeof result.footer?.winner === "string" ? result.footer.winner.trim().toLowerCase() : "";
   if (!winner) return "";
-  if (winner === teamAName.toLowerCase() || winner === "team_a" || winner === "a") return teamAName;
-  if (winner === teamBName.toLowerCase() || winner === "team_b" || winner === "b") return teamBName;
+  if (winner === teamAName.toLowerCase() || winner === "team_a" || winner === "a") return "team_a";
+  if (winner === teamBName.toLowerCase() || winner === "team_b" || winner === "b") return "team_b";
   return "";
 }
 
-function GameFlowCard({
-  result,
-  teamAName,
-  teamBName,
-}: {
-  result: OcrResult;
-  teamAName: string;
-  teamBName: string;
-}) {
+function GameFlow({ result, teamAName, teamBName }: { result: OcrResult; teamAName: string; teamBName: string }) {
   const flow = buildGameFlowSummary(result);
   const hasAnyScore = flow.quarters.some((q) => q.teamAPoints !== null || q.teamBPoints !== null);
   if (!hasAnyScore) return null;
 
   return (
-    <div className="rounded-card border border-border bg-elevated p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="text-sm font-semibold text-ink">Desarrollo del partido</p>
-          <p className="mt-0.5 text-xs text-muted">Parciales, acumulado al cierre de cada cuarto y líderes anotadores.</p>
-        </div>
-        {flow.leadChanges > 0 ? (
-          <span className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-primary-deep">
+    <FieldGroup
+      title="Desarrollo del partido"
+      description="Se calcula con los cuartos y el progresivo."
+      aside={
+        flow.leadChanges > 0 ? (
+          <Badge>
             {flow.leadChanges} {flow.leadChanges === 1 ? "cambio de líder" : "cambios de líder"}
-          </span>
-        ) : null}
-      </div>
-
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          </Badge>
+        ) : null
+      }
+    >
+      <ul className="divide-y divide-border border-y border-border text-sm">
         {flow.quarters.map((q) => (
-          <div key={q.key} className="rounded-card border border-border bg-surface p-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-primary-deep">{q.label}</span>
-              <span className="text-xs font-semibold text-ink">
-                {q.teamAPoints ?? "—"} - {q.teamBPoints ?? "—"}
-                {q.teamACumulative !== null && q.teamBCumulative !== null ? (
-                  <span className="ml-1.5 font-normal text-muted">({q.teamACumulative}-{q.teamBCumulative})</span>
-                ) : null}
-              </span>
+          <li key={q.key} className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] gap-x-3 py-2.5">
+            <QuarterLabel quarter={q.key} className="text-base">
+              {QUARTERS.find((quarter) => quarter.key === q.key)?.label ?? q.label}
+            </QuarterLabel>
+            <div className="min-w-0 space-y-0.5 text-muted">
+              {q.leaderA.length > 0 ? (
+                <p>
+                  <span className="font-medium text-ink">{teamAName}</span> {formatLeaders(q.leaderA)}
+                </p>
+              ) : null}
+              {q.leaderB.length > 0 ? (
+                <p>
+                  <span className="font-medium text-ink">{teamBName}</span> {formatLeaders(q.leaderB)}
+                </p>
+              ) : null}
             </div>
-            {q.leaderA.length > 0 || q.leaderB.length > 0 ? (
-              <div className="mt-2 space-y-1 text-[0.7rem] text-muted">
-                {q.leaderA.length > 0 ? (
-                  <p className="truncate">
-                    <span className="font-semibold text-ink">{teamAName}:</span> {formatLeaders(q.leaderA)}
-                  </p>
-                ) : null}
-                {q.leaderB.length > 0 ? (
-                  <p className="truncate">
-                    <span className="font-semibold text-ink">{teamBName}:</span> {formatLeaders(q.leaderB)}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
+            <div className="text-right">
+              <p className="font-score text-base text-ink">
+                {q.teamAPoints ?? "–"}-{q.teamBPoints ?? "–"}
+              </p>
+              {q.teamACumulative !== null && q.teamBCumulative !== null ? (
+                <p className="text-muted tabular-nums">
+                  {q.teamACumulative}-{q.teamBCumulative}
+                </p>
+              ) : null}
+            </div>
+          </li>
         ))}
-      </div>
-    </div>
+      </ul>
+    </FieldGroup>
   );
 }
 
-function TeamQuarterBreakdownCard({
-  result,
-  team,
-  teamLabel,
-}: {
-  result: OcrResult;
-  team: TeamKey;
-  teamLabel: string;
-}) {
+function TeamQuarterBreakdown({ result, team }: { result: OcrResult; team: TeamKey }) {
   const players = result[team]?.players || [];
   if (players.length === 0) return null;
 
@@ -466,64 +504,50 @@ function TeamQuarterBreakdownCard({
     playersByIndex.some((pbq) => (pbq?.extra.points || 0) > 0) ||
     Boolean(summary.quarter_leaders?.extra?.leaders.length);
   const columns = showExtra ? QUARTERS : QUARTERS.filter((q) => q.key !== "extra");
-  const statusChip = summaryBadge(summary);
+  const badge = summaryBadge(summary);
   const unassignedReasons = formatUnassignedReasons(summary);
 
   return (
-    <div className="rounded-card border border-border bg-elevated p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="text-sm font-semibold text-ink">Puntos por cuarto · {teamLabel}</p>
-          <p className="mt-0.5 text-xs text-muted">
-            Derivado automáticamente de los eventos del marcador progresivo y los cuartos del cierre.
-          </p>
-        </div>
-        <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${statusChip.className}`}>
-          {statusChip.label}
-        </span>
-      </div>
-
+    <FieldGroup title="Puntos por cuarto" description="Se calcula con el progresivo. “Tabla” es la suma de 1P, 2P y 3P." aside={<Badge tone={badge.tone}>{badge.label}</Badge>}>
       {summary.status === "unavailable" ? (
-        <p className="mt-3 rounded-card bg-surface p-3 text-xs text-muted">
+        <Alert>
           {summary.quarters_complete
-            ? "Faltan eventos en el marcador progresivo para atribuir puntos por cuarto."
-            : "Completa los 4 cuartos de este equipo en Marcador y cierre para calcular el desglose por cuarto."}
-        </p>
+            ? "Faltan anotaciones en el progresivo para repartir los puntos por cuarto."
+            : "Completa los cuatro cuartos de este equipo en “Marcador y cierre” para ver el reparto."}
+        </Alert>
       ) : (
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[26rem] text-left text-xs">
+        <div className="relative overflow-x-auto">
+          <table className="w-full min-w-[27rem] text-right text-sm tabular-nums">
             <thead>
-              <tr className="border-b border-border text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-faint">
-                <th className="py-2 pr-2">#</th>
-                <th className="py-2 pr-3">Jugador</th>
+              <tr className="border-b border-border text-muted">
+                <th className="w-10 py-2 pr-2 text-center font-medium">#</th>
+                <th className="py-2 pr-3 text-left font-medium">Jugador</th>
                 {columns.map((q) => (
-                  <th key={q.key} className="px-2 py-2 text-right">
-                    {q.label}
+                  <th key={q.key} className="w-10 px-2 py-2">
+                    <QuarterLabel quarter={q.key}>{q.label}</QuarterLabel>
                   </th>
                 ))}
-                <th className="px-2 py-2 text-right">Prog.</th>
-                <th className="py-2 pl-2 text-right">Tabla</th>
+                <th className="w-14 px-2 py-2 font-medium">Total</th>
+                <th className="w-14 px-2 py-2 font-medium">Tabla</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/60">
+            <tbody className="divide-y divide-border">
               {players.map((player, idx) => {
                 const pbq = playersByIndex[idx];
                 const progTotal = pbq ? sumPlayerQuarterPoints(pbq) : null;
                 const tableTotal = playerTablePointsTotal(player);
                 const mismatch = progTotal !== null && progTotal !== tableTotal;
                 return (
-                  <tr key={`${player.number ?? "p"}-${idx}`} className={mismatch ? "bg-warning-soft/30" : ""}>
-                    <td className="py-2 pr-2 font-semibold text-ink">{player.number ?? "—"}</td>
-                    <td className="max-w-[10rem] truncate py-2 pr-3 text-muted">{player.name || "Sin nombre"}</td>
+                  <tr key={idx} className={cn(mismatch && "bg-warning-soft")}>
+                    <td className="font-score py-2 pr-2 text-center text-base text-ink">{player.number ?? "–"}</td>
+                    <td className="max-w-40 truncate py-2 pr-3 text-left text-ink">{player.name || "Sin nombre"}</td>
                     {columns.map((q) => (
-                      <td key={q.key} className="px-2 py-2 text-right tabular-nums text-ink">
-                        {pbq ? pbq[q.key].points : "—"}
+                      <td key={q.key} className="px-2 py-2 text-muted">
+                        {pbq ? pbq[q.key].points : "–"}
                       </td>
                     ))}
-                    <td className={`px-2 py-2 text-right font-semibold tabular-nums ${mismatch ? "text-warning" : "text-ink"}`}>
-                      {progTotal ?? "—"}
-                    </td>
-                    <td className="py-2 pl-2 text-right tabular-nums text-muted">{tableTotal}</td>
+                    <td className={cn("px-2 py-2 font-semibold", mismatch ? "text-warning" : "text-ink")}>{progTotal ?? "–"}</td>
+                    <td className={cn("px-2 py-2", mismatch ? "font-semibold text-warning" : "text-muted")}>{tableTotal}</td>
                   </tr>
                 );
               })}
@@ -533,13 +557,12 @@ function TeamQuarterBreakdownCard({
       )}
 
       {unassignedReasons.length > 0 ? (
-        <div className="mt-3 rounded-card bg-warning-soft px-3 py-2 text-xs text-warning">
-          {summary.unassigned_points > 0 ? `${summary.unassigned_points} pts sin asignar (` : "Observaciones ("}
-          {unassignedReasons.join(" · ")}
-          {summary.unassigned_points > 0 ? ")" : ")"}
-        </div>
+        <Alert tone="warning" className="mt-3">
+          {summary.unassigned_points > 0 ? `${summary.unassigned_points} puntos sin asignar: ` : "Observaciones: "}
+          {unassignedReasons.join(", ")}.
+        </Alert>
       ) : null}
-    </div>
+    </FieldGroup>
   );
 }
 
@@ -549,14 +572,10 @@ function formatLeaders(leaders: QuarterLeader[]): string {
     .join(", ");
 }
 
-function summaryBadge(summary: QuarterScoringSummary): { label: string; className: string } {
-  if (summary.status === "complete") {
-    return { label: "Completo", className: "bg-success-soft text-success" };
-  }
-  if (summary.status === "partial") {
-    return { label: "Parcial", className: "bg-warning-soft text-warning" };
-  }
-  return { label: "No disponible", className: "bg-surface text-muted" };
+function summaryBadge(summary: QuarterScoringSummary): { label: string; tone: BadgeTone } {
+  if (summary.status === "complete") return { label: "Completo", tone: "success" };
+  if (summary.status === "partial") return { label: "Parcial", tone: "warning" };
+  return { label: "No disponible", tone: "neutral" };
 }
 
 function formatUnassignedReasons(summary: QuarterScoringSummary): string[] {

@@ -1,247 +1,154 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { Search, UserRound } from "lucide-react";
 
-import { CheckIcon, RunStatusBadge, UploadIcon, formatFileSize } from "@/components/ocr-capture-ui";
+import { CapturePanel } from "@/components/capture/capture-panel";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Input } from "@/components/ui/input";
+import { PanelSkeleton } from "@/components/ui/skeleton";
+import { Jersey } from "@/components/ui/stats";
+import { cn } from "@/lib/cn";
 import { useOcrRunCapture } from "@/lib/use-ocr-run-capture";
 
 import { createSavedGame, extractPlayers, formatFinalScore, formatGameTitle } from "./result-utils";
 import { readSavedGames, writeSavedGames } from "./storage";
 import type { OcrResult } from "./types";
-import { GameDetailCard, Panel } from "./ui";
+import { GameDetail } from "./ui";
 
 export function CaptureClient() {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
+  const [savedPlayerId, setSavedPlayerId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
 
-  const {
-    isBooting,
-    selectedFile,
-    run,
-    result,
-    status,
-    isProcessing,
-    isUploading,
-    isLoadingResult,
-    error,
-    pollStopped,
-    onFileChange,
-    retryPolling,
-    startOcr,
-    loadResult,
-  } = useOcrRunCapture<OcrResult>({
-    onResultLoaded: ({ silent }) => {
+  const capture = useOcrRunCapture<OcrResult>({
+    onResultLoaded: () => {
       setSelectedPlayerId(null);
-      if (!silent) {
-        toast.success("OCR result loaded. Pick yourself from the roster to see your game.");
-      }
+      setSavedPlayerId(null);
+      setQuery("");
     },
   });
+  const { isBooting, result, run, startOcr } = capture;
 
   const players = useMemo(() => extractPlayers(result), [result]);
-  const selectedPlayer = players.find((player) => player.id === selectedPlayerId) || players[0] || null;
+  const visiblePlayers = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return needle ? players.filter((player) => player.name.toLowerCase().includes(needle) || player.number === needle) : players;
+  }, [players, query]);
+  const selectedPlayer = players.find((player) => player.id === selectedPlayerId) || null;
   const pendingGame = useMemo(
     () => (result && run?.run_id && selectedPlayer ? createSavedGame(result, run.run_id, selectedPlayer) : null),
     [result, run?.run_id, selectedPlayer],
   );
 
-  async function handleStartOcr() {
-    setSelectedPlayerId(null);
-    await startOcr();
-  }
-
   function saveSelectedGame() {
     if (!pendingGame) return;
-
     const current = readSavedGames();
     const next = [
       pendingGame,
       ...current.filter((game) => game.runId !== pendingGame.runId || game.player.id !== pendingGame.player.id),
     ].slice(0, 30);
     writeSavedGames(next);
-    toast.success("Game saved. Review it in Progress and History.");
+    setSavedPlayerId(pendingGame.player.id);
   }
 
-  if (isBooting) {
-    return <Panel className="p-8 text-muted">Loading demo...</Panel>;
-  }
+  if (isBooting) return <PanelSkeleton label="Loading capture" />;
 
   return (
-    <div className="grid gap-6 sm:gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-      <Panel className="h-fit p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-deep sm:text-sm">Capture</p>
-            <h2 className="mt-2 text-xl font-semibold text-ink sm:text-2xl">Run OCR on a scoresheet</h2>
-          </div>
-          <RunStatusBadge status={status} idleLabel="Ready" />
-        </div>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <CapturePanel
+        capture={capture}
+        title="Scoresheet"
+        description="One clear photo of the full sheet is enough."
+        onStart={() => void startOcr()}
+      />
 
-        <div className="mt-5 sm:mt-6">
-          <Stepper
-            steps={[
-              { label: "Choose a photo", state: stepState(Boolean(selectedFile), !selectedFile) },
-              {
-                label: isProcessing ? "Reading the sheet..." : "Run the OCR",
-                state: stepState(Boolean(result), Boolean(selectedFile) && !result),
-              },
-              { label: "Pick yourself & save", state: stepState(false, Boolean(result)) },
-            ]}
-          />
-        </div>
-
-        <button
-          type="button"
-          className="mt-5 flex w-full flex-col items-center justify-center rounded-card border border-dashed border-border bg-elevated px-5 py-8 text-center transition hover:border-primary hover:bg-primary/5 sm:py-10"
-          onClick={() => fileInputRef.current?.click()}
-        >
-          <span className="grid size-12 place-items-center rounded-full bg-primary/15 text-primary-deep">
-            <UploadIcon className="size-5" />
-          </span>
-          {selectedFile ? (
-            <>
-              <span className="mt-4 max-w-full truncate px-2 text-sm font-semibold text-ink">{selectedFile.name}</span>
-              <span className="mt-1 text-xs text-muted">{formatFileSize(selectedFile.size)} · Tap to change the photo</span>
-            </>
-          ) : (
-            <>
-              <span className="mt-4 text-sm font-semibold text-ink sm:text-base">Choose a scoresheet photo</span>
-              <span className="mt-1 text-xs text-muted sm:text-sm">JPG, PNG, or WEBP. The API upload limit still applies.</span>
-            </>
-          )}
-        </button>
-        <input
-          ref={fileInputRef}
-          className="sr-only"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={(event) => onFileChange(event.target.files?.[0] || null)}
-        />
-
-        <button
-          type="button"
-          disabled={!selectedFile || isUploading || isProcessing}
-          onClick={handleStartOcr}
-          className="mt-4 w-full rounded-field bg-primary px-5 py-3 text-sm font-semibold text-primary-contrast transition hover:bg-primary/85 disabled:opacity-60"
-        >
-          {isUploading ? "Uploading..." : isProcessing ? "Processing..." : "Start OCR analysis"}
-        </button>
-
-        {pollStopped ? (
-          <button
-            type="button"
-            onClick={retryPolling}
-            className="mt-3 w-full rounded-field border border-warning/40 bg-warning-soft px-5 py-3 text-sm font-semibold text-warning transition hover:opacity-90"
-          >
-            Retry status check
-          </button>
-        ) : null}
-
-        {run?.status === "completed" && !result ? (
-          <button
-            type="button"
-            disabled={isLoadingResult}
-            onClick={() => loadResult()}
-            className="mt-3 w-full rounded-field border border-primary/40 bg-primary/10 px-5 py-3 text-sm font-semibold text-primary-deep transition hover:bg-primary/20 disabled:opacity-60"
-          >
-            {isLoadingResult ? "Loading result..." : "Load completed OCR result"}
-          </button>
-        ) : null}
-
-        {error ? <div className="mt-4 rounded-card bg-danger-soft p-4 text-sm text-danger">{error}</div> : null}
-
-        {run?.run_id ? <p className="mt-4 truncate text-xs text-faint">Run ID: {run.run_id}</p> : null}
-      </Panel>
-
-      <Panel className="p-5 sm:p-6">
-        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-deep sm:text-sm">Your game</p>
-            <h2 className="mt-2 text-xl font-semibold text-ink sm:text-2xl">{formatGameTitle(result)}</h2>
-            <p className="mt-2 text-sm text-muted">{formatFinalScore(result)}</p>
-          </div>
-          {result?.validation_warnings?.length ? (
-            <span className="self-start rounded-full bg-warning-soft px-3 py-1 text-xs font-semibold text-warning">
-              {result.validation_warnings.length} warnings
-            </span>
-          ) : null}
-        </div>
-
-        {players.length > 0 ? (
-          <div className="mt-5 grid gap-5 sm:mt-6 sm:gap-6 xl:grid-cols-[0.85fr_1.15fr]">
-            <div className="max-h-72 space-y-2 overflow-y-auto pr-1 xl:max-h-[34rem]">
-              {players.map((player) => (
-                <button
-                  key={player.id}
-                  type="button"
-                  onClick={() => setSelectedPlayerId(player.id)}
-                  className={`w-full rounded-card border p-3 text-left transition sm:p-4 ${selectedPlayer?.id === player.id ? "border-primary bg-primary/10" : "border-border bg-surface hover:border-faint"}`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-elevated font-heading text-sm font-bold text-ink">
-                      {player.number}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold text-ink">{player.name}</p>
-                      <p className="truncate text-xs text-muted">{player.teamName}</p>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-ink px-3 py-1 text-sm font-bold text-background">{player.totalPoints} pts</span>
-                  </div>
-                </button>
-              ))}
+      <Card className="p-5 sm:p-6">
+        {players.length === 0 ? (
+          <>
+            <CardHeader title="Your game" />
+            <div className="mt-5">
+              <EmptyState
+                icon={UserRound}
+                title={result ? "No players were found on this sheet" : "Your stats will show up here"}
+                description={result ? "Try another photo with the player lists in focus." : "After the sheet is read, pick your name to see your points and fouls."}
+              />
             </div>
+          </>
+        ) : (
+          <>
+            <CardHeader
+              title={formatGameTitle(result)}
+              description={`Final score ${formatFinalScore(result)}`}
+              action={
+                result?.validation_warnings?.length ? (
+                  <Badge tone="warning">
+                    {result.validation_warnings.length} {result.validation_warnings.length === 1 ? "reading to check" : "readings to check"}
+                  </Badge>
+                ) : null
+              }
+            />
+
+            <div className="relative mt-5">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint" aria-hidden="true" />
+              <Input value={query} onChange={(event) => setQuery(event.target.value)} type="search" placeholder="Find your name or number" aria-label="Find your name or number" className="pl-9" />
+            </div>
+            <ul className="mt-2 max-h-72 divide-y divide-border overflow-y-auto rounded-card border border-border">
+              {visiblePlayers.map((player) => {
+                const active = player.id === selectedPlayerId;
+                return (
+                  <li key={player.id}>
+                    <button
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSelectedPlayerId(player.id)}
+                      className={cn("flex w-full items-center gap-3 px-3 py-2 text-left transition-colors", active ? "bg-primary/10" : "hover:bg-elevated")}
+                    >
+                      <Jersey number={player.number} active={active} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-ink">{player.name}</span>
+                        <span className="block truncate text-sm text-muted">{player.teamName}</span>
+                      </span>
+                      <span className="text-sm text-muted">
+                        <span className="font-score text-lg text-ink">{player.totalPoints}</span> pts
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+              {visiblePlayers.length === 0 ? <li className="px-4 py-6 text-center text-sm text-muted">No player matches “{query}”.</li> : null}
+            </ul>
 
             {pendingGame ? (
-              <GameDetailCard
-                game={pendingGame}
-                footer={
-                  <button
-                    type="button"
-                    onClick={saveSelectedGame}
-                    className="w-full rounded-field bg-primary px-5 py-3 text-sm font-semibold text-primary-contrast transition hover:bg-primary/85"
-                  >
-                    Save game to my history
-                  </button>
-                }
-              />
-            ) : null}
-          </div>
-        ) : (
-          <div className="mt-6 rounded-card border border-dashed border-border p-8 text-center text-sm text-muted">
-            Run the OCR on a scoresheet and your roster will appear here. Pick yourself to see your points and fouls at a glance.
-          </div>
+              <div className="mt-6">
+                <GameDetail
+                  game={pendingGame}
+                  footer={
+                    savedPlayerId === pendingGame.player.id ? (
+                      <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-success-soft p-3.5">
+                        <p className="text-sm font-semibold text-success">Saved to your history.</p>
+                        <Link href="/test/player/progress" className={buttonVariants({ size: "sm", variant: "secondary" })}>
+                          See progress
+                        </Link>
+                      </div>
+                    ) : (
+                      <Button size="lg" className="w-full" onClick={saveSelectedGame}>
+                        Save game
+                      </Button>
+                    )
+                  }
+                />
+              </div>
+            ) : (
+              <p className="mt-4 text-sm text-muted">Pick your name to see your game.</p>
+            )}
+          </>
         )}
-      </Panel>
+      </Card>
     </div>
-  );
-}
-
-type StepState = "done" | "active" | "pending";
-
-function stepState(done: boolean, active: boolean): StepState {
-  return done ? "done" : active ? "active" : "pending";
-}
-
-function Stepper({ steps }: { steps: { label: string; state: StepState }[] }) {
-  return (
-    <ol className="space-y-2.5">
-      {steps.map((step, index) => (
-        <li key={step.label} className="flex items-center gap-3 text-sm">
-          <span
-            className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold transition ${
-              step.state === "done"
-                ? "bg-primary text-primary-contrast"
-                : step.state === "active"
-                  ? "bg-ink text-background"
-                  : "bg-elevated text-faint"
-            }`}
-          >
-            {step.state === "done" ? <CheckIcon /> : index + 1}
-          </span>
-          <span className={step.state === "pending" ? "text-faint" : "text-ink"}>{step.label}</span>
-        </li>
-      ))}
-    </ol>
   );
 }

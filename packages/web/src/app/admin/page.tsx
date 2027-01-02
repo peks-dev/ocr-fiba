@@ -1,19 +1,29 @@
+import type { Metadata } from "next";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/demo-header";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardHeader } from "@/components/ui/card";
+import { Field, Input } from "@/components/ui/input";
+import { LocalTime } from "@/components/ui/local-time";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { DEMOS, requireAdminAccount, type AssignedDemo } from "@/lib/auth/account";
 import { resolveAppOrigin } from "@/lib/auth/origin";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const demoLabels: Record<AssignedDemo, string> = {
-  referee: "Referee helper",
-  player: "Single player",
-  club: "Club analysis",
+export const metadata: Metadata = { title: "Access" };
+
+const demoInfo: Record<AssignedDemo, { label: string; description: string }> = {
+  referee: { label: "Referee", description: "Correct a scoresheet and send it to the league (in Spanish)." },
+  player: { label: "Player", description: "Save your own games and follow your averages." },
+  club: { label: "Club", description: "Build a roster and compare players across games." },
 };
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ error?: string; invited?: string }> }) {
-  const [{ account }, params] = await Promise.all([requireAdminAccount(), searchParams]);
+  const [, params] = await Promise.all([requireAdminAccount(), searchParams]);
   const admin = createAdminClient();
   const [{ data: invitations }, { data: accounts }] = await Promise.all([
     admin
@@ -29,88 +39,100 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   ]);
 
   return (
-    <div className="space-y-8">
-      <section className="rounded-panel border border-border bg-surface p-6 shadow-sm sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary-deep">Admin</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">Demo access control</h1>
-        <p className="mt-4 max-w-3xl text-sm leading-6 text-muted sm:text-base sm:leading-7">
-          Invite testers with Supabase native invitations and assign exactly one demo before they accept access.
-        </p>
-        <p className="mt-3 text-xs text-faint">Signed in as admin account {account.email}</p>
-      </section>
+    <div className="space-y-6 sm:space-y-8">
+      <PageHeader title="Access" description="Invite testers and choose the one demo each of them can open." />
 
-      {params.error ? <p className="rounded-field bg-danger-soft p-3 text-sm text-danger">{params.error}</p> : null}
-      {params.invited ? <p className="rounded-field bg-success-soft p-3 text-sm text-success">Invitation sent to {params.invited}.</p> : null}
+      {params.error ? <Alert tone="danger">{params.error}</Alert> : null}
+      {params.invited ? <Alert tone="success">Invitation sent to {params.invited}.</Alert> : null}
 
-      <section className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
-        <form action={inviteTester} className="rounded-panel border border-border bg-surface p-6 shadow-sm">
-          <h2 className="text-xl font-semibold text-ink">Invite tester</h2>
-          <p className="mt-2 text-sm leading-6 text-muted">Supabase sends the password setup email. The selected demo is stored in Auth metadata and product tables.</p>
-
-          <label className="mt-6 block text-sm font-medium text-ink">
-            Email
-            <input name="email" type="email" required placeholder="tester@example.com" className="mt-2 w-full rounded-field border border-border bg-surface px-4 py-3 text-ink outline-none transition placeholder:text-faint focus:border-primary focus:ring-4 focus:ring-primary/15" />
-          </label>
-
-          <label className="mt-4 block text-sm font-medium text-ink">
-            Assigned demo
-            <select name="assigned_demo" required defaultValue="player" className="mt-2 w-full rounded-field border border-border bg-surface px-4 py-3 text-ink outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15">
-              {DEMOS.map((demo) => (
-                <option key={demo} value={demo}>{demoLabels[demo]}</option>
-              ))}
-            </select>
-          </label>
-
-          <button type="submit" className="mt-6 w-full rounded-field bg-primary px-5 py-3 font-semibold text-primary-contrast transition hover:bg-primary/85">
-            Send Supabase invite
-          </button>
-        </form>
-
-        <div className="rounded-panel border border-border bg-surface p-6 shadow-sm">
-          <h2 className="text-xl font-semibold text-ink">Recent invitations</h2>
-          <div className="mt-5 space-y-3">
-            {(invitations || []).length === 0 ? <p className="text-sm text-muted">No invitations yet.</p> : null}
-            {(invitations || []).map((invitation) => (
-              <div key={invitation.id} className="rounded-card border border-border bg-elevated p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold text-ink">{invitation.email}</p>
-                  <span className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-muted">{invitation.status}</span>
-                </div>
-                <p className="mt-1 text-sm text-muted">{demoLabels[invitation.assigned_demo as AssignedDemo]} · {new Date(invitation.created_at).toLocaleString()}</p>
-                {invitation.error_message ? <p className="mt-2 text-xs text-danger">{invitation.error_message}</p> : null}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <Card className="p-5 sm:p-6">
+          <CardHeader title="Invite a tester" description="They get an email with a link to set their password." />
+          <form action={inviteTester} className="mt-5 space-y-5">
+            <Field label="Email">
+              <Input name="email" type="email" required autoComplete="off" placeholder="tester@example.com" />
+            </Field>
+            <fieldset>
+              <legend className="mb-1.5 text-sm font-medium text-ink">Demo</legend>
+              <div className="divide-y divide-border rounded-card border border-border">
+                {DEMOS.map((demo) => (
+                  <label key={demo} className="flex items-start gap-3 px-3.5 py-3 transition-colors first:rounded-t-card last:rounded-b-card hover:bg-elevated has-checked:bg-primary/8">
+                    <input type="radio" name="assigned_demo" value={demo} required defaultChecked={demo === "player"} className="mt-0.5 size-4 shrink-0 accent-primary" />
+                    <span>
+                      <span className="block text-sm font-semibold text-ink">{demoInfo[demo].label}</span>
+                      <span className="mt-0.5 block text-sm text-muted">{demoInfo[demo].description}</span>
+                    </span>
+                  </label>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
+            </fieldset>
+            <SubmitButton pendingLabel="Sending invitation" className="w-full">
+              Send invitation
+            </SubmitButton>
+          </form>
+        </Card>
 
-      <section className="rounded-panel border border-border bg-surface p-6 shadow-sm">
-        <h2 className="text-xl font-semibold text-ink">Recent accounts</h2>
-        <div className="mt-5 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="text-xs uppercase tracking-wide text-faint">
-              <tr>
-                <th className="border-b border-border py-3 pr-4">Email</th>
-                <th className="border-b border-border py-3 pr-4">Role</th>
-                <th className="border-b border-border py-3 pr-4">Demo</th>
-                <th className="border-b border-border py-3 pr-4">Accepted</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(accounts || []).map((item) => (
-                <tr key={item.id} className="border-b border-border/60">
-                  <td className="py-3 pr-4 text-ink">{item.email}</td>
-                  <td className="py-3 pr-4 text-muted">{item.role}</td>
-                  <td className="py-3 pr-4 text-muted">{item.assigned_demo || "—"}</td>
-                  <td className="py-3 pr-4 text-muted">{item.accepted_at ? new Date(item.accepted_at).toLocaleString() : "—"}</td>
-                </tr>
+        <Card className="p-5 sm:p-6">
+          <CardHeader title="Recent invitations" />
+          {!invitations?.length ? (
+            <p className="mt-4 text-sm text-muted">No invitations yet. The ones you send appear here with their status.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-border">
+              {invitations.map((invitation) => (
+                <li key={invitation.id} className="py-3.5 last:pb-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 truncate text-sm font-semibold text-ink">{invitation.email}</p>
+                    <InvitationBadge status={invitation.status} />
+                  </div>
+                  <p className="mt-0.5 text-sm text-muted">
+                    {demoInfo[invitation.assigned_demo as AssignedDemo]?.label ?? invitation.assigned_demo}, <LocalTime value={invitation.created_at} />
+                  </p>
+                  {invitation.error_message ? <p className="mt-1 text-sm text-danger">{invitation.error_message}</p> : null}
+                </li>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader title="Recent accounts" className="p-5 pb-3 sm:px-6 sm:pt-6" />
+        <table className="w-full table-fixed text-left text-sm">
+          <thead>
+            <tr className="border-y border-border text-muted">
+              <th className="px-5 py-2.5 font-medium sm:px-6">Email</th>
+              <th className="w-24 px-3 py-2.5 font-medium">Role</th>
+              <th className="hidden w-44 px-3 py-2.5 font-medium sm:table-cell">Demo</th>
+              <th className="hidden w-56 px-3 py-2.5 font-medium md:table-cell">Accepted</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {(accounts || []).map((item) => {
+              const demo = item.assigned_demo ? (demoInfo[item.assigned_demo as AssignedDemo]?.label ?? item.assigned_demo) : null;
+              return (
+                <tr key={item.id}>
+                  <td className="px-5 py-3 sm:px-6">
+                    <span className="block truncate font-medium text-ink">{item.email}</span>
+                    {demo ? <span className="block text-muted sm:hidden">{demo}</span> : null}
+                  </td>
+                  <td className="px-3 py-3 text-muted capitalize">{item.role}</td>
+                  <td className="hidden px-3 py-3 text-muted sm:table-cell">{demo ?? "All"}</td>
+                  <td className="hidden px-3 py-3 text-muted md:table-cell">{item.accepted_at ? <LocalTime value={item.accepted_at} /> : "Not yet"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </Card>
     </div>
   );
+}
+
+function InvitationBadge({ status }: { status: string }) {
+  if (status === "accepted") return <Badge tone="success">Accepted</Badge>;
+  if (status === "failed") return <Badge tone="danger">Failed</Badge>;
+  if (status === "invited") return <Badge tone="primary">Pending</Badge>;
+  return <Badge className="capitalize">{status}</Badge>;
 }
 
 async function inviteTester(formData: FormData) {
@@ -121,7 +143,7 @@ async function inviteTester(formData: FormData) {
   const assignedDemo = String(formData.get("assigned_demo") || "") as AssignedDemo;
 
   if (!email || !DEMOS.includes(assignedDemo)) {
-    return redirectWithMessage("Invalid email or demo.");
+    return redirectWithMessage("Enter a valid email and choose a demo.");
   }
 
   const requestHeaders = await headers();
@@ -149,7 +171,7 @@ async function inviteTester(formData: FormData) {
     if (invitation?.id) {
       await admin.from("admin_invitations").update({ status: "failed", error_message: error.message, updated_at: new Date().toISOString() }).eq("id", invitation.id);
     }
-    return redirectWithMessage("Could not send invitation. Check Supabase Auth settings or whether the user already exists.");
+    return redirectWithMessage("Could not send the invitation. Check whether this person already has an account, then review the Supabase Auth email settings.");
   }
 
   revalidatePath("/admin");

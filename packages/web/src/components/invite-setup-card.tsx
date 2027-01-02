@@ -1,9 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import Link from "next/link";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { toast } from "sonner";
 
+import { AuthHeading } from "@/components/auth-frame";
+import { Alert } from "@/components/ui/alert";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Field, PasswordInput } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { createClient } from "@/lib/supabase/client";
 
 type AssignedDemo = "referee" | "player" | "club";
@@ -20,9 +26,9 @@ type AccountPayload = {
 type InviteStatus = "checking" | "ready" | "error" | "complete";
 
 const demoLabels: Record<AssignedDemo, string> = {
-  player: "Single Player",
-  referee: "Arbitros Helper",
-  club: "Club Analysis",
+  player: "Player tracker",
+  referee: "Cierre de acta",
+  club: "Club analysis",
 };
 
 const demoHomePaths: Record<AssignedDemo, string> = {
@@ -137,7 +143,6 @@ export function InviteSetupCard() {
     if (updateError) {
       const message = updateError.message || "Could not set your password.";
       setError(message);
-      toast.error(message);
       setIsSubmitting(false);
       return;
     }
@@ -157,70 +162,56 @@ export function InviteSetupCard() {
   }
 
   return (
-    <div className="w-full max-w-md rounded-panel border border-border bg-surface p-6 shadow-xl shadow-ink/5 sm:p-8">
-      <div className="mb-7">
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-primary-deep">Invitation</p>
-        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Set your password</h1>
-        <p className="mt-3 text-sm leading-6 text-muted">
-          Accept your invite by choosing a password. After that, we will send you directly to your assigned demo.
-        </p>
-      </div>
+    <div>
+      <AuthHeading title="Set your password" description="Choose a password to accept the invitation. You will go straight to your demo." />
 
-      {status === "checking" ? <p className="rounded-field bg-elevated p-3 text-sm text-muted">Verifying invitation link...</p> : null}
+      {status === "checking" ? (
+        <div role="status" className="space-y-5">
+          <span className="sr-only">Checking your invitation link</span>
+          <Skeleton className="h-12" />
+          <Skeleton className="h-16" />
+          <Skeleton className="h-16" />
+        </div>
+      ) : null}
 
       {status === "error" ? (
         <div className="space-y-4">
-          <p className="rounded-field bg-danger-soft p-3 text-sm text-danger" role="alert">{error || "Could not verify the invitation link."}</p>
-          <a className="block rounded-field border border-border px-5 py-3 text-center text-sm font-semibold text-ink transition hover:bg-elevated" href="/login">
-            Back to login
-          </a>
+          <Alert tone="danger">{error || "Could not verify the invitation link."}</Alert>
+          <Link className={buttonVariants({ variant: "secondary", size: "lg", className: "w-full" })} href="/login">
+            Back to log in
+          </Link>
         </div>
       ) : null}
 
       {status === "ready" || status === "complete" ? (
-        <form className="space-y-4" onSubmit={handleSubmit}>
+        <form className="space-y-5" onSubmit={handleSubmit}>
           {account ? (
-            <p className="rounded-field bg-elevated p-3 text-sm text-muted">
-              Account: <span className="font-semibold text-ink">{account.email}</span>
-              {account.role === "tester" && account.assigned_demo ? <> · Demo: <span className="font-semibold text-ink">{demoLabels[account.assigned_demo]}</span></> : null}
-            </p>
+            <dl className="divide-y divide-border rounded-card border border-border text-sm">
+              <div className="flex justify-between gap-4 px-3.5 py-2.5">
+                <dt className="text-muted">Account</dt>
+                <dd className="truncate font-semibold text-ink">{account.email}</dd>
+              </div>
+              {account.role === "tester" && account.assigned_demo ? (
+                <div className="flex justify-between gap-4 px-3.5 py-2.5">
+                  <dt className="text-muted">Demo</dt>
+                  <dd className="font-semibold text-ink">{demoLabels[account.assigned_demo]}</dd>
+                </div>
+              ) : null}
+            </dl>
           ) : null}
 
-          <label className="block text-sm font-medium text-ink">
-            Password
-            <input
-              className="mt-2 w-full rounded-field border border-border bg-surface px-4 py-3 text-ink outline-none transition placeholder:text-faint focus:border-primary focus:ring-4 focus:ring-primary/15"
-              type="password"
-              autoComplete="new-password"
-              minLength={6}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-          </label>
+          <Field label="Password" hint="At least 6 characters.">
+            <PasswordInput autoComplete="new-password" minLength={6} value={password} onChange={(event) => setPassword(event.target.value)} required />
+          </Field>
+          <Field label="Repeat password">
+            <PasswordInput autoComplete="new-password" minLength={6} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
+          </Field>
 
-          <label className="block text-sm font-medium text-ink">
-            Confirm password
-            <input
-              className="mt-2 w-full rounded-field border border-border bg-surface px-4 py-3 text-ink outline-none transition placeholder:text-faint focus:border-primary focus:ring-4 focus:ring-primary/15"
-              type="password"
-              autoComplete="new-password"
-              minLength={6}
-              value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              required
-            />
-          </label>
+          {error ? <Alert tone="danger">{error}</Alert> : null}
 
-          {error ? <p className="rounded-field bg-danger-soft p-3 text-sm text-danger" role="alert">{error}</p> : null}
-
-          <button
-            className="w-full rounded-field bg-primary px-5 py-3 font-semibold text-primary-contrast transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
-            type="submit"
-            disabled={isSubmitting || status === "complete"}
-          >
-            {isSubmitting ? "Setting password..." : "Set password and continue"}
-          </button>
+          <Button type="submit" size="lg" className="w-full" loading={isSubmitting} disabled={status === "complete"}>
+            {isSubmitting ? "Setting password" : "Set password and continue"}
+          </Button>
         </form>
       ) : null}
     </div>

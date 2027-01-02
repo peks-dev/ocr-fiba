@@ -3,11 +3,14 @@ import test from "node:test";
 
 import { buildGameFlowSummary, resolveTeamQuarterBreakdown } from "../src/lib/quarter-breakdown";
 import { findBestRosterNameMatch, normalizePlayerName } from "../src/components/club-demo/name-match";
-import type { ClubPlayer } from "../src/components/club-demo/types";
+import { clubSummary } from "../src/components/club-demo/result-utils";
+import type { ClubGame, ClubPlayer } from "../src/components/club-demo/types";
 import { validateLeagueSubmissionPayload } from "../src/components/referee-demo/league-validation";
 import { DEFAULT_REFEREE_PLUGIN_IDS, REFEREE_PLUGINS } from "../src/components/referee-demo/plugins";
 import {
   applySuggestion,
+  insertProgressiveEvent,
+  removeProgressiveEvent,
   setPlayerFlag,
   setPlayerPoint,
   setProgressiveEventField,
@@ -224,4 +227,25 @@ test("name-match normalizes diacritics and matches roster names across accent/ti
   assert.equal(normalizePlayerName("José Peña"), "jose pena");
   const match = findBestRosterNameMatch("Jose Pena", roster);
   assert.equal(match?.player.id, "p1");
+});
+
+test("clubSummary reports a positive trend when recent games are better", () => {
+  const game = (id: string, points: number) =>
+    ({ id, runId: id, stats: [{ playerId: "p1", playerName: "Ana", number: "7", totalPoints: points, foulsCount: 0, threePoint: 0 }] }) as unknown as ClubGame;
+  // The store keeps the newest game first.
+  const [player] = clubSummary([game("newest", 20), game("middle", 12), game("oldest", 4)]);
+  assert.equal(player.trend, 12);
+  assert.equal(player.ppg, 12);
+});
+
+test("insertProgressiveEvent restores a removed event without losing later edits", () => {
+  const sheet = {
+    team_a: { players: [] },
+    progressive_score: { team_a: [{ player_number: 4, running_score: 2, points: 2, period: 1 }, { player_number: 5, running_score: 5, points: 3, period: 1 }] },
+  } as OcrResult;
+  const removed = sheet.progressive_score!.team_a![0];
+  const edited = setProgressiveEventField(removeProgressiveEvent(sheet, "team_a", 0), "team_a", 0, "player_number", "9");
+  const restored = insertProgressiveEvent(edited, "team_a", 0, removed).progressive_score!.team_a!;
+  assert.deepEqual(restored.map((event) => String(event.player_number)), ["4", "9"]);
+  assert.deepEqual(restored.map((event) => event.running_score), [2, 5]);
 });
