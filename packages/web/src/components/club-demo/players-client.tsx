@@ -1,12 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { ClipboardList, Users } from "lucide-react";
 
-import { ALL_QUARTERS, QUARTER_SHORT_EN, REGULATION_QUARTERS } from "../../lib/quarter-breakdown";
+import { PointsBars } from "@/components/charts/points-bars";
+import { QuarterLabel, QuarterPoints } from "@/components/charts/quarter-points";
+import { Card, CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Select } from "@/components/ui/select";
+import { PanelSkeleton } from "@/components/ui/skeleton";
+import { Jersey, Stat, StatRow } from "@/components/ui/stats";
+import { cn } from "@/lib/cn";
+import { QUARTER_SHORT_EN, REGULATION_QUARTERS } from "@/lib/quarter-breakdown";
+
 import { formatDateLabel, playerSeries } from "./result-utils";
 import { readClubStore } from "./storage";
 import type { ClubStore } from "./types";
-import { EmptyState, MiniStat, Panel } from "./ui";
 
 const DEFAULT_BASE_PATH = "/test/club";
 const INITIAL_STORE: ClubStore = { clubName: "My Club", roster: [], games: [] };
@@ -27,120 +36,156 @@ export function PlayersClient({ basePath = DEFAULT_BASE_PATH }: { basePath?: str
   const series = useMemo(() => (selectedPlayer ? playerSeries(store.games, selectedPlayer.id) : []), [selectedPlayer, store.games]);
   const totals = useMemo(() => computePlayerTotals(series), [series]);
 
-  if (isBooting) return <Panel className="p-6 text-muted">Loading players...</Panel>;
+  if (isBooting) return <PanelSkeleton label="Loading players" />;
 
-  if (store.roster.length === 0) {
+  if (!selectedPlayer) {
     return (
-      <Panel className="p-5 sm:p-8">
-        <EmptyState title="No roster players" description="Add players before opening individual progress profiles." ctaHref={`${basePath}/roster`} ctaLabel="Create roster" />
-      </Panel>
+      <EmptyState
+        icon={Users}
+        title="No players in the roster"
+        description="Capture a game to add them from the scoresheet, or add them by hand."
+        ctaHref={`${basePath}/capture`}
+        ctaLabel="Capture a game"
+      />
     );
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
-      <Panel className="h-fit p-5 sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-deep">Players</p>
-        <h2 className="mt-2 text-xl font-semibold text-ink sm:text-2xl">Individual progress</h2>
-        <div className="mt-5 max-h-[34rem] space-y-2 overflow-y-auto pr-1">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+      {/* A full list would push the profile below the fold on a phone. */}
+      <div className="lg:hidden">
+        <Select
+          aria-label="Player"
+          value={selectedPlayer.id}
+          onValueChange={setSelectedId}
+          placeholder="Choose a player"
+          options={store.roster.map((player) => ({ value: player.id, label: `#${player.number} ${player.name}`, hint: gamesLabel(playerSeries(store.games, player.id).length) }))}
+        />
+      </div>
+      <Card className="hidden overflow-hidden lg:block">
+        <ul aria-label="Players" className="max-h-[calc(100dvh-16rem)] divide-y divide-border overflow-y-auto">
           {store.roster.map((player) => {
-            const playerGames = playerSeries(store.games, player.id);
-            const active = selectedPlayer?.id === player.id;
+            const active = selectedPlayer.id === player.id;
             return (
-              <button key={player.id} type="button" onClick={() => setSelectedId(player.id)} className={`w-full rounded-card border p-4 text-left transition ${active ? "border-primary bg-primary/10" : "border-border bg-elevated hover:border-faint"}`}>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-ink">#{player.number} {player.name}</p>
-                    <p className="mt-1 text-xs text-muted">{player.position || "No role"}</p>
-                  </div>
-                  <span className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-muted">{playerGames.length} games</span>
-                </div>
-              </button>
+              <li key={player.id}>
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSelectedId(player.id)}
+                  className={cn("flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors", active ? "bg-primary/10" : "hover:bg-elevated")}
+                >
+                  <Jersey number={player.number || "–"} active={active} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-ink">{player.name}</span>
+                    <span className="block truncate text-sm text-muted">{[player.position, gamesLabel(playerSeries(store.games, player.id).length)].filter(Boolean).join(", ")}</span>
+                  </span>
+                </button>
+              </li>
             );
           })}
-        </div>
-      </Panel>
+        </ul>
+      </Card>
 
-      <Panel className="p-5 sm:p-6">
-        {selectedPlayer ? (
+      <div className="min-w-0 space-y-6">
+        <div className="flex items-center gap-4">
+          <Jersey number={selectedPlayer.number || "–"} className="h-14 min-w-14 text-3xl" />
+          <div className="min-w-0">
+            <h2 className="text-2xl leading-8 font-semibold tracking-tight [overflow-wrap:anywhere] text-ink">{selectedPlayer.name}</h2>
+            <p className="text-sm text-muted">{selectedPlayer.position || store.clubName}</p>
+          </div>
+        </div>
+
+        {series.length === 0 ? (
+          <EmptyState
+            icon={ClipboardList}
+            title="No games for this player yet"
+            description="Their profile fills in when a scoresheet with their name is imported."
+            ctaHref={`${basePath}/capture`}
+            ctaLabel="Capture a game"
+          />
+        ) : (
           <>
-            <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-deep">Player profile</p>
-                <h2 className="mt-2 text-2xl font-semibold text-ink">#{selectedPlayer.number} {selectedPlayer.name}</h2>
-                <p className="mt-1 text-sm text-muted">{selectedPlayer.position || store.clubName}</p>
-              </div>
+            <StatRow>
+              <Stat label="Games" value={series.length} />
+              <Stat label="Points per game" value={totals.ppg} />
+              <Stat label="Best game" value={totals.best} />
+              <Stat label="Fouls per game" value={totals.fpg} />
+            </StatRow>
+
+            <div className="grid gap-6 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+              <Card className="p-5 sm:p-6">
+                <CardHeader title="Points per game" />
+                <PointsBars
+                  games={series.map(({ game, stat }) => ({ id: game.id, points: stat.totalPoints, date: formatDateLabel(game.gameDate), opponent: game.opponent }))}
+                />
+              </Card>
+              {totals.quarterAverages ? (
+                <Card className="p-5 sm:p-6">
+                  <CardHeader title="Average by quarter" />
+                  <div className="mt-6">
+                    <QuarterPoints
+                      label="Average points by quarter"
+                      items={REGULATION_QUARTERS.map((key) => ({ key, label: QUARTER_SHORT_EN[key], value: totals.quarterAverages![key as "first" | "second" | "third" | "fourth"] }))}
+                    />
+                  </div>
+                </Card>
+              ) : null}
             </div>
 
-            {series.length === 0 ? (
-              <div className="mt-6">
-                <EmptyState title="No games for this player yet" description="Import a scoresheet where this jersey number appears to unlock the player profile." ctaHref={`${basePath}/capture`} ctaLabel="Capture game" />
-              </div>
-            ) : (
-              <div className="mt-5 space-y-6">
-                <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                  <MiniStat label="Games" value={series.length} />
-                  <MiniStat label="PPG" value={totals.ppg} />
-                  <MiniStat label="Best" value={totals.best} hint="points" />
-                  <MiniStat label="Fouls / game" value={totals.fpg} />
-                </div>
-
-                <div className="rounded-card border border-border bg-elevated p-4 sm:p-5">
-                  <p className="text-sm font-semibold text-ink">Points trend</p>
-                  <PointsChart values={series.map((item) => item.stat.totalPoints)} />
-                  <div className="mt-3 flex justify-between gap-2 text-xs text-muted">
-                    <span>{formatDateLabel(series[0]?.game.gameDate || "")}</span>
-                    <span>{formatDateLabel(series[series.length - 1]?.game.gameDate || "")}</span>
-                  </div>
-                </div>
-
-                {totals.quarterAverages ? (
-                  <div className="rounded-card border border-border bg-elevated p-4 sm:p-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-ink">Average scoring by quarter</p>
-                      <span className="text-xs text-muted">{totals.quarterAverages.gamesCount} games</span>
-                    </div>
-                    <div className="mt-3 grid grid-cols-4 gap-2">
-                      {REGULATION_QUARTERS.map((key) => (
-                        <MiniStat key={key} label={QUARTER_SHORT_EN[key]} value={totals.quarterAverages![key]} />
+            <Card>
+              <CardHeader title="Game log" className="p-5 pb-4 sm:px-6" />
+              <div className="relative overflow-x-auto">
+                <table className="w-full min-w-[34rem] text-right text-sm tabular-nums">
+                  <thead>
+                    <tr className="border-y border-border text-muted">
+                      <th className="py-2.5 pr-3 pl-5 text-left font-medium sm:pl-6">Opponent</th>
+                      <th className="px-2 font-medium">Pts</th>
+                      <th className="px-2 font-medium">1P</th>
+                      <th className="px-2 font-medium">2P</th>
+                      <th className="px-2 font-medium">3P</th>
+                      <th className="px-2 font-medium">Fouls</th>
+                      {REGULATION_QUARTERS.map((key, index) => (
+                        <th key={key} className={cn("px-2 font-medium", index === 3 && "pr-5 sm:pr-6")}>
+                          <QuarterLabel quarter={key}>{QUARTER_SHORT_EN[key]}</QuarterLabel>
+                        </th>
                       ))}
-                    </div>
-                  </div>
-                ) : null}
-
-                <div className="space-y-3">
-                  {series.slice().reverse().map(({ game, stat }) => (
-                    <div key={`${game.id}:${stat.number}`} className="rounded-card border border-border bg-elevated p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-ink">vs {game.opponent}</p>
-                          <p className="mt-1 text-xs text-muted">{game.tournament} · {formatDateLabel(game.gameDate)} · {game.finalScore}</p>
-                        </div>
-                        <span className="text-2xl font-black text-ink">{stat.totalPoints}</span>
-                      </div>
-                      <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted">
-                        <span className="rounded-full bg-surface px-3 py-1">1PT {stat.onePoint}</span>
-                        <span className="rounded-full bg-surface px-3 py-1">2PT {stat.twoPoint}</span>
-                        <span className="rounded-full bg-surface px-3 py-1">3PT {stat.threePoint}</span>
-                        <span className="rounded-full bg-surface px-3 py-1">Fouls {stat.foulsCount}</span>
-                        {stat.pointsByQuarter
-                          ? ((stat.pointsByQuarter.extra?.points || 0) > 0 ? ALL_QUARTERS : REGULATION_QUARTERS).map((key) => (
-                              <span key={key} className="rounded-full bg-primary/15 px-3 py-1 font-semibold text-primary-deep tabular-nums">
-                                {QUARTER_SHORT_EN[key]} {stat.pointsByQuarter![key].points}
-                              </span>
-                            ))
-                          : null}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border text-muted">
+                    {series
+                      .slice()
+                      .reverse()
+                      .map(({ game, stat }) => (
+                        <tr key={`${game.id}:${stat.number}`}>
+                          <td className="max-w-44 py-2.5 pr-3 pl-5 text-left sm:pl-6">
+                            <span className="block truncate font-semibold text-ink">{game.opponent}</span>
+                            <span className="block truncate">{formatDateLabel(game.gameDate)}</span>
+                          </td>
+                          <td className="font-score px-2 text-lg text-ink">{stat.totalPoints}</td>
+                          <td className="px-2">{stat.onePoint}</td>
+                          <td className="px-2">{stat.twoPoint}</td>
+                          <td className="px-2">{stat.threePoint}</td>
+                          <td className={cn("px-2", stat.foulsCount >= 5 && "font-semibold text-danger")}>{stat.foulsCount}</td>
+                          {REGULATION_QUARTERS.map((key, index) => (
+                            <td key={key} className={cn("px-2", index === 3 && "pr-5 sm:pr-6")}>
+                              {stat.pointsByQuarter ? stat.pointsByQuarter[key].points : "–"}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
               </div>
-            )}
+            </Card>
           </>
-        ) : null}
-      </Panel>
+        )}
+      </div>
     </div>
   );
+}
+
+function gamesLabel(count: number) {
+  return `${count} ${count === 1 ? "game" : "games"}`;
 }
 
 function computePlayerTotals(series: ReturnType<typeof playerSeries>) {
@@ -166,31 +211,6 @@ function computePlayerTotals(series: ReturnType<typeof playerSeries>) {
     best: Math.max(...points, 0),
     quarterAverages,
   };
-}
-
-function PointsChart({ values }: { values: number[] }) {
-  const max = Math.max(...values, 1);
-  const width = 320;
-  const height = 140;
-  const points = values.map((value, index) => {
-    const x = values.length === 1 ? width / 2 : (index / (values.length - 1)) * width;
-    const y = height - (value / max) * (height - 18) - 8;
-    return { x, y, value };
-  });
-  const path = points.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(" ");
-
-  return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="mt-4 h-44 w-full overflow-visible" role="img" aria-label="Points trend chart">
-      <path d="M 0 132 L 320 132" stroke="currentColor" className="text-border" strokeWidth="2" />
-      {points.length > 1 ? <path d={path} fill="none" stroke="var(--color-primary)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /> : null}
-      {points.map((point, index) => (
-        <g key={`${point.x}:${point.y}`}>
-          <circle cx={point.x} cy={point.y} r="5" fill="var(--color-primary)" />
-          <text x={point.x} y={Math.max(point.y - 10, 12)} textAnchor="middle" className="fill-ink text-[10px] font-bold">{values[index]}</text>
-        </g>
-      ))}
-    </svg>
-  );
 }
 
 function round(value: number) {

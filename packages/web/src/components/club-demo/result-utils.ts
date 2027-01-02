@@ -76,7 +76,8 @@ export function clubSummary(games: ClubGame[]) {
     ...item,
     ppg: round(item.points / Math.max(item.games, 1)),
     fpg: round(item.fouls / Math.max(item.games, 1)),
-    trend: computeTrend(item.series),
+    // `games` is stored newest first; the trend compares older to recent.
+    trend: computeTrend([...item.series].reverse()),
     regularity: computeRegularity(item.series),
   }));
 }
