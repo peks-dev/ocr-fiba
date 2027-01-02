@@ -1,8 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { ArrowDown, ArrowRight, ArrowUp, TrendingUp } from "lucide-react";
 
-import { ALL_QUARTERS, QUARTER_SHORT_EN, REGULATION_QUARTERS } from "../../lib/quarter-breakdown";
+import { PointsBars } from "@/components/charts/points-bars";
+import { QuarterPoints } from "@/components/charts/quarter-points";
+import { Card, CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Segmented } from "@/components/ui/segmented";
+import { PanelSkeleton } from "@/components/ui/skeleton";
+import { Stat, StatRow } from "@/components/ui/stats";
+import { cn } from "@/lib/cn";
+import { ALL_QUARTERS, QUARTER_SHORT_EN, REGULATION_QUARTERS } from "@/lib/quarter-breakdown";
+
 import { readSavedGames } from "./storage";
 import {
   computeSummary,
@@ -14,7 +24,6 @@ import {
   type TrendDelta,
 } from "./stats-utils";
 import type { SavedSinglePlayerGame } from "./types";
-import { EmptyState, Panel } from "./ui";
 
 const DEFAULT_BASE_PATH = "/test/player";
 
@@ -34,212 +43,129 @@ export function ProgressClient({ basePath = DEFAULT_BASE_PATH }: { basePath?: st
   const foulsTrend = useMemo(() => computeTrend(periodGames, (game) => game.player.foulsCount), [periodGames]);
   const chronologicalGames = useMemo(() => sortChronologically(periodGames), [periodGames]);
 
-  if (isBooting) {
-    return <Panel className="p-8 text-muted">Loading progress...</Panel>;
-  }
+  if (isBooting) return <PanelSkeleton label="Loading your progress" />;
 
   if (games.length === 0) {
     return (
-      <Panel className="p-5 sm:p-8">
-        <EmptyState
-          title="No games saved yet"
-          description="Capture a game from a FIBA scoresheet and save it to start measuring your averages and long-term progress."
-          ctaHref={`${basePath}/capture`}
-          ctaLabel="Capture your first game"
-        />
-      </Panel>
+      <EmptyState
+        icon={TrendingUp}
+        title="Save a game to see your averages"
+        description="Each scoresheet you save adds to your points, fouls and quarter-by-quarter trends."
+        ctaHref={`${basePath}/capture`}
+        ctaLabel="Capture a game"
+      />
     );
   }
 
   return (
-    <div className="space-y-6 sm:space-y-8">
-      <Panel className="p-5 sm:p-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-deep sm:text-sm">Progress</p>
-            <h2 className="mt-2 text-xl font-semibold text-ink sm:text-2xl">Your averages</h2>
-            <p className="mt-2 text-sm text-muted">
-              Based on {summary.games} saved {summary.games === 1 ? "game" : "games"} in this browser.
-            </p>
-          </div>
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-            {PERIOD_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setPeriod(option.value)}
-                className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${period === option.value ? "bg-ink text-background" : "border border-border text-muted hover:bg-elevated"}`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted">
+          {summary.games} {summary.games === 1 ? "game" : "games"} saved in this browser
+        </p>
+        <Segmented aria-label="Period" value={period} onValueChange={setPeriod} options={PERIOD_OPTIONS} className="w-full shrink-0 sm:w-auto" />
+      </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 xl:grid-cols-4">
-          <SummaryCard label="Points per game" value={summary.pointsPerGame} hint="Average points scored" />
-          <SummaryCard label="Fouls per game" value={summary.foulsPerGame} hint="Average fouls committed" />
-          <SummaryCard label="3PT per game" value={summary.threesPerGame} hint="Average threes made" />
-          <SummaryCard label="Record" value={`${summary.wins}-${summary.losses}`} hint="Wins-Losses (decided games)" />
-        </div>
-      </Panel>
+      <StatRow>
+        <Stat label="Points per game" value={summary.pointsPerGame} />
+        <Stat label="Fouls per game" value={summary.foulsPerGame} />
+        <Stat label="Threes per game" value={summary.threesPerGame} />
+        <Stat label="Wins and losses" value={`${summary.wins}-${summary.losses}`} />
+      </StatRow>
 
-      <div className="grid gap-6 sm:gap-8 lg:grid-cols-2">
-        <Panel className="p-5 sm:p-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-deep sm:text-sm">Game by game</p>
-          <h2 className="mt-2 text-xl font-semibold text-ink sm:text-2xl">Points per game</h2>
-          <PointsBars games={chronologicalGames} />
-          <p className="mt-3 text-xs text-muted">Oldest on the left, most recent on the right (by save order).</p>
-        </Panel>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <Card className="p-5 sm:p-6">
+          <CardHeader title="Points per game" description="In the order you saved them." />
+          <PointsBars
+            games={chronologicalGames.map((game) => ({ id: game.id, points: game.player.totalPoints, date: game.gameDate, opponent: game.opponent }))}
+          />
+        </Card>
 
-        <Panel className="p-5 sm:p-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-deep sm:text-sm">Trends</p>
-          <h2 className="mt-2 text-xl font-semibold text-ink sm:text-2xl">Are you improving?</h2>
+        <Card className="p-5 sm:p-6">
+          <CardHeader title="Are you improving?" description="Older half of the period against the recent half." />
+          <dl className="mt-3 divide-y divide-border">
+            <TrendRow title="Scoring" unit="points" trend={pointsTrend} />
+            <TrendRow title="Fouls" unit="fouls" trend={foulsTrend} positiveWhenLower />
+          </dl>
 
-          <div className="mt-5 space-y-3 sm:mt-6">
-            <TrendCard title="Scoring" unit="pts/game" trend={pointsTrend} />
-            <TrendCard title="Foul control" unit="fouls/game" trend={foulsTrend} positiveWhenLower />
-          </div>
-
-          {summary.pointsShare ? (
-            <div className="mt-6">
-              <p className="text-sm font-semibold text-ink">Where your points come from</p>
-              <div className="mt-3 flex h-4 overflow-hidden rounded-full bg-elevated">
-                <div className="bg-accent" style={{ width: `${summary.pointsShare.one}%` }} />
-                <div className="bg-primary" style={{ width: `${summary.pointsShare.two}%` }} />
-                <div className="bg-warning" style={{ width: `${summary.pointsShare.three}%` }} />
-              </div>
-              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted">
-                <LegendItem colorClass="bg-accent" label={`Free throws ${summary.pointsShare.one}%`} />
-                <LegendItem colorClass="bg-primary" label={`2-pointers ${summary.pointsShare.two}%`} />
-                <LegendItem colorClass="bg-warning" label={`3-pointers ${summary.pointsShare.three}%`} />
-              </div>
-            </div>
-          ) : null}
-        </Panel>
+          {summary.pointsShare ? <PointsShare share={summary.pointsShare} /> : null}
+        </Card>
       </div>
 
       {summary.quarterAverages ? (
-        <Panel className="p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-deep sm:text-sm">Quarter rhythm</p>
-              <h2 className="mt-2 text-xl font-semibold text-ink sm:text-2xl">Average points by quarter</h2>
-            </div>
-            <span className="rounded-full bg-elevated px-3 py-1 text-xs font-semibold text-muted">
-              {summary.quarterAverages.gamesWithQuarters} {summary.quarterAverages.gamesWithQuarters === 1 ? "game" : "games"} with quarter splits
-            </span>
+        <Card className="p-5 sm:p-6">
+          <CardHeader
+            title="Average points by quarter"
+            description={`From ${summary.quarterAverages.gamesWithQuarters} ${summary.quarterAverages.gamesWithQuarters === 1 ? "game" : "games"} with a readable running score.`}
+          />
+          <div className="mt-4 max-w-2xl">
+            <QuarterPoints
+              label="Average points by quarter"
+              items={(summary.quarterAverages.extra > 0 ? ALL_QUARTERS : REGULATION_QUARTERS).map((key) => ({
+                key,
+                label: QUARTER_SHORT_EN[key],
+                value: summary.quarterAverages![key],
+              }))}
+            />
           </div>
-          <QuarterAveragesBars averages={summary.quarterAverages} />
-        </Panel>
+        </Card>
       ) : null}
     </div>
   );
 }
 
-function SummaryCard({ label, value, hint }: { label: string; value: number | string; hint: string }) {
-  return (
-    <div className="rounded-card border border-border bg-elevated p-4 sm:p-5">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
-      <p className="mt-2 text-2xl font-black text-ink sm:text-3xl">{value}</p>
-      <p className="mt-1 text-xs text-faint">{hint}</p>
-    </div>
-  );
-}
-
-function TrendCard({
-  title,
-  unit,
-  trend,
-  positiveWhenLower = false,
-}: {
-  title: string;
-  unit: string;
-  trend: TrendDelta | null;
-  positiveWhenLower?: boolean;
-}) {
+function TrendRow({ title, unit, trend, positiveWhenLower = false }: { title: string; unit: string; trend: TrendDelta | null; positiveWhenLower?: boolean }) {
   if (!trend) {
     return (
-      <div className="rounded-card border border-dashed border-border p-4 text-sm text-muted">
-        <span className="font-semibold text-ink">{title}:</span> save at least 2 games in this period to unlock the trend.
+      <div className="py-3">
+        <dt className="text-sm font-semibold text-ink">{title}</dt>
+        <dd className="text-sm text-muted">Save one more game to compare.</dd>
       </div>
     );
   }
 
   const isFlat = trend.delta === 0;
   const isGood = positiveWhenLower ? trend.delta < 0 : trend.delta > 0;
-  const arrow = isFlat ? "→" : trend.delta > 0 ? "▲" : "▼";
-  const toneClass = isFlat ? "text-muted" : isGood ? "text-success" : "text-danger";
+  const Icon = isFlat ? ArrowRight : trend.delta > 0 ? ArrowUp : ArrowDown;
 
   return (
-    <div className="rounded-card border border-border bg-elevated p-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="font-semibold text-ink">{title}</p>
-        <span className={`text-sm font-bold ${toneClass}`}>
-          {arrow} {trend.delta > 0 ? "+" : ""}{trend.delta} {unit}
-        </span>
+    <div className="flex items-center justify-between gap-3 py-3">
+      <div>
+        <dt className="text-sm font-semibold text-ink">{title}</dt>
+        <dd className="text-sm text-muted">
+          {trend.previous} to {trend.recent} per game
+        </dd>
       </div>
-      <p className="mt-2 text-xs text-muted">
-        Earlier games avg {trend.previous} → recent games avg {trend.recent}.
-      </p>
+      <dd className={cn("flex items-center gap-1 text-sm font-semibold", isFlat ? "text-muted" : isGood ? "text-success" : "text-danger")}>
+        <Icon className="size-4" aria-hidden="true" />
+        {isFlat ? "No change" : `${Math.abs(trend.delta)} ${unit} ${trend.delta > 0 ? "more" : "fewer"}`}
+      </dd>
     </div>
   );
 }
 
-function PointsBars({ games }: { games: SavedSinglePlayerGame[] }) {
-  const maxPoints = Math.max(...games.map((game) => game.player.totalPoints), 1);
-
+// Shot value is ordered, so the three parts are steps of one hue.
+function PointsShare({ share }: { share: { one: number; two: number; three: number } }) {
+  const parts = [
+    { key: "one", label: "Free throws", value: share.one, className: "bg-pen-even/35" },
+    { key: "two", label: "Two-pointers", value: share.two, className: "bg-pen-even/65" },
+    { key: "three", label: "Three-pointers", value: share.three, className: "bg-pen-even" },
+  ];
   return (
-    <div className="mt-5 flex h-40 items-end gap-1.5 sm:mt-6 sm:h-48 sm:gap-2">
-      {games.map((game) => (
-        <div
-          key={game.id}
-          className="flex h-full flex-1 flex-col items-center justify-end gap-1"
-          title={`${game.gameDate} · vs ${game.opponent} · ${game.player.totalPoints} pts`}
-        >
-          <span className="text-xs font-semibold text-ink">{game.player.totalPoints}</span>
-          <div
-            className="w-full max-w-12 rounded-t-lg bg-primary/85"
-            style={{ height: `${Math.max((game.player.totalPoints / maxPoints) * 100, 3)}%` }}
-          />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function LegendItem({ colorClass, label }: { colorClass: string; label: string }) {
-  return (
-    <span className="flex items-center gap-2">
-      <span className={`size-2.5 rounded-full ${colorClass}`} />
-      {label}
-    </span>
-  );
-}
-
-function QuarterAveragesBars({
-  averages,
-}: {
-  averages: NonNullable<ReturnType<typeof computeSummary>["quarterAverages"]>;
-}) {
-  const keys = averages.extra > 0 ? ALL_QUARTERS : REGULATION_QUARTERS;
-  const maxAvg = Math.max(...keys.map((key) => averages[key]), 1);
-
-  return (
-    <div className="mt-5 space-y-3">
-      {keys.map((key) => {
-        const value = averages[key];
-        const widthPct = Math.max((value / maxAvg) * 100, value > 0 ? 6 : 0);
-        return (
-          <div key={key} className="grid grid-cols-[2.5rem_1fr_3.5rem] items-center gap-3 text-sm">
-            <span className="font-semibold text-ink">{QUARTER_SHORT_EN[key]}</span>
-            <div className="h-3 overflow-hidden rounded-full bg-elevated">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${widthPct}%` }} />
-            </div>
-            <span className="text-right font-semibold tabular-nums text-muted">{value} ppg</span>
+    <div className="mt-3 border-t border-border pt-5">
+      <h3 className="text-sm font-semibold text-ink">Where your points come from</h3>
+      <div className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-[4px]" aria-hidden="true">
+        {parts.map((part) => (part.value > 0 ? <div key={part.key} className={part.className} style={{ flexGrow: part.value, flexBasis: 0 }} /> : null))}
+      </div>
+      <dl className="mt-3 space-y-1.5 text-sm">
+        {parts.map((part) => (
+          <div key={part.key} className="flex items-center gap-2.5">
+            <span className={cn("size-2.5 rounded-[2px]", part.className)} aria-hidden="true" />
+            <dt className="text-muted">{part.label}</dt>
+            <dd className="font-score ml-auto text-base text-ink">{part.value}%</dd>
           </div>
-        );
-      })}
+        ))}
+      </dl>
     </div>
   );
 }

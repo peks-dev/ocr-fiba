@@ -1,10 +1,12 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:is(.dark *));
+
 /* ============================================================================
    DESIGN TOKENS
    ----------------------------------------------------------------------------
    To re-theme the whole app, swap ONLY the 5 palette colors below (and their
-   dark-mode values). Every component uses the semantic tokens derived from
+   .dark values). Every component uses the semantic tokens derived from
    them — never raw Tailwind colors.
 
    Palette slots:
@@ -18,51 +20,62 @@
    (adjust it together with primary, e.g. white for a dark primary).
 
    Typography: swap the next/font imports in src/app/layout.tsx — they feed
-   --font-display (headings) and --font-text (body) consumed below.
+   --font-text. Archivo is loaded with its width axis, so jersey numbers and
+   scores use the condensed cut (the "font-score" utility below).
    ========================================================================== */
 
 :root {
-  --palette-primary: #34d399;
-  --palette-primary-contrast: #022c22;
-  --palette-accent: #38bdf8;
-  --palette-ink: #0f172a;
+  color-scheme: light;
+
+  --palette-primary: #2646b8;
+  --palette-primary-contrast: #ffffff;
+  --palette-accent: #c23a22;
+  --palette-ink: #171c28;
   --palette-surface: #ffffff;
-  --palette-background: #f8fafc;
+  --palette-background: #f3f4f6;
+
+  /* Scorer's pens. FIBA scoresheets are filled in with alternating colors:
+     red for quarters 1 and 3, blue for quarters 2, 4 and overtime. Anything
+     that shows a quarter uses these two, so the UI reads like the paper. */
+  --pen-odd: #c8432f;
+  --pen-even: #2f4fc4;
 
   /* Status colors live outside the palette on purpose: errors stay red and
      warnings stay amber no matter the brand theme. */
-  --status-success: #047857;
-  --status-success-soft: #d1fae5;
-  --status-danger: #b91c1c;
-  --status-danger-soft: #fee2e2;
-  --status-warning: #b45309;
-  --status-warning-soft: #fef3c7;
+  --status-success: #11694a;
+  --status-success-soft: #e0f2e9;
+  --status-danger: #b3261e;
+  --status-danger-soft: #fdeae7;
+  --status-warning: #8a4b00;
+  --status-warning-soft: #fdf0d5;
 
-  /* Inverse panels (the dark hero/detail cards). They flip per mode so they
-     stay dark in both light and dark themes. */
-  --surface-inverse: #0f172a;
-  --on-inverse: #f8fafc;
+  /* Inverse panels (code blocks). They stay dark in both themes. */
+  --surface-inverse: #171c28;
+  --on-inverse: #eef0f5;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --palette-primary: #34d399;
-    --palette-primary-contrast: #022c22;
-    --palette-accent: #38bdf8;
-    --palette-ink: #e2e8f0;
-    --palette-surface: #0b1222;
-    --palette-background: #020617;
+.dark {
+  color-scheme: dark;
 
-    --status-success: #6ee7b7;
-    --status-success-soft: rgba(6, 78, 59, 0.45);
-    --status-danger: #fca5a5;
-    --status-danger-soft: rgba(127, 29, 29, 0.4);
-    --status-warning: #fcd34d;
-    --status-warning-soft: rgba(120, 53, 15, 0.45);
+  --palette-primary: #8fa6ff;
+  --palette-primary-contrast: #0d1433;
+  --palette-accent: #f08a74;
+  --palette-ink: #e8eaf0;
+  --palette-surface: #171b23;
+  --palette-background: #0f1218;
 
-    --surface-inverse: #0b1222;
-    --on-inverse: #e2e8f0;
-  }
+  --pen-odd: #e0684f;
+  --pen-even: #6f8bf5;
+
+  --status-success: #7ed6ae;
+  --status-success-soft: #14322a;
+  --status-danger: #ffb0a6;
+  --status-danger-soft: #431d1a;
+  --status-warning: #f5c977;
+  --status-warning-soft: #3a2a10;
+
+  --surface-inverse: #090b10;
+  --on-inverse: #e8eaf0;
 }
 
 @theme inline {
@@ -76,13 +89,16 @@
 
   /* Derived shades — recomputed automatically when the palette changes */
   --color-primary-deep: color-mix(in oklab, var(--palette-primary) 65%, var(--palette-ink));
-  --color-muted: color-mix(in oklab, var(--palette-ink) 64%, var(--palette-background));
-  --color-faint: color-mix(in oklab, var(--palette-ink) 42%, var(--palette-background));
+  --color-muted: color-mix(in oklab, var(--palette-ink) 74%, var(--palette-background));
+  --color-faint: color-mix(in oklab, var(--palette-ink) 60%, var(--palette-background));
   --color-border: color-mix(in oklab, var(--palette-ink) 13%, var(--palette-background));
   --color-elevated: color-mix(in oklab, var(--palette-ink) 4%, var(--palette-surface));
 
   --color-inverse: var(--surface-inverse);
   --color-inverse-foreground: var(--on-inverse);
+
+  --color-pen-odd: var(--pen-odd);
+  --color-pen-even: var(--pen-even);
 
   --color-success: var(--status-success);
   --color-success-soft: var(--status-success-soft);
@@ -92,56 +108,106 @@
   --color-warning-soft: var(--status-warning-soft);
 
   /* Typography */
-  --font-heading: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-text), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-text), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 
   /* Shape */
-  --radius-panel: 1.75rem;
-  --radius-card: 1.25rem;
-  --radius-field: 1rem;
+  --radius-panel: 0.75rem;
+  --radius-card: 0.5rem;
+  --radius-field: 0.375rem;
+
+  /* Motion */
+  --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-pop: pop 160ms var(--ease-snap);
+  --animate-fade: fade 160ms ease-out;
+  --animate-slide: slide-in 260ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-indeterminate: indeterminate 1.4s linear infinite;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+/* Jersey numbers, scores and stats: condensed, heavy, aligned digits. */
+@utility font-score {
+  font-family: var(--font-text), ui-sans-serif, system-ui, sans-serif;
+  font-stretch: 75%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 @layer base {
-  * {
-    box-sizing: border-box;
-  }
-
-  html {
+  html,
+  body {
     min-height: 100%;
   }
 
   body {
-    min-height: 100%;
-    background:
-      radial-gradient(circle at top left, color-mix(in oklab, var(--palette-primary) 16%, transparent), transparent 32rem),
-      radial-gradient(circle at top right, color-mix(in oklab, var(--palette-accent) 11%, transparent), transparent 28rem),
-      var(--palette-background);
+    background: var(--palette-background);
     color: var(--palette-ink);
     font-family: var(--font-body);
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1,
   h2,
   h3,
-  h4,
-  h5,
-  h6 {
-    font-family: var(--font-heading);
+  h4 {
+    text-wrap: balance;
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--palette-primary) 35%, transparent);
+    background: color-mix(in oklab, var(--palette-primary) 25%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--palette-primary);
+    outline-offset: 2px;
   }
 
   button:not(:disabled),
-  [role="button"]:not(:disabled),
-  a[href] {
+  summary,
+  label:has(input:not(:disabled)[type="radio"]) {
     cursor: pointer;
   }
 
   button:disabled {
     cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
   }
 }

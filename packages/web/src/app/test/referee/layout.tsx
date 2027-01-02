@@ -1,29 +1,26 @@
 import type { Metadata } from "next";
 
-import { DemoTabs } from "@/components/referee-demo/demo-tabs";
+import { DemoHeader } from "@/components/demo-header";
 import { requireDemoAccess } from "@/lib/auth/account";
 
 export const metadata: Metadata = {
-  title: "Arbitros Helper · FIBA OCR",
+  title: "Cierre de acta",
   description: "Cierra el acta del partido: extrae con OCR, cuadra los campos y envía datos estructurados a la liga.",
 };
+
+const tabs = [
+  { href: "/test/referee/capture", label: "Captura", step: 1 },
+  { href: "/test/referee/reconcile", label: "Corrige", step: 2 },
+  { href: "/test/referee/submit", label: "Envía", step: 3 },
+  { href: "/test/referee/league", label: "Liga", aside: true },
+];
 
 export default async function RefereeDemoLayout({ children }: { children: React.ReactNode }) {
   await requireDemoAccess("referee");
 
   return (
-    <div className="space-y-4 sm:space-y-8">
-      <section className="overflow-hidden rounded-panel border border-border bg-inverse text-inverse-foreground shadow-sm">
-        <div className="relative p-4 sm:p-8">
-          <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(circle at 85% 0%, color-mix(in oklab, var(--color-primary) 22%, transparent), transparent 24rem)" }} />
-          <div className="relative">
-            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.24em] text-primary sm:text-xs">Arbitros Helper · Demo</p>
-            <h1 className="mt-2 max-w-3xl text-2xl font-semibold tracking-tight sm:mt-3 sm:text-3xl md:text-4xl">Cierra el acta y envíala a la liga.</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-inverse-foreground/75 sm:mt-3">Sube la hoja, revisa solo las secciones problemáticas y manda los datos estructurados en minutos.</p>
-            <DemoTabs basePath="/test/referee" />
-          </div>
-        </div>
-      </section>
+    <div lang="es" className="space-y-5 sm:space-y-7">
+      <DemoHeader title="Cierre de acta" description="Fotografía la hoja, corrige solo lo que no cuadra y envía el partido a la liga." tabs={tabs} tabsLabel="Pasos del cierre de acta" />
       {children}
     </div>
   );

@@ -180,15 +180,18 @@ export function removeProgressiveEvent(result: OcrResult, team: TeamKey, index: 
   });
 }
 
-export function formatFinalScore(result: OcrResult): string {
-  const a = finalScore(result, "team_a");
-  const b = finalScore(result, "team_b");
-  if (a === null || b === null) return "Marcador pendiente";
-  return `${a} - ${b}`;
-}
-
-export function gameTitle(result: OcrResult): string {
-  return `${teamName(result, "team_a")} vs ${teamName(result, "team_b")}`;
+export function insertProgressiveEvent(result: OcrResult, team: TeamKey, index: number, event: ProgressiveEvent): OcrResult {
+  const progressive = result.progressive_score || {};
+  const events = progressive[team] || [];
+  const updated: OcrResult = {
+    ...result,
+    progressive_score: { ...progressive, [team]: [...events.slice(0, index), event, ...events.slice(index)] },
+  };
+  return recomputeResultQuarterScoring(updated, {
+    recomputePoints: true,
+    recomputePeriods: true,
+    teams: [team],
+  });
 }
 
 export function buildSubmissionPayload(result: OcrResult, runId: string): LeagueSubmissionPayload {

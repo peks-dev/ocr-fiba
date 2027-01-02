@@ -4,9 +4,9 @@ import type { SavedSinglePlayerGame } from "./types";
 export type GamesPeriod = "5" | "10" | "all";
 
 export const PERIOD_OPTIONS: { value: GamesPeriod; label: string }[] = [
-  { value: "5", label: "Last 5 games" },
-  { value: "10", label: "Last 10 games" },
-  { value: "all", label: "All games" },
+  { value: "5", label: "Last 5" },
+  { value: "10", label: "Last 10" },
+  { value: "all", label: "All" },
 ];
 
 export type PeriodSummary = {

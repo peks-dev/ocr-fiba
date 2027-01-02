@@ -1,98 +1,79 @@
-import Link from "next/link";
+"use client";
+
+import { useState } from "react";
+import { CircleCheck, TriangleAlert } from "lucide-react";
+
+import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Field, Input } from "@/components/ui/input";
+import { cn } from "@/lib/cn";
 
 import type { IssueSeverity } from "./types";
 
-export function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <section className={`rounded-panel border border-border bg-surface shadow-sm ${className}`}>{children}</section>;
+const SEVERITY: Record<IssueSeverity, { label: string; tone: BadgeTone }> = {
+  critical: { label: "Crítico", tone: "danger" },
+  high: { label: "Por cuadrar", tone: "danger" },
+  medium: { label: "Revisar", tone: "warning" },
+  low: { label: "Menor", tone: "neutral" },
+};
+
+export function SeverityBadge({ severity }: { severity: IssueSeverity }) {
+  // Engine warnings may carry a severity this list does not know yet.
+  const { label, tone } = SEVERITY[severity] ?? SEVERITY.low;
+  return <Badge tone={tone}>{label}</Badge>;
 }
 
-export function EmptyState({
-  title,
-  description,
-  ctaHref,
-  ctaLabel,
-}: {
-  title: string;
-  description: string;
-  ctaHref?: string;
-  ctaLabel?: string;
-}) {
+export function StatusLine({ status, blockingCount, className }: { status: "cuadrada" | "con_observaciones"; blockingCount: number; className?: string }) {
+  const settled = status === "cuadrada";
+  const Icon = settled ? CircleCheck : TriangleAlert;
   return (
-    <div className="rounded-card border border-dashed border-border p-8 text-center sm:p-10">
-      <p className="text-base font-semibold text-ink">{title}</p>
-      <p className="mx-auto mt-2 max-w-md text-sm text-muted">{description}</p>
-      {ctaHref && ctaLabel ? (
-        <Link
-          href={ctaHref}
-          className="mt-5 inline-block rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-contrast transition hover:bg-primary/85"
-        >
-          {ctaLabel}
-        </Link>
-      ) : null}
+    <p role="status" className={cn("flex items-center gap-2 text-sm font-semibold", settled ? "text-success" : "text-warning", className)}>
+      <Icon className="size-4.5 shrink-0" aria-hidden="true" />
+      {settled ? "Acta cuadrada, lista para enviar" : `${blockingCount} ${blockingCount === 1 ? "dato" : "datos"} por cuadrar`}
+    </p>
+  );
+}
+
+// Final score, laid out the way it is read aloud: home, score, away.
+export function Scoreboard({ teamA, teamB, scoreA, scoreB }: { teamA: string; teamB: string; scoreA: number | null; scoreB: number | null }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-5">
+      <h2 className="sr-only">
+        {teamA} contra {teamB}
+      </h2>
+      <p className="line-clamp-2 text-right text-base leading-5 font-semibold text-ink sm:text-xl sm:leading-6">{teamA}</p>
+      <p className="font-score flex items-center gap-2 text-4xl leading-none text-ink sm:gap-3 sm:text-5xl">
+        {scoreA ?? "–"}
+        <span className="text-2xl text-faint" aria-hidden="true">
+          :
+        </span>
+        {scoreB ?? "–"}
+      </p>
+      <p className="line-clamp-2 text-base leading-5 font-semibold text-ink sm:text-xl sm:leading-6">{teamB}</p>
     </div>
   );
 }
 
-export function SeverityChip({ severity }: { severity: IssueSeverity }) {
-  const styles: Record<IssueSeverity, string> = {
-    critical: "bg-danger-soft text-danger",
-    high: "bg-danger-soft text-danger",
-    medium: "bg-warning-soft text-warning",
-    low: "bg-elevated text-muted",
-  };
-  const label: Record<IssueSeverity, string> = {
-    critical: "Crítico",
-    high: "Por cuadrar",
-    medium: "Revisar",
-    low: "Menor",
-  };
-  return <span className={`rounded-full px-3 py-1 text-xs font-semibold ${styles[severity]}`}>{label[severity]}</span>;
-}
+type FieldProps = { label: string; className?: string; labelClassName?: string; highlighted?: boolean };
 
-export function StatusBanner({ status, blockingCount }: { status: "cuadrada" | "con_observaciones"; blockingCount: number }) {
-  if (status === "cuadrada") {
-    return (
-      <div className="flex items-center gap-3 rounded-card bg-success-soft px-4 py-3 text-sm font-semibold text-success">
-        <CheckIcon />
-        Acta cuadrada. Lista para enviar a la liga.
-      </div>
-    );
-  }
+// A text input on purpose: type="number" changes its value when the page is
+// scrolled with the pointer over it, which silently corrupts a score.
+export function NumberField({ label, value, onChange, className, labelClassName, highlighted = false }: FieldProps & { value: number | null; onChange: (value: number | null) => void }) {
   return (
-    <div className="flex items-center gap-3 rounded-card bg-warning-soft px-4 py-3 text-sm font-semibold text-warning">
-      <AlertIcon />
-      {blockingCount} {blockingCount === 1 ? "campo" : "campos"} por cuadrar antes de enviar.
-    </div>
-  );
-}
-
-export function NumberField({
-  label,
-  value,
-  onChange,
-  className = "",
-  highlighted = false,
-}: {
-  label: string;
-  value: number | null;
-  onChange: (value: number | null) => void;
-  className?: string;
-  highlighted?: boolean;
-}) {
-  return (
-    <label className={`block ${className}`}>
-      <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-faint">{label}</span>
-      <input
-        type="number"
+    <Field label={label} className={className} labelClassName={labelClassName}>
+      <Input
         inputMode="numeric"
+        autoComplete="off"
+        maxLength={3}
         value={value ?? ""}
+        aria-invalid={highlighted || undefined}
+        onFocus={(event) => event.target.select()}
         onChange={(event) => {
-          const raw = event.target.value;
-          onChange(raw === "" ? null : Number(raw));
+          const digits = event.target.value.replace(/\D/g, "");
+          onChange(digits === "" ? null : Number(digits));
         }}
-        className={`mt-1 w-full rounded-field border bg-surface px-3 py-3 text-base text-ink outline-none transition focus:border-primary sm:py-2 sm:text-sm ${highlighted ? "border-warning bg-warning-soft/40" : "border-border"}`}
+        className="px-2 text-center tabular-nums sm:px-2"
       />
-    </label>
+    </Field>
   );
 }
 
@@ -101,43 +82,36 @@ export function TextField({
   value,
   onChange,
   placeholder,
-  className = "",
+  className,
+  labelClassName,
+  inputClassName,
+  inputMode,
   highlighted = false,
-}: {
-  label: string;
+}: FieldProps & {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
-  className?: string;
-  highlighted?: boolean;
+  inputClassName?: string;
+  inputMode?: "numeric" | "text";
 }) {
+  // Callers normalize the value (trim, split into fouls). Holding the raw text
+  // while the field has focus keeps spaces and deletions from jumping back.
+  const [draft, setDraft] = useState<string | null>(null);
   return (
-    <label className={`block ${className}`}>
-      <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-faint">{label}</span>
-      <input
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
+    <Field label={label} className={className} labelClassName={labelClassName}>
+      <Input
+        value={draft ?? value}
+        autoComplete="off"
+        inputMode={inputMode}
         placeholder={placeholder}
-        className={`mt-1 w-full rounded-field border bg-surface px-3 py-3 text-base text-ink outline-none transition focus:border-primary sm:py-2 sm:text-sm ${highlighted ? "border-warning bg-warning-soft/40" : "border-border"}`}
+        aria-invalid={highlighted || undefined}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          onChange(event.target.value);
+        }}
+        onBlur={() => setDraft(null)}
+        className={inputClassName}
       />
-    </label>
-  );
-}
-
-export function CheckIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="size-4 shrink-0" aria-hidden="true">
-      <path d="M5 13l4 4 10-10" />
-    </svg>
-  );
-}
-
-export function AlertIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4 shrink-0" aria-hidden="true">
-      <path d="M12 9v4" />
-      <path d="M12 17h.01" />
-      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
-    </svg>
+    </Field>
   );
 }

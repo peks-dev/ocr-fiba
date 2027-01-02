@@ -1,17 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { ArrowRight, Check, ChevronDown, FileCheck, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 
+import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PanelSkeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/cn";
+import { recallSheetImage } from "@/lib/sheet-image";
+
 import { readDraft, writeDraft } from "./draft";
-import { applySuggestion, gameTitle } from "./reconcile-utils";
-import { computeReconciliation } from "./validation";
+import { applySuggestion } from "./reconcile-utils";
+import { computeReconciliation, finalScore, teamName } from "./validation";
 import { buildSheetSections, firstActionableSection, nextSectionId, type SheetSectionId } from "./sections";
 import { ReconcileSectionEditor } from "./reconcile-sections";
 import { DEFAULT_REFEREE_PLUGIN_IDS, pluginLabel } from "./plugins";
-import type { OcrResult, Suggestion } from "./types";
-import { EmptyState, Panel, StatusBanner } from "./ui";
+import { SheetViewer } from "./sheet-viewer";
+import type { ConfidenceSectionKey, OcrResult, Suggestion } from "./types";
+import { Scoreboard, StatusLine } from "./ui";
 
 const DEFAULT_BASE_PATH = "/test/referee";
 
@@ -21,12 +31,18 @@ export function ReconcileClient({ basePath = DEFAULT_BASE_PATH }: { basePath?: s
   const [activeSectionId, setActiveSectionId] = useState<SheetSectionId | null>(null);
   const [validationPlugins, setValidationPlugins] = useState<string[]>(DEFAULT_REFEREE_PLUGIN_IDS);
   const [isBooting, setIsBooting] = useState(true);
+  const [sheetUrl, setSheetUrl] = useState<string | null>(null);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const resultRef = useRef<OcrResult | null>(null);
+  const editorRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const draft = readDraft();
     if (draft) {
       setRunId(draft.runId);
+      setSheetUrl(recallSheetImage(draft.runId));
       setResult(draft.result);
+      resultRef.current = draft.result;
       setValidationPlugins(draft.validationPlugins?.length ? draft.validationPlugins : pluginsFromWarnings(draft.result));
     }
     setIsBooting(false);
@@ -40,7 +56,9 @@ export function ReconcileClient({ basePath = DEFAULT_BASE_PATH }: { basePath?: s
     setActiveSectionId(firstActionableSection(buildSheetSections(result, summary.issues)));
   }, [activeSectionId, result, summary]);
 
-  function update(next: OcrResult) {
+  function update(change: OcrResult | ((current: OcrResult) => OcrResult)) {
+    const next = typeof change === "function" ? change(resultRef.current!) : change;
+    resultRef.current = next;
     setResult(next);
     if (runId) writeDraft(runId, next, validationPlugins);
   }
@@ -51,181 +69,181 @@ export function ReconcileClient({ basePath = DEFAULT_BASE_PATH }: { basePath?: s
     toast.success("Sugerencia aplicada.");
   }
 
-  if (isBooting) return <Panel className="p-6 text-muted">Cargando acta...</Panel>;
+  function goToSection(id: SheetSectionId) {
+    setActiveSectionId(id);
+    requestAnimationFrame(() => {
+      const editor = editorRef.current;
+      if (!editor) return;
+      // Long sections leave the page scrolled past the start of the next one.
+      if (editor.getBoundingClientRect().top < 56) editor.scrollIntoView({ block: "start" });
+      editor.focus({ preventScroll: true });
+    });
+  }
+
+  if (isBooting) return <PanelSkeleton label="Cargando el acta" />;
 
   if (!result || !runId || !summary || !activeSectionId) {
     return (
-      <Panel className="p-5 sm:p-6">
-        <EmptyState
-          title="No hay un acta en curso"
-          description="Captura y extrae primero un acta. Luego podrás cuadrar los campos aquí."
-          ctaHref={`${basePath}/capture`}
-          ctaLabel="Ir a Capturar acta"
-        />
-      </Panel>
+      <EmptyState
+        icon={FileCheck}
+        title="No hay un acta en curso"
+        description="Captura un acta y aquí verás solo lo que hay que corregir."
+        ctaHref={`${basePath}/capture`}
+        ctaLabel="Capturar un acta"
+      />
     );
   }
 
   const activeSection = sections.find((section) => section.id === activeSectionId) || sections[0];
   const nextId = nextSectionId(sections, activeSection.id);
-  const reviewedCount = sections.filter((section) => section.issues.length === 0).length;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 pb-28 sm:space-y-6 sm:pb-0">
-      <Panel className="p-4 sm:p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-primary-deep">Corregir acta</p>
-            <h2 className="mt-1 truncate text-lg font-semibold text-ink sm:text-2xl">{gameTitle(result)}</h2>
-            <p className="mt-1 text-xs text-muted">
-              {summary.totalCount === 0
-                ? "No quedan observaciones. Puedes enviar el acta."
-                : `${summary.totalCount} ${summary.totalCount === 1 ? "observación" : "observaciones"} · revisadas ${reviewedCount}/${sections.length} secciones`}
-            </p>
-          </div>
-          <span className="shrink-0 rounded-full bg-elevated px-3 py-1 text-xs font-semibold text-muted">
-            Paso 2/3
-          </span>
+    <div className="space-y-5 pb-24 sm:pb-0">
+      <Card className="px-4 py-5 sm:p-6">
+        <Scoreboard
+          teamA={teamName(result, "team_a")}
+          teamB={teamName(result, "team_b")}
+          scoreA={finalScore(result, "team_a")}
+          scoreB={finalScore(result, "team_b")}
+        />
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-border pt-4 sm:mt-5">
+          <StatusLine status={summary.status} blockingCount={summary.blockingCount} />
+          {sheetUrl ? (
+            <Button variant="secondary" size="sm" aria-pressed={isSheetOpen} onClick={() => setIsSheetOpen((open) => !open)}>
+              <ImageIcon aria-hidden="true" />
+              {isSheetOpen ? "Ocultar foto" : "Ver foto del acta"}
+            </Button>
+          ) : null}
         </div>
-        <div className="mt-4">
-          <StatusBanner status={summary.status} blockingCount={summary.blockingCount} />
-        </div>
-        {result.confidence ? <ConfidenceSummaryBar confidence={result.confidence} /> : null}
-        <div className="mt-4 rounded-card border border-border bg-elevated p-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-faint">Plugins usados en esta revisión</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {validationPlugins.map((plugin) => (
-              <span key={plugin} className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-muted">
-                {pluginLabel(plugin)}
-              </span>
-            ))}
-          </div>
-        </div>
-      </Panel>
+      </Card>
 
-      <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" aria-label="Secciones del acta">
-        {sections.map((section) => {
-          const active = section.id === activeSection.id;
-          const count = section.issues.length;
-          return (
-            <button
-              key={section.id}
-              type="button"
-              onClick={() => setActiveSectionId(section.id)}
-              className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition ${
-                active
-                  ? "border-primary bg-primary text-primary-contrast"
-                  : count > 0
-                    ? "border-warning/40 bg-warning-soft text-warning"
-                    : "border-border bg-surface text-muted"
-              }`}
-            >
-              {section.shortLabel}
-              {count > 0 ? <span className="ml-2 rounded-full bg-surface/80 px-2 py-0.5 text-xs text-ink">{count}</span> : null}
-            </button>
-          );
-        })}
-      </nav>
+      <div className="grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+        <nav aria-label="Secciones del acta" className="relative -mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:sticky lg:top-20">
+          <ul className="flex min-w-max gap-2 py-0.5 lg:min-w-0 lg:flex-col lg:gap-0.5">
+            {sections.map((section) => {
+              const active = section.id === activeSection.id;
+              const count = section.issues.length;
+              return (
+                <li key={section.id}>
+                  <button
+                    type="button"
+                    aria-current={active ? "true" : undefined}
+                    onClick={() => goToSection(section.id)}
+                    className={cn(
+                      "flex h-10 w-full items-center gap-2 rounded-field border px-3 text-left text-sm font-medium transition-colors lg:border-transparent",
+                      active ? "border-primary bg-primary/10 font-semibold text-ink" : "border-border bg-surface text-muted hover:text-ink lg:bg-transparent lg:hover:bg-elevated",
+                    )}
+                  >
+                    <span className="truncate lg:hidden">{section.shortLabel}</span>
+                    <span className="hidden truncate lg:inline">{section.label}</span>
+                    <span className="ml-auto">
+                      {count > 0 ? (
+                        <span className="font-score grid h-5 min-w-5 place-items-center rounded-full bg-warning-soft px-1.5 text-sm leading-none text-warning">
+                          {count}
+                          <span className="sr-only"> por revisar</span>
+                        </span>
+                      ) : (
+                        <Check className="size-4 text-success" aria-label="Sin pendientes" />
+                      )}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
 
-      <Panel className="p-4 sm:p-6">
-        <div className="mb-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary-deep">Sección activa</p>
-          <h3 className="mt-1 text-xl font-semibold text-ink">{activeSection.label}</h3>
-          <p className="mt-1 text-sm text-muted">{activeSection.description}</p>
-        </div>
+        <div className="min-w-0 space-y-5">
+          {sheetUrl && isSheetOpen ? <SheetViewer url={sheetUrl} onClose={() => setIsSheetOpen(false)} /> : null}
 
-        <ReconcileSectionEditor sectionId={activeSection.id} result={result} issues={activeSection.issues} onChange={update} />
+          <Card ref={editorRef} tabIndex={-1} className="scroll-mt-18 p-4 outline-none sm:p-6">
+            <CardHeader title={activeSection.label} description={activeSection.description} />
+            <div className="mt-5">
+              <ReconcileSectionEditor sectionId={activeSection.id} result={result} issues={activeSection.issues} onChange={update} onApply={onApply} />
+            </div>
+          </Card>
 
-        {activeSection.issues.some((issue) => issue.suggestion) ? (
-          <div className="mt-5 space-y-2">
-            {activeSection.issues.map((issue) =>
-              issue.suggestion ? (
-                <button
-                  key={`${issue.id}-suggestion`}
-                  type="button"
-                  onClick={() => onApply(issue.suggestion!)}
-                  className="w-full rounded-field bg-primary px-4 py-3 text-sm font-semibold text-primary-contrast transition hover:bg-primary/85"
-                >
-                  {issue.suggestion.label}
-                </button>
-              ) : null,
+          <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:border-0 sm:bg-transparent sm:p-0">
+            {summary.blockingCount === 0 ? (
+              <Link href={`${basePath}/submit`} className={buttonVariants({ size: "lg", className: "w-full" })}>
+                Continuar al envío
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            ) : nextId ? (
+              <Button size="lg" className="w-full" onClick={() => goToSection(nextId)}>
+                Siguiente: {sections.find((section) => section.id === nextId)?.label}
+                <ArrowRight aria-hidden="true" />
+              </Button>
+            ) : (
+              <Link href={`${basePath}/submit`} className={buttonVariants({ size: "lg", variant: "secondary", className: "w-full" })}>
+                Continuar con {summary.blockingCount} sin cuadrar
+                <ArrowRight aria-hidden="true" />
+              </Link>
             )}
           </div>
-        ) : null}
-      </Panel>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface/95 p-4 shadow-2xl backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
-        {summary.blockingCount === 0 ? (
-          <Link
-            href={`${basePath}/submit`}
-            className="block w-full rounded-field bg-ink px-5 py-3 text-center text-sm font-semibold text-background transition hover:bg-ink/85"
-          >
-            Enviar a la liga →
-          </Link>
-        ) : nextId ? (
-          <button
-            type="button"
-            onClick={() => setActiveSectionId(nextId)}
-            className="w-full rounded-field bg-ink px-5 py-3 text-sm font-semibold text-background transition hover:bg-ink/85"
-          >
-            Revisar siguiente sección →
-          </button>
-        ) : (
-          <Link
-            href={`${basePath}/submit`}
-            className="block w-full rounded-field bg-warning px-5 py-3 text-center text-sm font-semibold text-background transition hover:opacity-90"
-          >
-            Enviar con observaciones →
-          </Link>
-        )}
+          <ReadingDetails confidence={result.confidence} plugins={validationPlugins} />
+        </div>
       </div>
     </div>
   );
 }
 
+const CONFIDENCE_LEVEL: Record<string, { label: string; tone: BadgeTone }> = {
+  high: { label: "Alta", tone: "success" },
+  medium: { label: "Media", tone: "warning" },
+  low: { label: "Baja", tone: "danger" },
+};
 
-function ConfidenceSummaryBar({ confidence }: { confidence: NonNullable<OcrResult["confidence"]> }) {
-  const score = typeof confidence.score === "number" ? Math.round(confidence.score * 100) : null;
-  const level = confidence.level;
-  const levelLabel = level === "high" ? "Alta" : level === "medium" ? "Media" : "Baja";
-  const pillStyle =
-    level === "high"
-      ? "bg-success-soft text-success"
-      : level === "medium"
-        ? "bg-warning-soft text-warning"
-        : "bg-danger-soft text-danger";
+const CONFIDENCE_SECTIONS: { key: ConfidenceSectionKey; label: string }[] = [
+  { key: "header", label: "Datos del partido" },
+  { key: "team_a", label: "Equipo A" },
+  { key: "team_b", label: "Equipo B" },
+  { key: "progressive_score", label: "Progresivo" },
+  { key: "footer", label: "Marcador y cierre" },
+];
 
-  const sectionLabels: { key: keyof NonNullable<NonNullable<OcrResult["confidence"]>["sections"]>; label: string }[] = [
-    { key: "header", label: "Datos" },
-    { key: "team_a", label: "Eq. A" },
-    { key: "team_b", label: "Eq. B" },
-    { key: "progressive_score", label: "Progresivo" },
-    { key: "footer", label: "Cierre" },
-  ];
+// Background on how the sheet was read. Useful, but not part of closing it.
+function ReadingDetails({ confidence, plugins }: { confidence: OcrResult["confidence"]; plugins: string[] }) {
+  const score = typeof confidence?.score === "number" ? Math.round(confidence.score * 100) : null;
+  const level = confidence ? (CONFIDENCE_LEVEL[confidence.level ?? ""] ?? CONFIDENCE_LEVEL.low) : null;
 
   return (
-    <div className="mt-3 rounded-card border border-border bg-elevated p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-faint">Confianza de extracción</p>
-        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${pillStyle}`}>
-          {score !== null ? `${score}% · ` : ""}
-          {levelLabel}
-        </span>
-      </div>
-      {confidence.sections ? (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {sectionLabels.map(({ key, label }) => {
-            const value = confidence.sections?.[key];
-            if (typeof value !== "number") return null;
-            return (
-              <span key={key} className="rounded-full bg-surface px-2.5 py-1 text-xs text-muted">
-                {label}: <strong className="text-ink">{Math.round(value * 100)}%</strong>
-              </span>
-            );
-          })}
+    <details className="group rounded-panel border border-border bg-surface">
+      <summary className="flex min-h-12 list-none items-center gap-3 rounded-panel px-4 text-sm sm:px-6 [&::-webkit-details-marker]:hidden">
+        <span className="font-semibold text-ink">Detalles de la lectura</span>
+        {level ? (
+          <Badge tone={level.tone}>
+            Confianza {level.label.toLowerCase()}
+            {score !== null ? ` (${score}%)` : ""}
+          </Badge>
+        ) : null}
+        <ChevronDown className="ml-auto size-4 text-muted transition-transform duration-150 group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="grid gap-6 border-t border-border px-4 py-5 sm:grid-cols-2 sm:px-6">
+        {confidence?.sections ? (
+          <div>
+            <h3 className="text-sm font-semibold text-ink">Confianza por sección</h3>
+            <dl className="mt-2 text-sm">
+              {CONFIDENCE_SECTIONS.map(({ key, label }) => {
+                const value = confidence.sections?.[key];
+                if (typeof value !== "number") return null;
+                return (
+                  <div key={key} className="flex justify-between gap-4 py-1">
+                    <dt className="text-muted">{label}</dt>
+                    <dd className="font-semibold text-ink tabular-nums">{Math.round(value * 100)}%</dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </div>
+        ) : null}
+        <div>
+          <h3 className="text-sm font-semibold text-ink">Revisiones aplicadas</h3>
+          <p className="mt-2 text-sm leading-6 text-muted">{plugins.map(pluginLabel).join(", ")}.</p>
         </div>
-      ) : null}
-    </div>
+      </div>
+    </details>
   );
 }
 
